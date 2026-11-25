@@ -26,9 +26,10 @@ type Props = {
   isOwner: boolean;
   isLoggedIn: boolean;
   currentUserId: string | null;
+  isUnclaimed: boolean;
 };
 
-export default function VetDetailClient({ vet, services, reviews, myPets, isOwner, isLoggedIn, currentUserId }: Props) {
+export default function VetDetailClient({ vet, services, reviews, myPets, isOwner, isLoggedIn, currentUserId, isUnclaimed }: Props) {
   const [tab, setTab] = useState<Tab>("about");
 
   const id = vet.id as string;
@@ -77,6 +78,15 @@ export default function VetDetailClient({ vet, services, reviews, myPets, isOwne
             style={{ color: "#111827" }}
           >
             ✎ Editează
+          </Link>
+        )}
+        {!isOwner && isUnclaimed && isLoggedIn && (
+          <Link
+            href={`/revendica/vet/${id}`}
+            className="absolute top-3 right-3 rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold hover:bg-white transition-colors"
+            style={{ color: "#111827" }}
+          >
+            🏷️ Revendică acest cabinet
           </Link>
         )}
       </div>

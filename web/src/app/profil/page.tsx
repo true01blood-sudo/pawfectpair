@@ -11,6 +11,7 @@ import { SPECIES_OPTIONS } from "@/lib/species";
 import AppShell from "@/components/AppShell";
 
 const settingsLinks = [
+  { href: "/revendica", label: "Revendică un anunț", icon: "🏷️" },
   { href: "/legal/termeni", label: "Termeni și condiții", icon: "📜" },
   { href: "/legal/confidentialitate", label: "Confidențialitate", icon: "🔒" },
   { href: "/legal/gdpr", label: "Drepturile tale (GDPR)", icon: "🛡️" },

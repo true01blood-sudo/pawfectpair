@@ -48,6 +48,7 @@ export default async function VetDetailPage({
             isOwner={!!user && user.id === vet.user_id}
             isLoggedIn={!!user}
             currentUserId={user?.id ?? null}
+            isUnclaimed={!vet.user_id}
           />
         </main>
       </AppShell>

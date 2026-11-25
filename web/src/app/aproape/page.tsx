@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
 
@@ -20,6 +20,7 @@ export default async function AproapePage({
   const { categorie, oras } = await searchParams;
   const page = Math.max(1, parseInt((await searchParams).pagina ?? "1", 10) || 1);
   const supabase = await createClient();
+  const user = await getUser();
 
   // business_listings are peste 1300 de randuri active (transport singur
   // >1000) — peste limita implicita PostgREST (max-rows, de obicei 1000),
@@ -28,7 +29,7 @@ export default async function AproapePage({
   // trunchiau silentios rezultatele fara nicio indicatie.
   let q = supabase
     .from("business_listings")
-    .select("id, category, name, city, address, phone, website, description, verified", { count: "exact" })
+    .select("id, category, name, city, address, phone, website, description, verified, user_id", { count: "exact" })
     .eq("active", true)
     .order("verified", { ascending: false })
     .order("name", { ascending: true })
@@ -170,7 +171,7 @@ export default async function AproapePage({
                     {r.description && (
                       <p className="mt-2 text-xs line-clamp-2" style={{ color: "var(--muted)" }}>{r.description}</p>
                     )}
-                    <div className="mt-3 flex gap-3 text-xs font-medium">
+                    <div className="mt-3 flex flex-wrap gap-3 text-xs font-medium">
                       {r.phone && (
                         <a href={`tel:${r.phone}`} className="hover:text-primary" style={{ color: "var(--primary)" }}>📞 {r.phone}</a>
                       )}
@@ -178,6 +179,11 @@ export default async function AproapePage({
                         <a href={r.website} target="_blank" rel="noopener noreferrer" className="hover:text-primary" style={{ color: "var(--primary)" }}>🌐 Website</a>
                       )}
                     </div>
+                    {!r.user_id && user && (
+                      <Link href={`/revendica/business/${r.id}`} className="mt-2 text-xs font-semibold hover:underline" style={{ color: "var(--muted)" }}>
+                        🏷️ E al tău? Revendică anunțul →
+                      </Link>
+                    )}
                   </div>
                 );
               })}

@@ -7,6 +7,7 @@ export type AdminModuleKey =
   | "produse"
   | "comenzi"
   | "dovezi"
+  | "revendicari"
   | "veterinari"
   | "antrenament"
   | "cercuri"
@@ -21,6 +22,7 @@ export const ADMIN_MODULES: { key: AdminModuleKey; href: string; label: string; 
   { key: "produse", href: "/admin/produse", label: "Produse", icon: "📦" },
   { key: "comenzi", href: "/admin/comenzi", label: "Comenzi", icon: "🛒" },
   { key: "dovezi", href: "/admin/dovezi", label: "Dovezi", icon: "📋" },
+  { key: "revendicari", href: "/admin/revendicari", label: "Revendicări", icon: "🏷️" },
   { key: "veterinari", href: "/admin/veterinari", label: "Veterinari", icon: "🏥" },
   { key: "antrenament", href: "/admin/antrenament", label: "Antrenament", icon: "🎓" },
   { key: "cercuri", href: "/admin/cercuri", label: "Cercuri", icon: "🧑‍🤝‍🧑" },

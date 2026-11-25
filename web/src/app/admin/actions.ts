@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -245,6 +246,69 @@ export async function setDocumentStatus(documentId: string, status: "approved" |
   revalidatePath("/admin/dovezi");
   revalidatePath("/clinic");
   revalidatePath("/clinic/dovezi");
+}
+
+// listing_claims transferă user_id pe un rând din vets/business_listings
+// care nu-i apartine adminului — vets nu avea politica de admin pana la
+// migratia 0083, asa ca folosim clientul service_role explicit aici, nu
+// doar rolul 'admin' din sesiune (vezi 0083 pentru contextul bugului).
+export async function approveListingClaim(claimId: string) {
+  const supabase = await requireAdmin();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  const { data: claim } = await supabase
+    .from("listing_claims")
+    .select("id, listing_type, vet_id, business_listing_id, claimant_id, status")
+    .eq("id", claimId)
+    .single();
+  if (!claim) throw new Error("Cererea nu a fost găsită.");
+  if (claim.status !== "pending") throw new Error("Cererea a fost deja procesată.");
+
+  const admin = createAdminClient();
+  const table = claim.listing_type === "vet" ? "vets" : "business_listings";
+  const listingIdCol = claim.listing_type === "vet" ? "vet_id" : "business_listing_id";
+  const listingId = (claim.listing_type === "vet" ? claim.vet_id : claim.business_listing_id) as string;
+
+  const { data: listing } = await admin.from(table).select("user_id").eq("id", listingId).single();
+  if (listing?.user_id) throw new Error("Anunțul a fost deja revendicat de altcineva.");
+
+  const { error: updateError } = await admin.from(table).update({ user_id: claim.claimant_id }).eq("id", listingId);
+  if (updateError) throw new Error(updateError.message);
+
+  const now = new Date().toISOString();
+
+  await admin
+    .from("listing_claims")
+    .update({ status: "approved", reviewed_by: user?.id ?? null, reviewed_at: now })
+    .eq("id", claimId);
+
+  // Orice altă cerere în așteptare pentru același anunț devine irelevantă.
+  await admin
+    .from("listing_claims")
+    .update({ status: "rejected", admin_note: "Anunț revendicat deja de alt utilizator.", reviewed_by: user?.id ?? null, reviewed_at: now })
+    .eq(listingIdCol, listingId)
+    .eq("status", "pending");
+
+  revalidatePath("/admin/revendicari");
+  revalidatePath("/revendica");
+  revalidatePath(table === "vets" ? "/veterinari" : "/aproape");
+}
+
+export async function rejectListingClaim(claimId: string, formData: FormData) {
+  const supabase = await requireAdmin();
+  const { data: { user } } = await supabase.auth.getUser();
+  const admin_note = String(formData.get("admin_note") ?? "").trim() || null;
+
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("listing_claims")
+    .update({ status: "rejected", admin_note, reviewed_by: user?.id ?? null, reviewed_at: new Date().toISOString() })
+    .eq("id", claimId)
+    .eq("status", "pending");
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/admin/revendicari");
+  revalidatePath("/revendica");
 }
 
 export async function addArticle(formData: FormData) {
