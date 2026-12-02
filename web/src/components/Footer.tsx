@@ -10,7 +10,7 @@ const APP_ROUTES = [
   "/profil", "/suport", "/forum", "/comunitate", "/sos", "/resq",
   "/veterinari", "/magazin", "/adoptii", "/notificari", "/admin",
   "/cont", "/contact", "/legal", "/clinic", "/pensiuni", "/evenimente", "/memorial",
-  "/cautare", "/aproape", "/planuri", "/setari", "/revendica",
+  "/cautare", "/aproape", "/planuri", "/setari", "/revendica", "/donatii",
 ];
 
 export default function Footer({ isLoggedIn = false }: { isLoggedIn?: boolean }) {
@@ -37,6 +37,7 @@ export default function Footer({ isLoggedIn = false }: { isLoggedIn?: boolean })
           <Link href="/legal/confidentialitate" className="hover:text-primary transition-colors">Confidențialitate</Link>
           <Link href="/legal/gdpr" className="hover:text-primary transition-colors">GDPR</Link>
           <Link href="/contact" className="hover:text-primary transition-colors">Contact</Link>
+          <Link href="/donatii" className="hover:text-primary transition-colors">💛 Susține-ne</Link>
         </nav>
       </div>
     </footer>

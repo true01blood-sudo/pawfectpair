@@ -5,6 +5,7 @@ import { addExternalPartner, togglePartnerActive, deleteExternalPartner } from "
 const CATEGORY_LABELS: Record<string, { label: string; emoji: string }> = {
   telemedicina: { label: "Telemedicină veterinară (PetSOS)", emoji: "🩺" },
   asigurare: { label: "Asigurări (afiliat)", emoji: "🛡️" },
+  donatii: { label: "Donații (/donatii)", emoji: "💛" },
 };
 
 type PartnerRow = {
@@ -42,7 +43,7 @@ export default async function AdminParteneriPage() {
       </p>
 
       <section className="mt-6">
-        {(["telemedicina", "asigurare"] as const).map((cat) => {
+        {(["telemedicina", "asigurare", "donatii"] as const).map((cat) => {
           const catPartners = partners.filter((p) => p.category === cat);
           return (
             <div key={cat} className="mb-6">
@@ -97,6 +98,7 @@ export default async function AdminParteneriPage() {
           <select name="category" required className="min-h-11 rounded-xl border px-3 text-sm" style={inputStyle}>
             <option value="telemedicina">🩺 Telemedicină veterinară (PetSOS)</option>
             <option value="asigurare">🛡️ Asigurări (afiliat)</option>
+            <option value="donatii">💛 Donații (/donatii)</option>
           </select>
           <input name="name" required placeholder="Nume partener" className="min-h-11 rounded-xl border px-4 text-sm" style={inputStyle} />
           <input name="description" placeholder="Descriere scurtă (opțional)" className="min-h-11 rounded-xl border px-4 text-sm" style={inputStyle} />

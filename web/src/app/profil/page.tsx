@@ -13,6 +13,7 @@ import { BADGES, isBadgeKey } from "@/lib/badges";
 
 const settingsLinks = [
   { href: "/revendica", label: "Revendică un anunț", icon: "🏷️" },
+  { href: "/donatii", label: "Susține Pet Care Services", icon: "💛" },
   { href: "/legal/termeni", label: "Termeni și condiții", icon: "📜" },
   { href: "/legal/confidentialitate", label: "Confidențialitate", icon: "🔒" },
   { href: "/legal/gdpr", label: "Drepturile tale (GDPR)", icon: "🛡️" },

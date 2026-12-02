@@ -321,7 +321,7 @@ export async function addExternalPartner(formData: FormData) {
   const cta_label = String(formData.get("cta_label") ?? "").trim() || "Vezi oferta";
   const url = String(formData.get("url") ?? "").trim();
 
-  if (category !== "telemedicina" && category !== "asigurare") throw new Error("Categorie invalidă.");
+  if (!["telemedicina", "asigurare", "donatii"].includes(category)) throw new Error("Categorie invalidă.");
   if (!name) throw new Error("Numele partenerului este obligatoriu.");
   if (!/^https?:\/\//.test(url)) throw new Error("URL-ul trebuie să înceapă cu http:// sau https://.");
 
@@ -333,6 +333,7 @@ export async function addExternalPartner(formData: FormData) {
   revalidatePath("/admin/parteneri");
   revalidatePath("/sos");
   revalidatePath("/asigurare");
+  revalidatePath("/donatii");
 }
 
 export async function togglePartnerActive(partnerId: string, active: boolean) {
@@ -344,6 +345,7 @@ export async function togglePartnerActive(partnerId: string, active: boolean) {
   revalidatePath("/admin/parteneri");
   revalidatePath("/sos");
   revalidatePath("/asigurare");
+  revalidatePath("/donatii");
 }
 
 export async function deleteExternalPartner(partnerId: string) {
@@ -355,6 +357,7 @@ export async function deleteExternalPartner(partnerId: string) {
   revalidatePath("/admin/parteneri");
   revalidatePath("/sos");
   revalidatePath("/asigurare");
+  revalidatePath("/donatii");
 }
 
 export async function addArticle(formData: FormData) {
