@@ -44,12 +44,6 @@ const CLAIM_STATUS_LABELS: Record<string, string> = {
   paid: "Plătit",
 };
 
-const PROVIDERS = [
-  { name: "Omniasig", logo: "🏛️", accident: "150 RON/an", illness: "280 RON/an", comprehensive: "580 RON/an" },
-  { name: "Groupama", logo: "🌿", accident: "180 RON/an", illness: "340 RON/an", comprehensive: "650 RON/an" },
-  { name: "Allianz", logo: "🔵", accident: "200 RON/an", illness: "380 RON/an", comprehensive: "720 RON/an" },
-];
-
 export default async function AsigurarePage() {
   const supabase = await createClient();
   const user = await getUser();
@@ -69,6 +63,13 @@ export default async function AsigurarePage() {
     .limit(5);
 
   const activePolicies = (policies ?? []).filter((p) => p.status === "active");
+
+  const { data: insurancePartners } = await supabase
+    .from("external_partners")
+    .select("id, name, description, logo_emoji, cta_label, url")
+    .eq("category", "asigurare")
+    .eq("active", true)
+    .order("sort_order", { ascending: true });
 
   return (
     <>
@@ -280,48 +281,40 @@ export default async function AsigurarePage() {
           </section>
         )}
 
-        {/* Provider comparison */}
-        <section>
-          <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-            Compară asigurători
-          </h2>
-          <div
-            className="rounded-2xl border overflow-hidden"
-            style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
-          >
-            <div
-              className="grid grid-cols-4 px-4 py-2 text-[10px] font-bold uppercase tracking-widest"
-              style={{ background: "var(--surface)", color: "var(--muted)" }}
-            >
-              <span>Asigurător</span>
-              <span className="text-center">Accident</span>
-              <span className="text-center">Boală</span>
-              <span className="text-center">Comprehensive</span>
+        {/* Insurance partners (affiliate/recomandare) */}
+        {insurancePartners && insurancePartners.length > 0 && (
+          <section>
+            <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
+              Nu ai încă o asigurare? Obține o ofertă
+            </h2>
+            <div className="flex flex-col gap-2">
+              {insurancePartners.map((p) => (
+                <a
+                  key={p.id}
+                  href={p.url}
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  className="flex items-center justify-between gap-3 rounded-2xl border p-4 text-sm transition-colors hover:border-primary/40"
+                  style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
+                >
+                  <div className="min-w-0">
+                    <p className="font-bold" style={{ color: "var(--foreground)" }}>{p.logo_emoji} {p.name}</p>
+                    {p.description && (
+                      <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>{p.description}</p>
+                    )}
+                  </div>
+                  <span className="shrink-0 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-white">
+                    {p.cta_label}
+                  </span>
+                </a>
+              ))}
             </div>
-            {PROVIDERS.map((p, i) => (
-              <div
-                key={p.name}
-                className="grid grid-cols-4 px-4 py-3 items-center"
-                style={{
-                  borderTop: i > 0 ? "1px solid var(--card-border)" : undefined,
-                }}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="text-lg">{p.logo}</span>
-                  <span className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>{p.name}</span>
-                </div>
-                <span className="text-center text-xs" style={{ color: "var(--muted)" }}>{p.accident}</span>
-                <span className="text-center text-xs" style={{ color: "var(--muted)" }}>{p.illness}</span>
-                <span className="text-center text-xs font-bold" style={{ color: "var(--primary)" }}>{p.comprehensive}</span>
-              </div>
-            ))}
-            <div className="border-t px-4 py-3" style={{ borderColor: "var(--card-border)" }}>
-              <p className="text-[10px]" style={{ color: "var(--muted)" }}>
-                * Prețuri orientative. Contactați asigurătorul pentru ofertă personalizată.
-              </p>
-            </div>
-          </div>
-        </section>
+            <p className="mt-3 text-[10px]" style={{ color: "var(--muted)" }}>
+              Oferte de la parteneri externi, independenți de Pet Care Services. Condițiile și prețurile finale se
+              stabilesc direct cu asigurătorul.
+            </p>
+          </section>
+        )}
       </main>
     </AppShell>
     <BottomNav />

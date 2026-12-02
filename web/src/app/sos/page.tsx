@@ -31,6 +31,13 @@ export default async function SosPage() {
     .not("phone", "is", null)
     .limit(10);
 
+  const { data: telemedicinePartners } = await supabase
+    .from("external_partners")
+    .select("id, name, description, logo_emoji, cta_label, url")
+    .eq("category", "telemedicina")
+    .eq("active", true)
+    .order("sort_order", { ascending: true });
+
   return (
     <>
       <AppShell>
@@ -128,6 +135,39 @@ export default async function SosPage() {
             <p className="text-sm" style={{ color: "var(--muted)" }}>Niciun cabinet cu telefon înregistrat momentan.</p>
           )}
         </section>
+
+        {telemedicinePartners && telemedicinePartners.length > 0 && (
+          <section className="mt-8">
+            <h2 className="mb-1 font-semibold" style={{ color: "var(--foreground)" }}>Consult veterinar la distanță</h2>
+            <p className="mb-3 text-xs" style={{ color: "var(--muted)" }}>
+              Pentru situații non-urgente — un sfat rapid fără deplasare. Pentru urgențe reale, sună întotdeauna o
+              clinică din lista de mai sus. Serviciile de mai jos sunt oferite de parteneri externi, independenți de
+              Pet Care Services.
+            </p>
+            <div className="flex flex-col gap-2">
+              {telemedicinePartners.map((p) => (
+                <a
+                  key={p.id}
+                  href={p.url}
+                  target="_blank"
+                  rel="noopener noreferrer sponsored"
+                  className="flex items-center justify-between gap-3 rounded-xl border p-3 text-sm transition-colors hover:border-primary/40"
+                  style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
+                >
+                  <div className="min-w-0">
+                    <p className="font-semibold" style={{ color: "var(--foreground)" }}>{p.logo_emoji} {p.name}</p>
+                    {p.description && (
+                      <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>{p.description}</p>
+                    )}
+                  </div>
+                  <span className="shrink-0 rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-white">
+                    {p.cta_label}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
       </AppShell>
       <BottomNav />

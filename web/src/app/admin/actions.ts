@@ -311,6 +311,52 @@ export async function rejectListingClaim(claimId: string, formData: FormData) {
   revalidatePath("/revendica");
 }
 
+export async function addExternalPartner(formData: FormData) {
+  const supabase = await requireAdmin();
+
+  const category = String(formData.get("category") ?? "").trim();
+  const name = String(formData.get("name") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim() || null;
+  const logo_emoji = String(formData.get("logo_emoji") ?? "").trim() || "🤝";
+  const cta_label = String(formData.get("cta_label") ?? "").trim() || "Vezi oferta";
+  const url = String(formData.get("url") ?? "").trim();
+
+  if (category !== "telemedicina" && category !== "asigurare") throw new Error("Categorie invalidă.");
+  if (!name) throw new Error("Numele partenerului este obligatoriu.");
+  if (!/^https?:\/\//.test(url)) throw new Error("URL-ul trebuie să înceapă cu http:// sau https://.");
+
+  const { error } = await supabase.from("external_partners").insert({
+    category, name, description, logo_emoji, cta_label, url,
+  });
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/admin/parteneri");
+  revalidatePath("/sos");
+  revalidatePath("/asigurare");
+}
+
+export async function togglePartnerActive(partnerId: string, active: boolean) {
+  const supabase = await requireAdmin();
+
+  const { error } = await supabase.from("external_partners").update({ active }).eq("id", partnerId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/admin/parteneri");
+  revalidatePath("/sos");
+  revalidatePath("/asigurare");
+}
+
+export async function deleteExternalPartner(partnerId: string) {
+  const supabase = await requireAdmin();
+
+  const { error } = await supabase.from("external_partners").delete().eq("id", partnerId);
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/admin/parteneri");
+  revalidatePath("/sos");
+  revalidatePath("/asigurare");
+}
+
 export async function addArticle(formData: FormData) {
   const supabase = await requireAdmin();
   const {
