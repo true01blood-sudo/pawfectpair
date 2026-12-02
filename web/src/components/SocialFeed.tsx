@@ -5,6 +5,8 @@ import Image from "next/image";
 import { useState } from "react";
 import { toggleReaction, createPost, fetchComments, addComment, type PostComment } from "@/app/social-actions";
 
+type TopBadge = { emoji: string; label: string } | null;
+
 type Tab = "following" | "foryou" | "local";
 
 export type SocialPost = {
@@ -14,6 +16,7 @@ export type SocialPost = {
   authorAvatar: string | null;
   authorRole: string;
   authorVerified: boolean;
+  authorBadge?: TopBadge;
   postType: string;
   title: string;
   body: string;
@@ -168,6 +171,15 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
                     }}
                   >
                     🐾 {badge.label}
+                  </span>
+                )}
+                {post.authorBadge && (
+                  <span
+                    className="flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold"
+                    style={{ background: "color-mix(in srgb, #d97706 12%, transparent)", color: "#d97706" }}
+                    title={post.authorBadge.label}
+                  >
+                    {post.authorBadge.emoji} {post.authorBadge.label}
                   </span>
                 )}
               </div>
@@ -361,7 +373,10 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
                         )}
                       </div>
                       <div className="flex-1 rounded-xl px-3 py-1.5" style={{ background: "var(--surface)" }}>
-                        <p className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>{c.authorName}</p>
+                        <p className="flex items-center gap-1 text-xs font-semibold" style={{ color: "var(--foreground)" }}>
+                          {c.authorName}
+                          {c.authorBadge && <span title={c.authorBadge.label}>{c.authorBadge.emoji}</span>}
+                        </p>
                         <p className="text-xs" style={{ color: "var(--muted)" }}>{c.body}</p>
                       </div>
                     </li>

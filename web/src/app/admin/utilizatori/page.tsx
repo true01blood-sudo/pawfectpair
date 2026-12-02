@@ -1,6 +1,7 @@
 import { requireFullAdmin, STAFF_ASSIGNABLE_MODULES } from "@/lib/admin-access";
 import { createAdminClient } from "@/lib/supabase/admin";
 import Breadcrumb from "@/components/Breadcrumb";
+import { BADGES, isBadgeKey } from "@/lib/badges";
 import { changeRole, banUser, verifyUser, removeUserContent } from "./actions";
 
 // Email-ul nu există pe public.profiles (doar pe auth.users) — citit o
@@ -45,6 +46,13 @@ export default async function AdminUtilizatoriPage() {
     .select("id, full_name, role, admin_modules, created_at, is_banned, is_verified")
     .order("created_at", { ascending: false });
   // is_banned / is_verified added by migration 0039 — safe: null if not yet applied
+
+  const { data: badgeRows } = await supabase.from("user_badges").select("user_id, badge_key");
+  const badgesByUser: Record<string, string[]> = {};
+  for (const b of badgeRows ?? []) {
+    if (!isBadgeKey(b.badge_key)) continue;
+    (badgesByUser[b.user_id] ??= []).push(b.badge_key);
+  }
 
   const emailsById = await fetchEmailsById();
   const emailCounts: Record<string, number> = {};
@@ -109,6 +117,20 @@ export default async function AdminUtilizatoriPage() {
                     <> — module: {p.admin_modules!.join(", ")}</>
                   )}
                 </p>
+                {(badgesByUser[p.id]?.length ?? 0) > 0 && (
+                  <p className="mt-1 flex flex-wrap gap-1">
+                    {badgesByUser[p.id].map((key) => (
+                      <span
+                        key={key}
+                        title={BADGES[key as keyof typeof BADGES].description}
+                        className="rounded-full px-1.5 py-0.5 text-[11px]"
+                        style={{ background: "var(--surface)" }}
+                      >
+                        {BADGES[key as keyof typeof BADGES].emoji} {BADGES[key as keyof typeof BADGES].label}
+                      </span>
+                    ))}
+                  </p>
+                )}
                 {emailsById ? (
                   emailsById[p.id] ? (
                     <p className="mt-0.5 text-xs" style={{ color: "var(--muted)" }}>

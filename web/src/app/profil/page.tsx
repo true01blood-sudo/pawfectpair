@@ -9,6 +9,7 @@ import { UserIcon } from "@/components/icons";
 import ImageUpload from "@/components/ImageUpload";
 import { SPECIES_OPTIONS } from "@/lib/species";
 import AppShell from "@/components/AppShell";
+import { BADGES, isBadgeKey } from "@/lib/badges";
 
 const settingsLinks = [
   { href: "/revendica", label: "Revendică un anunț", icon: "🏷️" },
@@ -50,6 +51,13 @@ export default async function ProfilPage() {
     .select("id, name, species, breed, photo_url")
     .eq("owner_id", user.id)
     .order("created_at", { ascending: false });
+
+  const { data: myBadgeRows } = await supabase
+    .from("user_badges")
+    .select("badge_key, earned_at")
+    .eq("user_id", user.id)
+    .order("earned_at", { ascending: true });
+  const myBadges = (myBadgeRows ?? []).filter((b) => isBadgeKey(b.badge_key));
 
   // Role-specific data
   let vetData: { id: string; clinic_name: string | null; city: string | null } | null = null;
@@ -130,6 +138,29 @@ export default async function ProfilPage() {
             Statistici
           </Link>
         </div>
+
+        {/* ── Insignele mele ── */}
+        {myBadges.length > 0 && (
+          <section className="mt-8">
+            <h2 className="mb-3 font-semibold">Insignele mele</h2>
+            <div className="flex flex-wrap gap-2">
+              {myBadges.map((b) => {
+                const meta = BADGES[b.badge_key as keyof typeof BADGES];
+                return (
+                  <div
+                    key={b.badge_key}
+                    title={meta.description}
+                    className="flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm"
+                    style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
+                  >
+                    <span>{meta.emoji}</span>
+                    <span className="font-medium" style={{ color: "var(--foreground)" }}>{meta.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
         {/* ── VET ROLE: clinic section ── */}
         {role === "vet" && (

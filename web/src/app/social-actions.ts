@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getTopBadge } from "@/lib/badges";
 
 export async function toggleReaction(postId: string, reaction: "heart" | "thumbup" | "smile" = "heart") {
   const supabase = await createClient();
@@ -42,6 +43,7 @@ export type PostComment = {
   authorId: string;
   authorName: string;
   authorAvatar: string | null;
+  authorBadge: { emoji: string; label: string } | null;
 };
 
 export async function fetchComments(postId: string): Promise<PostComment[]> {
@@ -53,6 +55,15 @@ export async function fetchComments(postId: string): Promise<PostComment[]> {
     .order("created_at", { ascending: true });
   if (error) throw new Error(error.message);
 
+  const authorIds = Array.from(new Set((data ?? []).map((c) => c.author_id)));
+  const { data: badgeRows } = authorIds.length
+    ? await supabase.from("user_badges").select("user_id, badge_key").in("user_id", authorIds)
+    : { data: [] as { user_id: string; badge_key: string }[] };
+  const badgeKeysByUser: Record<string, string[]> = {};
+  for (const b of badgeRows ?? []) {
+    (badgeKeysByUser[b.user_id] ??= []).push(b.badge_key);
+  }
+
   return (data ?? []).map((c) => {
     const author = Array.isArray(c.profiles) ? c.profiles[0] : c.profiles;
     return {
@@ -62,6 +73,7 @@ export async function fetchComments(postId: string): Promise<PostComment[]> {
       authorId: c.author_id,
       authorName: author?.full_name ?? "Utilizator",
       authorAvatar: author?.avatar_url ?? null,
+      authorBadge: getTopBadge(badgeKeysByUser[c.author_id] ?? []),
     };
   });
 }
@@ -79,6 +91,7 @@ export async function addComment(postId: string, body: string): Promise<PostComm
   }
 
   const { data: profile } = await supabase.from("profiles").select("full_name, avatar_url").eq("id", user.id).single();
+  const { data: myBadgeRows } = await supabase.from("user_badges").select("badge_key").eq("user_id", user.id);
 
   const { data, error } = await supabase
     .from("social_post_comments")
@@ -96,6 +109,7 @@ export async function addComment(postId: string, body: string): Promise<PostComm
     authorId: user.id,
     authorName: profile?.full_name ?? "Utilizator",
     authorAvatar: profile?.avatar_url ?? null,
+    authorBadge: getTopBadge((myBadgeRows ?? []).map((b) => b.badge_key)),
   };
 }
 

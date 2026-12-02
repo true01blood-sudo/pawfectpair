@@ -8,6 +8,7 @@ import { getT, type Locale } from "@/lib/i18n";
 import AppShell from "@/components/AppShell";
 import SocialFeed from "@/components/SocialFeed";
 import { ANDROID_APP_URL } from "@/lib/appLinks";
+import { getTopBadge } from "@/lib/badges";
 
 const CATEGORY_HREFS = ["/veterinari", "/adoptii", "/magazin", "/sos", "/educatie", "/comunitate", "/resq", "/sos"];
 const CATEGORY_EMOJIS = ["🩺", "🐾", "🛒", "📍", "🏋️", "💬", "🔍", "🚨"];
@@ -59,12 +60,25 @@ export default async function Home() {
 
     // Reactii + comentarii — independente intre ele, pornite in paralel
     const postIds = (rawPosts ?? []).map((p) => p.id as string);
-    const [{ data: reactions }, { data: commentRows }] = postIds.length
+    const authorIds = Array.from(new Set((rawPosts ?? []).map((p) => {
+      const a = Array.isArray(p.author) ? p.author[0] : p.author;
+      return (a as { id: string } | null)?.id;
+    }).filter((id): id is string => Boolean(id))));
+    const [{ data: reactions }, { data: commentRows }, { data: badgeRows }] = postIds.length
       ? await Promise.all([
           supabase.from("social_post_reactions").select("post_id, reaction, user_id").in("post_id", postIds),
           supabase.from("social_post_comments").select("post_id").in("post_id", postIds),
+          authorIds.length
+            ? supabase.from("user_badges").select("user_id, badge_key").in("user_id", authorIds)
+            : Promise.resolve({ data: [] }),
         ])
-      : [{ data: [] }, { data: [] }];
+      : [{ data: [] }, { data: [] }, { data: [] }];
+
+    const badgeKeysByUser: Record<string, string[]> = {};
+    for (const b of badgeRows ?? []) {
+      const uid = b.user_id as string;
+      (badgeKeysByUser[uid] ??= []).push(b.badge_key as string);
+    }
 
     // Aggregate counts
     const reactionMap: Record<string, Record<string, number>> = {};
@@ -93,6 +107,7 @@ export default async function Home() {
         authorAvatar: author?.avatar_url ?? null,
         authorRole: author?.role ?? "user",
         authorVerified: author?.is_verified ?? false,
+        authorBadge: author?.id ? getTopBadge(badgeKeysByUser[author.id] ?? []) : null,
         postType: (p.post_type ?? "tip") as string,
         title: (p.title ?? "") as string,
         body: (p.body ?? "") as string,
