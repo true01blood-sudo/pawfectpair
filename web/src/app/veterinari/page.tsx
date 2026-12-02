@@ -5,6 +5,7 @@ import { StarsDisplay } from "@/components/Stars";
 import { VetIcon } from "@/components/icons";
 import PageBanner from "@/components/PageBanner";
 import AppShell from "@/components/AppShell";
+import { isBoosted } from "@/lib/boost";
 
 export default async function VeterinariPage({
   searchParams,
@@ -16,7 +17,9 @@ export default async function VeterinariPage({
 
   // Cabinetele si recenziile nu depind unele de altele — pornite in paralel
   const [{ data: allVets }, { data: allReviews }] = await Promise.all([
-    supabase.from("vets").select("id, clinic_name, city, address, phone, bio").order("created_at", { ascending: false }),
+    supabase.from("vets").select("id, clinic_name, city, address, phone, bio, boost_until")
+      .order("boost_until", { ascending: false, nullsFirst: false })
+      .order("created_at", { ascending: false }),
     supabase.from("vet_reviews").select("vet_id, rating"),
   ]);
 
@@ -106,8 +109,13 @@ export default async function VeterinariPage({
                     className="card-hover group flex flex-col rounded-2xl border p-4 shadow-sm transition-colors hover:border-primary"
                     style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
                   >
-                    <div className="mb-3 flex items-center justify-center rounded-xl bg-primary/10 aspect-[2/1]">
+                    <div className="relative mb-3 flex items-center justify-center rounded-xl bg-primary/10 aspect-[2/1]">
                       <VetIcon className="h-8 w-8 text-primary/60" />
+                      {isBoosted(vet.boost_until) && (
+                        <span className="absolute top-2 left-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white">
+                          ⭐ Promovat
+                        </span>
+                      )}
                     </div>
                     <p className="font-semibold" style={{ color: "var(--foreground)" }}>{vet.clinic_name}</p>
                     {ratings && ratings.length > 0 ? (

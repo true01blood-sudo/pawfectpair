@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
+import { isBoosted } from "@/lib/boost";
 
 export const metadata: Metadata = {
   title: "Training & Dresaj — PetCare",
@@ -33,8 +34,9 @@ export default async function AntrenamentPage() {
 
   const { data: trainers } = await supabase
     .from("edu_trainers")
-    .select("id, display_name, bio, specialties, city, photo_url, price_range, experience_years, verified")
+    .select("id, display_name, bio, specialties, city, photo_url, price_range, experience_years, verified, boost_until")
     .eq("active", true)
+    .order("boost_until", { ascending: false, nullsFirst: false })
     .order("verified", { ascending: false })
     .order("experience_years", { ascending: false });
 
@@ -84,6 +86,11 @@ export default async function AntrenamentPage() {
                   className="rounded-2xl border p-4 transition-all hover:shadow-md hover:-translate-y-0.5"
                   style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
                 >
+                  {isBoosted(trainer.boost_until) && (
+                    <span className="mb-2 inline-block rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white">
+                      ⭐ Promovat
+                    </span>
+                  )}
                   <div className="flex items-center gap-3 mb-3">
                     <div
                       className="h-12 w-12 rounded-full flex items-center justify-center text-xl font-bold text-white shrink-0 overflow-hidden"

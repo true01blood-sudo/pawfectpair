@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { isBoosted } from "@/lib/boost";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
 
@@ -29,8 +30,9 @@ export default async function AproapePage({
   // trunchiau silentios rezultatele fara nicio indicatie.
   let q = supabase
     .from("business_listings")
-    .select("id, category, name, city, address, phone, website, description, verified, user_id", { count: "exact" })
+    .select("id, category, name, city, address, phone, website, description, verified, user_id, boost_until", { count: "exact" })
     .eq("active", true)
+    .order("boost_until", { ascending: false, nullsFirst: false })
     .order("verified", { ascending: false })
     .order("name", { ascending: true })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
@@ -154,13 +156,20 @@ export default async function AproapePage({
                     className="flex flex-col rounded-2xl border p-4 shadow-sm"
                     style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-semibold" style={{ color: "var(--primary)" }}>{meta.emoji} {meta.label}</span>
-                      {r.verified && (
-                        <span className="text-[10px] font-semibold rounded-full px-2 py-0.5" style={{ background: "var(--success-bg, #DCFCE7)", color: "var(--success, #16A34A)" }}>
-                          Verificat
-                        </span>
-                      )}
+                      <div className="flex items-center gap-1 shrink-0">
+                        {isBoosted(r.boost_until) && (
+                          <span className="text-[10px] font-semibold rounded-full px-2 py-0.5 text-white" style={{ background: "var(--primary)" }}>
+                            ⭐ Promovat
+                          </span>
+                        )}
+                        {r.verified && (
+                          <span className="text-[10px] font-semibold rounded-full px-2 py-0.5" style={{ background: "var(--success-bg, #DCFCE7)", color: "var(--success, #16A34A)" }}>
+                            Verificat
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <p className="mt-2 font-semibold" style={{ color: "var(--foreground)" }}>{r.name}</p>
                     {(r.address || r.city) && (

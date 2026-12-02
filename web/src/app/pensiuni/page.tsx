@@ -4,6 +4,7 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
 import { StarsDisplay } from "@/components/Stars";
+import { isBoosted } from "@/lib/boost";
 
 export const metadata: Metadata = {
   title: "Pensiuni & Cazare Animale — PetCare",
@@ -25,8 +26,9 @@ export default async function PensiuniPage({
 
   let query = supabase
     .from("petday_listings")
-    .select("id, title, city, price_from, price_unit, photo_url, verified, services")
+    .select("id, title, city, price_from, price_unit, photo_url, verified, services, boost_until")
     .eq("active", true)
+    .order("boost_until", { ascending: false, nullsFirst: false })
     .order("verified", { ascending: false })
     .order("created_at", { ascending: false });
 
@@ -73,6 +75,11 @@ export default async function PensiuniPage({
                     className="rounded-2xl border p-4 transition-shadow hover:shadow-md"
                     style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
                   >
+                    {isBoosted(l.boost_until) && (
+                      <span className="mb-2 inline-block rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white">
+                        ⭐ Promovat
+                      </span>
+                    )}
                     <div className="flex gap-3">
                       {l.photo_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
