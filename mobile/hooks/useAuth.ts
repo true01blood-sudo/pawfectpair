@@ -3,6 +3,8 @@
  * Toate acțiunile folosesc clientul Supabase și sincronizează store-ul Zustand.
  */
 import { useCallback } from 'react';
+import * as WebBrowser from 'expo-web-browser';
+import * as Linking from 'expo-linking';
 import { supabase } from '../lib/supabase/client';
 import { useAuthStore } from '../store/auth.store';
 import { secureStorage, STORAGE_KEYS } from '../lib/storage';
@@ -71,13 +73,27 @@ export function useAuth() {
 
   const signInWithOAuth = useCallback(
     async (provider: 'google' | 'facebook' | 'apple') => {
-      const { error } = await supabase.auth.signInWithOAuth({
+      const redirectTo = 'pawfectpair://auth/callback';
+
+      // supabase-js nu deschide singur un browser pe React Native (doar pe
+      // web redirecționează window-ul) — trebuie deschis manual URL-ul
+      // returnat și finalizată sesiunea din deep link-ul de revenire.
+      const { data, error } = await supabase.auth.signInWithOAuth({
         provider,
-        options: {
-          redirectTo: 'pawfectpair://auth/callback',
-        },
+        options: { redirectTo, skipBrowserRedirect: true },
       });
       if (error) throw error;
+      if (!data?.url) throw new Error('Nu am primit link-ul de autentificare.');
+
+      const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (result.type !== 'success' || !result.url) return; // anulat de user — nu e eroare
+
+      const { queryParams } = Linking.parse(result.url);
+      const code = typeof queryParams?.code === 'string' ? queryParams.code : undefined;
+      if (!code) throw new Error('Autentificarea nu s-a finalizat corect.');
+
+      const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
+      if (exchangeError) throw exchangeError;
     },
     []
   );
