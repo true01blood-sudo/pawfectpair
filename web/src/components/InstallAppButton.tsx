@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -10,6 +12,8 @@ interface BeforeInstallPromptEvent extends Event {
 export default function InstallAppButton() {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
+  const locale = useLocale();
+  const t = getT(locale);
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -59,7 +63,7 @@ export default function InstallAppButton() {
         <polyline points="7 10 12 15 17 10" />
         <line x1="12" y1="15" x2="12" y2="3" />
       </svg>
-      Instalează aplicația
+      {t.installApp.buttonLabel}
     </button>
   );
 }

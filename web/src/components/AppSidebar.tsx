@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 function HomeIcon({ active }: { active: boolean }) {
   return (
@@ -193,35 +195,36 @@ function MatchIcon() {
   );
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Acasă", Icon: HomeIcon },
-  { href: "/explorare", label: "Explorare", Icon: ExploreIcon },
-  { href: "/ingrijire", label: "Îngrijire", Icon: CareIcon },
-  { href: "/cercuri", label: "Cercuri", Icon: CirclesIcon },
-  { href: "/animale", label: "Animalele mele", Icon: PetsIcon },
-];
-
-
-const SHORTCUTS = [
-  { href: "/comunitate", label: "PetMatch", Icon: MatchIcon },
-  { href: "/programari", label: "Programări", Icon: AppointmentIcon },
-  { href: "/sanatate", label: "Sănătate", Icon: HealthIcon },
-  { href: "/veterinari", label: "Veterinari", Icon: VetIcon },
-  { href: "/gps", label: "GPS & Siguranță", Icon: GpsIcon },
-  { href: "/antrenament", label: "Antrenament", Icon: TrainingIcon },
-  { href: "/forum", label: "Forum", Icon: ForumIcon },
-  { href: "/educatie", label: "Educație", Icon: LearnIcon },
-  { href: "/magazin", label: "Magazin", Icon: ShopIcon },
-  { href: "/reproductie", label: "Reproducție", Icon: BreedingIcon },
-  { href: "/pensiuni", label: "Pensiuni", Icon: PensiuniIcon },
-  { href: "/aproape", label: "Aproape de tine", Icon: NearbyIcon },
-  { href: "/planuri", label: "Planuri", Icon: PlansIcon },
-  { href: "/adoptii", label: "Adopții", Icon: AdoptionIcon },
-  { href: "/memorial", label: "Memorial", Icon: MemorialIcon },
-];
-
 export default function AppSidebar() {
   const pathname = usePathname();
+  const locale = useLocale();
+  const t = getT(locale);
+
+  const NAV_ITEMS = [
+    { href: "/", label: t.appNav.home, Icon: HomeIcon },
+    { href: "/explorare", label: t.appNav.explore, Icon: ExploreIcon },
+    { href: "/ingrijire", label: t.appNav.care, Icon: CareIcon },
+    { href: "/cercuri", label: t.appNav.circles, Icon: CirclesIcon },
+    { href: "/animale", label: t.appNav.myPets, Icon: PetsIcon },
+  ];
+
+  const SHORTCUTS = [
+    { href: "/comunitate", label: t.appNav.petMatch, Icon: MatchIcon },
+    { href: "/programari", label: t.appNav.appointments, Icon: AppointmentIcon },
+    { href: "/sanatate", label: t.appNav.health, Icon: HealthIcon },
+    { href: "/veterinari", label: t.appNav.vets, Icon: VetIcon },
+    { href: "/gps", label: t.appNav.gps, Icon: GpsIcon },
+    { href: "/antrenament", label: t.appNav.training, Icon: TrainingIcon },
+    { href: "/forum", label: t.appNav.forum, Icon: ForumIcon },
+    { href: "/educatie", label: t.appNav.education, Icon: LearnIcon },
+    { href: "/magazin", label: t.appNav.shop, Icon: ShopIcon },
+    { href: "/reproductie", label: t.appNav.breeding, Icon: BreedingIcon },
+    { href: "/pensiuni", label: t.appNav.boarding, Icon: PensiuniIcon },
+    { href: "/aproape", label: t.appNav.nearby, Icon: NearbyIcon },
+    { href: "/planuri", label: t.appNav.plans, Icon: PlansIcon },
+    { href: "/adoptii", label: t.appNav.adoption, Icon: AdoptionIcon },
+    { href: "/memorial", label: t.appNav.memorial, Icon: MemorialIcon },
+  ];
 
   return (
     <aside
@@ -263,7 +266,7 @@ export default function AppSidebar() {
           className="text-[10px] font-bold uppercase tracking-widest"
           style={{ color: "var(--muted)" }}
         >
-          Scurtături
+          {t.appNav.shortcutsHeading}
         </p>
       </div>
       <nav className="mt-1 flex flex-col px-2 gap-0.5 shrink-0">
@@ -295,7 +298,7 @@ export default function AppSidebar() {
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 2a10 10 0 1 0 0 20A10 10 0 0 0 12 2zm0 15a1 1 0 1 1 0-2 1 1 0 0 1 0 2zm1-4h-2V7h2v6z"/>
           </svg>
-          SOS Emergency
+          {t.appNav.sosEmergency}
         </Link>
 
       {/* Adoption banner */}
@@ -311,19 +314,19 @@ export default function AppSidebar() {
           <span className="text-5xl select-none">🐕</span>
           <span className="absolute top-2 right-2 text-xs font-bold rounded-full px-2 py-0.5"
             style={{ background: "var(--primary)", color: "white" }}>
-            Adopții
+            {t.appNav.adoptionBadge}
           </span>
         </div>
         <div className="p-3">
           <p className="text-xs font-semibold leading-snug" style={{ color: "var(--foreground)" }}>
-            Un viitor mai bun pentru fiecare animal.
+            {t.appNav.adoptionBannerTitle}
           </p>
           <Link
             href="/adoptii"
             className="mt-2 flex items-center gap-1 text-xs font-bold hover:underline"
             style={{ color: "var(--primary)" }}
           >
-            Susține adopțiile →
+            {t.appNav.adoptionBannerCta}
           </Link>
         </div>
       </div>

@@ -1,6 +1,4 @@
-export type Locale = "ro" | "en" | "fr" | "de" | "it";
-
-export const translations = {
+export const homepage = {
   ro: {
     nav: {
       adoptii: "Adopții", veterinari: "Veterinari", magazin: "Magazin",
@@ -507,9 +505,3 @@ export const translations = {
     },
   },
 } as const;
-
-export type Translations = (typeof translations)["ro"];
-
-export function getT(locale: Locale): Translations {
-  return (translations[locale] ?? translations.en) as Translations;
-}

@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 function HomeIcon({ active }: { active: boolean }) {
   return (
@@ -52,16 +54,18 @@ function PetsIcon({ active }: { active: boolean }) {
   );
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Acasă", Icon: HomeIcon, exact: true },
-  { href: "/explorare", label: "Explorare", Icon: ExploreIcon, exact: false },
-  { href: "/ingrijire", label: "Îngrijire", Icon: CareIcon, exact: false },
-  { href: "/cercuri", label: "Cercuri", Icon: CirclesIcon, exact: false },
-  { href: "/animale", label: "Animale", Icon: PetsIcon, exact: false },
-];
-
 export default function BottomNav() {
   const pathname = usePathname();
+  const locale = useLocale();
+  const t = getT(locale);
+
+  const NAV_ITEMS = [
+    { href: "/", label: t.bottomNav.home, Icon: HomeIcon, exact: true },
+    { href: "/explorare", label: t.bottomNav.explore, Icon: ExploreIcon, exact: false },
+    { href: "/ingrijire", label: t.bottomNav.care, Icon: CareIcon, exact: false },
+    { href: "/cercuri", label: t.bottomNav.circles, Icon: CirclesIcon, exact: false },
+    { href: "/animale", label: t.bottomNav.myPets, Icon: PetsIcon, exact: false },
+  ];
 
   return (
     <nav
