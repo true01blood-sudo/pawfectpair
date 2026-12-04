@@ -35,7 +35,7 @@ export function ModulesQuickGrid() {
             style={styles.tile}
           >
             <View style={[styles.iconWrap, { backgroundColor: m.color + '22', opacity: locked ? 0.5 : 1 }]}>
-              <Text style={{ fontSize: 22 }}>{m.emoji}</Text>
+              <Text style={{ fontSize: 20 }}>{m.emoji}</Text>
               {locked && (
                 <View style={[styles.lockBadge, { backgroundColor: s.textMuted, borderColor: s.background }]}>
                   <Text style={{ fontSize: 8 }}>🔒</Text>
@@ -43,8 +43,10 @@ export function ModulesQuickGrid() {
               )}
             </View>
             <Text
-              style={{ color: locked ? s.textMuted : s.text, fontSize: 11, fontFamily: theme.typography.fontFamilySemibold, textAlign: 'center', marginTop: 4 }}
+              style={{ color: locked ? s.textMuted : s.text, fontSize: 10, fontFamily: theme.typography.fontFamilySemibold, textAlign: 'center', marginTop: 4 }}
               numberOfLines={2}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
             >
               {t(`modules.${m.id}Name` as any)}
             </Text>
@@ -57,8 +59,8 @@ export function ModulesQuickGrid() {
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  tile: { width: '20%', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 2 },
-  iconWrap: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', position: 'relative' },
+  tile: { width: '25%', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 2 },
+  iconWrap: { width: 44, height: 44, borderRadius: 13, alignItems: 'center', justifyContent: 'center', position: 'relative' },
   lockBadge: {
     position: 'absolute', top: -2, right: -2, width: 16, height: 16, borderRadius: 8,
     borderWidth: 1.5, alignItems: 'center', justifyContent: 'center',

@@ -103,8 +103,24 @@ export function useAuth() {
         );
       }
 
+      // Pe Android, acelasi deep link (pawfectpair://auth/callback?code=...)
+      // ajunge uneori si la ruta app/auth/callback.tsx (navigatie directa),
+      // nu doar la promisiunea openAuthSessionAsync de mai sus — ambele
+      // incearca exchangeCodeForSession() cu acelasi cod, care e de unica
+      // folosinta. Oricare ruleaza prima reuseste; a doua primeste
+      // "invalid flow state, no valid flow state found" de la Supabase,
+      // desi userul e deja autentificat. Verificam sesiunea inainte si,
+      // daca exchange-ul esueaza, din nou dupa — ca sa nu aratam o eroare
+      // falsa cand autentificarea a reusit deja prin celalalt traseu.
+      const { data: existing } = await supabase.auth.getSession();
+      if (existing.session) return;
+
       const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-      if (exchangeError) throw exchangeError;
+      if (exchangeError) {
+        const { data: afterRace } = await supabase.auth.getSession();
+        if (afterRace.session) return;
+        throw exchangeError;
+      }
     },
     []
   );
