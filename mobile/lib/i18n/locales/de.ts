@@ -103,6 +103,10 @@ export const de = {
     marketplaceName: 'Marktplatz', marketplaceDesc: 'Tierprodukte',
     petdayName: 'PetDay',
     petdayDesc: 'Pet-Sitter & Pet-Hotels — Betreuung und Unterkunft während Ihrer Abwesenheit',
+    petbreedingName: 'PetBreeding',
+    petbreedingDesc: 'Finden Sie verifizierte Zuchtpartner',
+    petpassportName: 'PetPassport',
+    petpassportDesc: 'Digitaler Pass & Reise-Wallet',
   },
   map: {
     title: 'Karte & Orte', subtitle: 'Tierärzte, Parks, haustierfreundliche Geschäfte',

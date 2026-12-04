@@ -103,6 +103,10 @@ export const fr = {
     marketplaceName: 'Marketplace', marketplaceDesc: 'Produits pour animaux',
     petdayName: 'PetDay',
     petdayDesc: 'Pet-sitters & hôtels pour animaux — garde pendant votre absence',
+    petbreedingName: 'PetBreeding',
+    petbreedingDesc: 'Trouvez des partenaires d\'élevage vérifiés',
+    petpassportName: 'PetPassport',
+    petpassportDesc: 'Passeport numérique & travel wallet',
   },
   map: {
     title: 'Carte & Lieux', subtitle: 'Vétérinaires, parcs, boutiques pet-friendly',
