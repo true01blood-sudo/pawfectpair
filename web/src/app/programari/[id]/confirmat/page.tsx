@@ -1,8 +1,10 @@
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function ProgramareConfirmataPage({
   params,
@@ -10,6 +12,9 @@ export default async function ProgramareConfirmataPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -34,9 +39,9 @@ export default async function ProgramareConfirmataPage({
           <div className="h-16 w-16 rounded-full flex items-center justify-center text-3xl" style={{ background: "color-mix(in srgb, #16a34a 14%, transparent)" }}>
             ✓
           </div>
-          <h1 className="text-xl font-bold mt-4" style={{ color: "var(--foreground)" }}>Cerere de programare trimisă!</h1>
+          <h1 className="text-xl font-bold mt-4" style={{ color: "var(--foreground)" }}>{t.appointmentsApp.requestSentHeading}</h1>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-            {vet?.clinic_name} te va contacta pentru confirmare.
+            {vet?.clinic_name} {t.appointmentsApp.contactSuffix}
           </p>
 
           <div className="mt-6 w-full rounded-2xl border p-4 text-left" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
@@ -67,7 +72,7 @@ export default async function ProgramareConfirmataPage({
           </div>
 
           <Link href="/programari" className="mt-6 inline-flex rounded-full bg-primary px-6 py-3 text-sm font-bold text-white">
-            Vezi programările mele
+            {t.appointmentsApp.viewMyAppointmentsCta}
           </Link>
         </main>
       </AppShell>

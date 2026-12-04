@@ -4,6 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { applyToListing } from "./actions";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 type Listing = {
   id: string;
@@ -39,21 +41,13 @@ type Props = {
   myApplication: Application;
 };
 
-const JOURNEY_STEPS = [
-  { label: "Application received", icon: "📋", desc: "We've got your application" },
-  { label: "Rescue review", icon: "🔍", desc: "Our team reviews your home" },
-  { label: "Meet the pet", icon: "🐾", desc: "Schedule a meet & greet" },
-  { label: "Placement & support", icon: "🏠", desc: "Bring them home!" },
-];
+const JOURNEY_ICONS = ["📋", "🔍", "🐾", "🏠"];
 
 const STEP_STATUS: Record<string, number> = {
   pending: 0,
   accepted: 2,
 };
 
-const SEX_LABEL: Record<string, string> = { male: "Mascul", female: "Femelă", unknown: "Necunoscut" };
-const SIZE_LABEL: Record<string, string> = { small: "Mic", medium: "Mediu", large: "Mare" };
-const ENERGY_LABEL: Record<string, string> = { low: "Scăzut", medium: "Mediu", high: "Ridicat" };
 const SPECIES_EMOJI: Record<string, string> = { caine: "🐶", pisica: "🐱", iepure: "🐰", pasare: "🐦" };
 
 function speciesEmoji(s: string) {
@@ -61,6 +55,15 @@ function speciesEmoji(s: string) {
 }
 
 export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myApplication }: Props) {
+  const locale = useLocale();
+  const t = getT(locale);
+  const d = t.adoptionApp.detail;
+
+  const SEX_LABEL: Record<string, string> = { male: d.sexMale, female: d.sexFemale, unknown: d.sexUnknown };
+  const SIZE_LABEL: Record<string, string> = { small: d.sizeSmall, medium: d.sizeMedium, large: d.sizeLarge };
+  const ENERGY_LABEL: Record<string, string> = { low: d.energyLow, medium: d.energyMedium, high: d.energyHigh };
+  const JOURNEY_STEPS = d.journeySteps.map((step, i) => ({ ...step, icon: JOURNEY_ICONS[i] }));
+
   const [activePhoto, setActivePhoto] = useState(0);
   const [applyMsg, setApplyMsg] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -74,17 +77,17 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
   const currentStep = myApplication ? STEP_STATUS[myApplication.status] ?? 0 : -1;
 
   const healthBadges = [
-    listing.vaccinated && "Vaccinat",
-    listing.neutered && "Sterilizat",
-    listing.microchipped && "Microcip",
+    listing.vaccinated && d.healthVaccinated,
+    listing.neutered && d.healthNeutered,
+    listing.microchipped && d.healthMicrochipped,
   ].filter(Boolean) as string[];
 
   const compatBadges = [
-    listing.good_with_kids === true && "Bun cu copiii",
-    listing.good_with_pets === true && "Bun cu animale",
-    listing.good_with_kids === false && "Fără copii mici",
-    listing.good_with_pets === false && "Fără alte animale",
-  ].filter(Boolean) as string[];
+    listing.good_with_kids === true && { text: d.compatGoodKids, negative: false },
+    listing.good_with_pets === true && { text: d.compatGoodPets, negative: false },
+    listing.good_with_kids === false && { text: d.compatNoKids, negative: true },
+    listing.good_with_pets === false && { text: d.compatNoPets, negative: true },
+  ].filter(Boolean) as { text: string; negative: boolean }[];
 
   const canApply = isLoggedIn && !isOwner && listing.status === "available" && !myApplication;
 
@@ -104,7 +107,7 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
         className="inline-flex items-center gap-1.5 text-sm font-medium mb-4"
         style={{ color: "var(--primary)" }}
       >
-        ← Înapoi la adopții
+        {d.backToList}
       </Link>
 
       {/* Photo gallery */}
@@ -138,7 +141,7 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
             color: "#fff",
           }}
         >
-          {listing.status === "available" ? "Disponibil" : listing.status === "pending" ? "În proces" : "Adoptat"}
+          {listing.status === "available" ? d.listingStatusAvailable : listing.status === "pending" ? d.listingStatusPending : d.listingStatusAdopted}
         </span>
 
         {/* Photo count */}
@@ -181,12 +184,12 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
       {/* Header */}
       <div className="mb-4">
         <h1 className="text-2xl font-bold mb-1" style={{ color: "var(--foreground)" }}>
-          Meet {listing.name}
+          {d.meetHeading(listing.name)}
         </h1>
         <div className="flex flex-wrap gap-2 text-sm" style={{ color: "var(--muted)" }}>
           {listing.breed && <span>🏷️ {listing.breed}</span>}
           {listing.sex && <span>· {SEX_LABEL[listing.sex] ?? listing.sex}</span>}
-          {listing.age_years != null && <span>· {listing.age_years} ani</span>}
+          {listing.age_years != null && <span>· {listing.age_years} {d.yearsSuffix}</span>}
           {listing.size && <span>· {SIZE_LABEL[listing.size] ?? listing.size}</span>}
           {listing.city && <span>· 📍 {listing.city}</span>}
         </div>
@@ -195,11 +198,11 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
       {/* Traits */}
       {traits.length > 0 && (
         <div className="mb-4">
-          <p className="text-sm font-semibold mb-2" style={{ color: "var(--foreground)" }}>Personalitate</p>
+          <p className="text-sm font-semibold mb-2" style={{ color: "var(--foreground)" }}>{d.traitsHeading}</p>
           <div className="flex flex-wrap gap-2">
-            {traits.map((t) => (
+            {traits.map((trait) => (
               <span
-                key={t}
+                key={trait}
                 className="rounded-full px-3 py-1 text-xs font-medium"
                 style={{
                   background: "color-mix(in srgb, var(--primary) 10%, transparent)",
@@ -207,7 +210,7 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
                   border: "1px solid color-mix(in srgb, var(--primary) 20%, transparent)",
                 }}
               >
-                {t}
+                {trait}
               </span>
             ))}
           </div>
@@ -217,7 +220,7 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
       {/* Health & compatibility badges */}
       {(healthBadges.length > 0 || compatBadges.length > 0 || listing.energy_level) && (
         <div className="mb-4">
-          <p className="text-sm font-semibold mb-2" style={{ color: "var(--foreground)" }}>Informații medicale</p>
+          <p className="text-sm font-semibold mb-2" style={{ color: "var(--foreground)" }}>{d.medicalHeading}</p>
           <div className="flex flex-wrap gap-2">
             {healthBadges.map((b) => (
               <span
@@ -241,22 +244,22 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
                   border: "1px solid color-mix(in srgb, #f59e0b 20%, transparent)",
                 }}
               >
-                ⚡ Energie: {ENERGY_LABEL[listing.energy_level]}
+                ⚡ {d.energyPrefix}: {ENERGY_LABEL[listing.energy_level]}
               </span>
             )}
             {compatBadges.map((b) => (
               <span
-                key={b}
+                key={b.text}
                 className="rounded-full px-3 py-1 text-xs font-medium"
                 style={{
-                  background: b.startsWith("Fără")
+                  background: b.negative
                     ? "color-mix(in srgb, #ef4444 10%, transparent)"
                     : "color-mix(in srgb, #3b82f6 10%, transparent)",
-                  color: b.startsWith("Fără") ? "#dc2626" : "#1d4ed8",
-                  border: `1px solid ${b.startsWith("Fără") ? "color-mix(in srgb, #ef4444 20%, transparent)" : "color-mix(in srgb, #3b82f6 20%, transparent)"}`,
+                  color: b.negative ? "#dc2626" : "#1d4ed8",
+                  border: `1px solid ${b.negative ? "color-mix(in srgb, #ef4444 20%, transparent)" : "color-mix(in srgb, #3b82f6 20%, transparent)"}`,
                 }}
               >
-                {b}
+                {b.text}
               </span>
             ))}
           </div>
@@ -266,7 +269,7 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
       {/* Description */}
       {listing.description && (
         <div className="mb-4">
-          <p className="text-sm font-semibold mb-2" style={{ color: "var(--foreground)" }}>Despre {listing.name}</p>
+          <p className="text-sm font-semibold mb-2" style={{ color: "var(--foreground)" }}>{d.aboutHeading(listing.name)}</p>
           <p className="text-sm leading-relaxed whitespace-pre-line" style={{ color: "var(--muted)" }}>
             {listing.description}
           </p>
@@ -284,10 +287,10 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
         >
           <span className="text-2xl shrink-0">🏥</span>
           <div>
-            <p className="text-xs font-semibold mb-0.5" style={{ color: "#166534" }}>Organizație de salvare</p>
+            <p className="text-xs font-semibold mb-0.5" style={{ color: "#166534" }}>{d.rescueOrgLabel}</p>
             <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{listing.rescue_org}</p>
             <p className="text-xs mt-0.5" style={{ color: "#4b7a5e" }}>
-              Toți animalele sunt verificate medical și socializate.
+              {d.rescueOrgNote}
             </p>
           </div>
         </div>
@@ -300,9 +303,9 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
           style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
         >
           <div>
-            <p className="text-xs font-medium mb-0.5" style={{ color: "var(--muted)" }}>Taxă adopție</p>
+            <p className="text-xs font-medium mb-0.5" style={{ color: "var(--muted)" }}>{d.feeLabel}</p>
             <p className="text-xl font-bold" style={{ color: "var(--primary)" }}>
-              {listing.adoption_fee === 0 ? "Gratuit" : `${listing.adoption_fee} RON`}
+              {listing.adoption_fee === 0 ? d.feeFree : `${listing.adoption_fee} RON`}
             </p>
           </div>
           <span className="text-3xl">🎀</span>
@@ -316,7 +319,7 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
           style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
         >
           <p className="text-sm font-bold mb-4" style={{ color: "var(--foreground)" }}>
-            Your adoption journey
+            {d.journeyHeading}
           </p>
           <div className="relative">
             {/* Line */}
@@ -368,45 +371,45 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
           {!isLoggedIn ? (
             <div className="text-center py-2">
               <p className="text-sm mb-3" style={{ color: "var(--muted)" }}>
-                Autentifică-te pentru a adopta pe {listing.name}
+                {d.loginPrompt(listing.name)}
               </p>
               <Link
                 href="/login"
                 className="inline-flex rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white"
               >
-                Autentifică-te
+                {d.loginCta}
               </Link>
             </div>
           ) : myApplication ? (
             <div className="text-center py-2">
               <p className="text-2xl mb-2">✅</p>
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Ai aplicat pentru {listing.name}
+                {d.appliedPrompt(listing.name)}
               </p>
               <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
-                Status: <strong>{myApplication.status === "pending" ? "În așteptare" : myApplication.status === "accepted" ? "Acceptat" : "Respins"}</strong>
+                {d.statusPrefix}: <strong>{myApplication.status === "pending" ? d.statusPending : myApplication.status === "accepted" ? d.statusAccepted : d.statusRejected}</strong>
               </p>
             </div>
           ) : submitted ? (
             <div className="text-center py-2">
               <p className="text-2xl mb-2">🎉</p>
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Aplicația ta a fost trimisă!
+                {d.submittedTitle}
               </p>
               <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
-                Vom reveni cu un răspuns în curând.
+                {d.submittedSubtitle}
               </p>
             </div>
           ) : canApply ? (
             <div>
               <p className="text-sm font-bold mb-3" style={{ color: "var(--foreground)" }}>
-                Aplică pentru a adopta pe {listing.name}
+                {d.applyHeading(listing.name)}
               </p>
               <textarea
                 value={applyMsg}
                 onChange={(e) => setApplyMsg(e.target.value)}
                 rows={3}
-                placeholder="Spune-ne de ce ai fi un stăpân potrivit pentru {listing.name}..."
+                placeholder={d.applyPlaceholderLiteral}
                 className="w-full rounded-xl border p-3 text-sm outline-none resize-none focus:border-primary transition-colors"
                 style={{
                   background: "var(--surface)",
@@ -420,7 +423,7 @@ export default function AdoptiiDetailClient({ listing, isLoggedIn, isOwner, myAp
                 className="mt-3 w-full rounded-full py-3 text-sm font-semibold text-white disabled:opacity-50 transition-colors"
                 style={{ background: "var(--primary)" }}
               >
-                Trimite aplicația
+                {d.submitApplication}
               </button>
             </div>
           ) : null}

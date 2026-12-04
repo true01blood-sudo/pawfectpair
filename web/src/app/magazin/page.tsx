@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import { becomeSeller } from "./actions";
 import AppShell from "@/components/AppShell";
 import MagazinClient from "./MagazinClient";
+import { getT, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Magazin — PetCare",
@@ -12,6 +14,9 @@ export const metadata: Metadata = {
 };
 
 export default async function MagazinPage() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
 
   // Userul si lista de produse nu depind unul de altul — pornite in paralel
@@ -66,12 +71,12 @@ export default async function MagazinPage() {
                   href="/magazin/produsele-mele"
                   className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white"
                 >
-                  Produsele mele
+                  {t.shopApp.myProductsLink}
                 </Link>
               ) : (
                 <form action={becomeSeller}>
                   <button className="rounded-full border px-4 py-2 text-sm font-medium" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
-                    Devino vânzător
+                    {t.shopApp.becomeSellerButton}
                   </button>
                 </form>
               )}

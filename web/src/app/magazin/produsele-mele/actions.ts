@@ -2,9 +2,18 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
+
+async function getShopT() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  return getT(locale);
+}
 
 export async function createProduct(formData: FormData) {
+  const t = await getShopT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -19,7 +28,7 @@ export async function createProduct(formData: FormData) {
   const description = String(formData.get("description") ?? "").trim() || null;
   const delivery_info = String(formData.get("delivery_info") ?? "").trim() || null;
 
-  if (!name || priceRaw <= 0) throw new Error("Numele și prețul sunt obligatorii.");
+  if (!name || priceRaw <= 0) throw new Error(t.shopApp.nameAndPriceRequiredError);
 
   const { error } = await supabase.from("products").insert({
     seller_id: user.id,
@@ -37,9 +46,10 @@ export async function createProduct(formData: FormData) {
 }
 
 export async function updatePrice(productId: string, formData: FormData) {
+  const t = await getShopT();
   const supabase = await createClient();
   const price = Number(formData.get("price") ?? 0);
-  if (price <= 0) throw new Error("Prețul trebuie să fie mai mare ca 0.");
+  if (price <= 0) throw new Error(t.shopApp.priceMustBePositiveError);
   await supabase
     .from("products")
     .update({ price_cents: Math.round(price * 100) })

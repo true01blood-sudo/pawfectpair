@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import { StarsDisplay } from "@/components/Stars";
@@ -6,6 +7,7 @@ import { VetIcon } from "@/components/icons";
 import PageBanner from "@/components/PageBanner";
 import AppShell from "@/components/AppShell";
 import { isBoosted } from "@/lib/boost";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function VeterinariPage({
   searchParams,
@@ -14,6 +16,9 @@ export default async function VeterinariPage({
 }) {
   const { oras } = await searchParams;
   const supabase = await createClient();
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   // Cabinetele si recenziile nu depind unele de altele — pornite in paralel
   const [{ data: allVets }, { data: allReviews }] = await Promise.all([
@@ -40,7 +45,7 @@ export default async function VeterinariPage({
     <>
       <AppShell>
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 pb-24 sm:px-6 lg:px-8 md:pb-8">
-          <PageBanner src="/images/pexels-veterinar.jpg" alt="Consultație veterinară" title="Veterinari" subtitle="Servicii medicale veterinare lângă tine" />
+          <PageBanner src="/images/pexels-veterinar.jpg" alt={t.vetsApp.heroImageAlt} title={t.vetsApp.pageTitle} subtitle={t.vetsApp.pageSubtitle} />
 
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex gap-2">
@@ -49,13 +54,13 @@ export default async function VeterinariPage({
                 className="flex min-h-11 items-center rounded-full border px-4 text-sm font-medium transition-colors hover:border-primary/40 hover:text-primary"
                 style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
               >
-                Programările mele
+                {t.vetsApp.myAppointmentsLink}
               </Link>
               <Link
                 href="/veterinari/adauga"
                 className="flex min-h-11 items-center rounded-full bg-primary px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90"
               >
-                Înregistrează cabinet
+                {t.vetsApp.registerClinicLink}
               </Link>
             </div>
           </div>
@@ -71,7 +76,7 @@ export default async function VeterinariPage({
                     : { borderColor: "var(--card-border)", color: "var(--muted)" }
                 }
               >
-                Toate orașele
+                {t.vetsApp.allCities}
               </Link>
               {cities.map((c) => (
                 <Link
@@ -92,7 +97,7 @@ export default async function VeterinariPage({
 
           <div className="mt-6 mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-              {vets && vets.length > 0 ? `${vets.length} cabinete găsite` : "Cabinete veterinare"}
+              {vets && vets.length > 0 ? `${vets.length} ${t.vetsApp.clinicsFoundLabel}` : t.vetsApp.clinicsHeading}
             </h2>
           </div>
 
@@ -114,7 +119,7 @@ export default async function VeterinariPage({
                       <VetIcon className="h-8 w-8 text-primary/60" />
                       {isBoosted(vet.boost_until) && (
                         <span className="absolute top-2 left-2 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white">
-                          ⭐ Promovat
+                          ⭐ {t.vetsApp.boostedBadge}
                         </span>
                       )}
                     </div>
@@ -122,7 +127,7 @@ export default async function VeterinariPage({
                     {ratings && ratings.length > 0 ? (
                       <div className="mt-0.5"><StarsDisplay rating={avg} count={ratings.length} /></div>
                     ) : (
-                      <p className="mt-0.5 text-xs" style={{ color: "var(--muted)" }}>Fără recenzii încă</p>
+                      <p className="mt-0.5 text-xs" style={{ color: "var(--muted)" }}>{t.vetsApp.noReviewsYet}</p>
                     )}
                     {vet.bio && (
                       <p className="mt-2 text-xs line-clamp-2" style={{ color: "var(--muted)" }}>{vet.bio}</p>
@@ -132,7 +137,7 @@ export default async function VeterinariPage({
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                           <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>
                         </svg>
-                        {vet.city || "Oraș nespecificat"}{vet.address ? ` · ${vet.address}` : ""}
+                        {vet.city || t.vetsApp.cityUnspecified}{vet.address ? ` · ${vet.address}` : ""}
                       </span>
                       {vet.phone && (
                         <span className="flex items-center gap-1.5">
@@ -144,7 +149,7 @@ export default async function VeterinariPage({
                       )}
                     </div>
                     <span className="mt-3 text-xs font-bold text-primary opacity-0 transition-opacity group-hover:opacity-100">
-                      Vezi profil →
+                      {t.vetsApp.viewProfile}
                     </span>
                   </Link>
                 );
@@ -152,7 +157,7 @@ export default async function VeterinariPage({
             </div>
           ) : (
             <p className="rounded-2xl border border-dashed p-8 text-center text-sm" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
-              {oras ? `Niciun cabinet găsit în ${oras}.` : "Niciun cabinet veterinar înregistrat încă."}
+              {oras ? `${t.vetsApp.noClinicsInCityPrefix} ${oras}.` : t.vetsApp.noClinicsRegistered}
             </p>
           )}
         </main>

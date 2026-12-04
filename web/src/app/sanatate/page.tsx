@@ -1,22 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
+import { getT, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Sănătate & Dosar medical — PetCare",
   description: "Fișa medicală, vaccinări, tratamente și graficul de greutate pentru animalele tale.",
-};
-
-const TYPE_LABELS: Record<string, string> = {
-  vaccination: "Vaccinare",
-  treatment: "Tratament",
-  surgery: "Operație",
-  checkup: "Control",
-  allergy: "Alergie",
-  other: "Altele",
 };
 
 const TYPE_COLORS: Record<string, { bg: string; text: string; dot: string }> = {
@@ -40,6 +33,10 @@ function speciesEmoji(s: string): string {
 }
 
 export default async function SanatatePage() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  const TYPE_LABELS = t.healthApp.typeLabels as Record<string, string>;
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -91,10 +88,10 @@ export default async function SanatatePage() {
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-              Sănătate & Dosar medical
+              {t.healthApp.heading}
             </h1>
             <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-              Fișe medicale, vaccinări, tratamente și monitorizare greutate.
+              {t.healthApp.subtitle}
             </p>
           </div>
         </div>
@@ -103,7 +100,7 @@ export default async function SanatatePage() {
         {upcomingRecords.length > 0 && (
           <section className="mb-8">
             <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-              Scadente în 60 de zile
+              {t.healthApp.upcomingSectionHeading}
             </h2>
             <div className="space-y-2">
               {upcomingRecords.map((rec) => {
@@ -127,7 +124,7 @@ export default async function SanatatePage() {
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold"
                       style={{ background: typeColor.bg, color: typeColor.text }}
                     >
-                      {days}z
+                      {days}{t.healthApp.daysAbbrev}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-semibold truncate" style={{ color: "var(--foreground)" }}>
@@ -154,7 +151,7 @@ export default async function SanatatePage() {
         {pets && pets.length > 0 ? (
           <section>
             <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-              Animalele tale
+              {t.healthApp.yourPetsHeading}
             </h2>
             <div className="space-y-4">
               {pets.map((pet) => {
@@ -188,17 +185,17 @@ export default async function SanatatePage() {
                         href={`/sanatate/${pet.id}`}
                         className="rounded-full bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-dark transition-colors shrink-0"
                       >
-                        Dosar complet →
+                        {t.healthApp.fullRecordCta}
                       </Link>
                     </div>
 
                     {/* Quick action pills */}
                     <div className="flex gap-2 px-4 pb-3 overflow-x-auto">
                       {[
-                        { href: `/sanatate/${pet.id}?tab=vaccinations`, label: "💉 Vaccinări" },
-                        { href: `/sanatate/${pet.id}?tab=treatments`, label: "💊 Tratamente" },
-                        { href: `/sanatate/${pet.id}?tab=weight`, label: "⚖️ Greutate" },
-                        { href: `/sanatate/${pet.id}/adauga`, label: "+ Adaugă" },
+                        { href: `/sanatate/${pet.id}?tab=vaccinations`, label: t.healthApp.pillVaccinations },
+                        { href: `/sanatate/${pet.id}?tab=treatments`, label: t.healthApp.pillTreatments },
+                        { href: `/sanatate/${pet.id}?tab=weight`, label: t.healthApp.pillWeight },
+                        { href: `/sanatate/${pet.id}/adauga`, label: t.healthApp.pillAdd },
                       ].map((a) => (
                         <Link
                           key={a.href}
@@ -234,9 +231,9 @@ export default async function SanatatePage() {
                     {recent.length === 0 && (
                       <div className="border-t px-4 py-4 text-center" style={{ borderColor: "var(--card-border)" }}>
                         <p className="text-xs" style={{ color: "var(--muted)" }}>
-                          Nicio înregistrare.{" "}
+                          {t.healthApp.noRecordsText}{" "}
                           <Link href={`/sanatate/${pet.id}/adauga`} className="text-primary hover:underline">
-                            Adaugă prima →
+                            {t.healthApp.addFirstCta}
                           </Link>
                         </p>
                       </div>
@@ -253,13 +250,13 @@ export default async function SanatatePage() {
           >
             <div className="text-5xl mb-4">🏥</div>
             <h2 className="text-lg font-semibold mb-2" style={{ color: "var(--foreground)" }}>
-              Niciun animal înregistrat
+              {t.healthApp.noPetsHeading}
             </h2>
             <Link
               href="/animale/adauga"
               className="inline-flex rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white"
             >
-              + Adaugă animal
+              {t.healthApp.addPetCta}
             </Link>
           </div>
         )}

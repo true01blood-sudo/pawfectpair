@@ -5,14 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { StarsDisplay, StarsInput } from "@/components/Stars";
 import { submitReview } from "../actions";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 type Tab = "about" | "services" | "reviews";
-
-const TAB_LABELS: Record<Tab, string> = {
-  about: "Prezentare",
-  services: "Servicii",
-  reviews: "Recenzii",
-};
 
 type Service = { id: string; name: string; duration_minutes: number | null; price_cents: number; currency: string };
 type Review = { user_id: string; rating: number; comment: string | null; profiles: { full_name: string } | null };
@@ -31,6 +27,14 @@ type Props = {
 
 export default function VetDetailClient({ vet, services, reviews, myPets, isOwner, isLoggedIn, currentUserId, isUnclaimed }: Props) {
   const [tab, setTab] = useState<Tab>("about");
+  const locale = useLocale();
+  const t = getT(locale);
+
+  const TAB_LABELS: Record<Tab, string> = {
+    about: t.vetsApp.tabAbout,
+    services: t.vetsApp.tabServices,
+    reviews: t.vetsApp.tabReviews,
+  };
 
   const id = vet.id as string;
   const clinicName = vet.clinic_name as string;
@@ -49,9 +53,9 @@ export default function VetDetailClient({ vet, services, reviews, myPets, isOwne
   const myReview = currentUserId ? reviews.find((r) => r.user_id === currentUserId) : null;
 
   const badges = [
-    isLicensed && { icon: "✅", label: "Cabinet autorizat" },
-    experiencedTeam && { icon: "👥", label: "Echipă cu experiență" },
-    modernFacility && { icon: "🏢", label: "Facilitate modernă" },
+    isLicensed && { icon: "✅", label: t.vetsApp.badgeLicensed },
+    experiencedTeam && { icon: "👥", label: t.vetsApp.badgeExperiencedTeam },
+    modernFacility && { icon: "🏢", label: t.vetsApp.badgeModernFacility },
   ].filter(Boolean) as { icon: string; label: string }[];
 
   return (
@@ -77,7 +81,7 @@ export default function VetDetailClient({ vet, services, reviews, myPets, isOwne
             className="absolute top-3 right-3 rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold hover:bg-white transition-colors"
             style={{ color: "#111827" }}
           >
-            ✎ Editează
+            ✎ {t.vetsApp.editLink}
           </Link>
         )}
         {!isOwner && isUnclaimed && isLoggedIn && (
@@ -86,7 +90,7 @@ export default function VetDetailClient({ vet, services, reviews, myPets, isOwne
             className="absolute top-3 right-3 rounded-full bg-white/90 px-3 py-1.5 text-xs font-bold hover:bg-white transition-colors"
             style={{ color: "#111827" }}
           >
-            🏷️ Revendică acest cabinet
+            🏷️ {t.vetsApp.claimClinicLink}
           </Link>
         )}
       </div>
@@ -137,7 +141,7 @@ export default function VetDetailClient({ vet, services, reviews, myPets, isOwne
           {bio ? (
             <p className="text-sm leading-relaxed whitespace-pre-line" style={{ color: "var(--foreground)" }}>{bio}</p>
           ) : (
-            <p className="text-sm" style={{ color: "var(--muted)" }}>Cabinetul nu a adăugat o descriere.</p>
+            <p className="text-sm" style={{ color: "var(--muted)" }}>{t.vetsApp.noDescriptionYet}</p>
           )}
         </div>
       )}
@@ -153,7 +157,7 @@ export default function VetDetailClient({ vet, services, reviews, myPets, isOwne
               >
                 <div>
                   <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>{srv.name}</p>
-                  {srv.duration_minutes && <p className="text-xs" style={{ color: "var(--muted)" }}>{srv.duration_minutes} minute</p>}
+                  {srv.duration_minutes && <p className="text-xs" style={{ color: "var(--muted)" }}>{srv.duration_minutes} {t.vetsApp.minutesWord}</p>}
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-sm font-bold" style={{ color: "var(--primary)" }}>{(srv.price_cents / 100).toFixed(0)} {srv.currency}</span>
@@ -162,14 +166,14 @@ export default function VetDetailClient({ vet, services, reviews, myPets, isOwne
                       href={`/veterinari/${id}/rezerva?serviciu=${srv.id}`}
                       className="rounded-full bg-primary px-4 py-2 text-xs font-bold text-white"
                     >
-                      Alege o oră
+                      {t.vetsApp.chooseTimeButton}
                     </Link>
                   )}
                 </div>
               </div>
             ))
           ) : (
-            <p className="text-sm" style={{ color: "var(--muted)" }}>Cabinetul nu a adăugat încă servicii listate.</p>
+            <p className="text-sm" style={{ color: "var(--muted)" }}>{t.vetsApp.noServicesListedYet}</p>
           )}
         </div>
       )}
@@ -180,20 +184,20 @@ export default function VetDetailClient({ vet, services, reviews, myPets, isOwne
             reviews.map((r, i) => (
               <div key={i} className="rounded-xl border p-3 text-sm shadow-sm" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
                 <StarsDisplay rating={r.rating} />
-                <p className="mt-1 font-medium" style={{ color: "var(--foreground)" }}>{r.profiles?.full_name || "Utilizator"}</p>
+                <p className="mt-1 font-medium" style={{ color: "var(--foreground)" }}>{r.profiles?.full_name || t.vetsApp.anonymousUser}</p>
                 {r.comment && <p className="mt-1" style={{ color: "var(--muted)" }}>{r.comment}</p>}
               </div>
             ))
           ) : (
-            <p className="text-sm" style={{ color: "var(--muted)" }}>Nicio recenzie încă.</p>
+            <p className="text-sm" style={{ color: "var(--muted)" }}>{t.vetsApp.noReviewsYetDetail}</p>
           )}
 
           {isLoggedIn && !myReview && (
             <form action={submitReview.bind(null, id)} className="mt-1 flex flex-col gap-3 rounded-xl border p-4" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
-              <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>Lasă o recenzie</p>
+              <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{t.vetsApp.leaveReviewHeading}</p>
               <StarsInput />
-              <textarea name="comment" placeholder="Comentariu (opțional)" rows={2} className="rounded-xl border p-3 text-sm" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
-              <button className="min-h-11 self-start rounded-full bg-primary px-5 text-sm font-semibold text-white">Trimite recenzia</button>
+              <textarea name="comment" placeholder={t.vetsApp.commentPlaceholder} rows={2} className="rounded-xl border p-3 text-sm" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
+              <button className="min-h-11 self-start rounded-full bg-primary px-5 text-sm font-semibold text-white">{t.vetsApp.submitReviewButton}</button>
             </form>
           )}
         </div>
@@ -201,22 +205,22 @@ export default function VetDetailClient({ vet, services, reviews, myPets, isOwne
 
       {/* Booking — mereu vizibil sub tab-uri */}
       <section id="booking" className="mt-6 rounded-2xl border p-4 sm:p-6" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
-        <h2 className="mb-3 font-semibold" style={{ color: "var(--foreground)" }}>Programează o vizită</h2>
+        <h2 className="mb-3 font-semibold" style={{ color: "var(--foreground)" }}>{t.vetsApp.scheduleVisitHeading}</h2>
         {!isLoggedIn ? (
           <p className="text-sm" style={{ color: "var(--muted)" }}>
-            <a href="/login" className="text-primary hover:underline">Autentifică-te</a> pentru a programa o vizită.
+            <a href="/login" className="text-primary hover:underline">{t.vetsApp.loginPrompt}</a> {t.vetsApp.loginPromptSuffix}
           </p>
         ) : !myPets || myPets.length === 0 ? (
           <p className="text-sm" style={{ color: "var(--muted)" }}>
-            Nu ai încă niciun animal adăugat. Adaugă unul din{" "}
-            <a href="/profil" className="text-primary hover:underline">profilul tău</a>.
+            {t.vetsApp.noPetsYetPrefix}{" "}
+            <a href="/profil" className="text-primary hover:underline">{t.vetsApp.profileLinkText}</a>.
           </p>
         ) : (
           <Link
             href={`/veterinari/${id}/rezerva`}
             className="inline-flex min-h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
           >
-            Alege animalul și ora →
+            {t.vetsApp.chooseAnimalAndTimeButton}
           </Link>
         )}
       </section>

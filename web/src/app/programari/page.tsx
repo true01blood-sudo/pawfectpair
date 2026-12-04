@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import { setAppointmentStatus, setTrainerBookingStatus } from "./actions";
 import AppShell from "@/components/AppShell";
+import { getT, type Locale, type Translations } from "@/lib/i18n";
 
 const statusColors: Record<string, string> = {
   requested: "#d97706",
@@ -11,16 +13,10 @@ const statusColors: Record<string, string> = {
   cancelled: "#ef4444",
   completed: "#6b7280",
 };
-const statusLabels: Record<string, string> = {
-  requested: "în așteptare",
-  confirmed: "confirmată",
-  declined: "respinsă",
-  cancelled: "anulată",
-  completed: "finalizată",
-};
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ status, t }: { status: string; t: Translations }) {
   const color = statusColors[status] ?? "#6b7280";
+  const statusLabels = t.appointmentsApp.statusLabels as Record<string, string>;
   return (
     <span
       className="inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold"
@@ -50,6 +46,9 @@ type TrainerBookingRow = {
 };
 
 export default async function ProgramariPage() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -99,15 +98,15 @@ export default async function ProgramariPage() {
       <AppShell>
         <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>Programările mele</h1>
+            <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>{t.appointmentsApp.heading}</h1>
             <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-              Vizite programate la cabinete veterinare pentru animalele tale.
+              {t.appointmentsApp.subtitle}
             </p>
           </div>
 
           <section>
             <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-              Programările tale
+              {t.appointmentsApp.yourAppointmentsHeading}
             </h2>
             {myAppointments && myAppointments.length > 0 ? (
               <ul className="flex flex-col gap-3">
@@ -122,7 +121,7 @@ export default async function ProgramariPage() {
                     </p>
                     <p className="mt-1 flex items-center gap-2" style={{ color: "var(--muted)" }}>
                       {new Date(a.starts_at).toLocaleString("ro-RO")}
-                      <StatusBadge status={a.status} />
+                      <StatusBadge status={a.status} t={t} />
                     </p>
                     {a.reason && <p className="mt-1" style={{ color: "var(--muted)" }}>{a.reason}</p>}
                   </li>
@@ -133,14 +132,14 @@ export default async function ProgramariPage() {
                 className="rounded-2xl border border-dashed p-8 text-center text-sm"
                 style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
               >
-                Nu ai încă programări.
+                {t.appointmentsApp.noAppointmentsYet}
               </p>
             )}
           </section>
 
           <section className="mt-10">
             <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-              Sesiuni cu traineri
+              {t.appointmentsApp.trainerSessionsHeading}
             </h2>
             {myTrainerBookings && myTrainerBookings.length > 0 ? (
               <ul className="flex flex-col gap-3">
@@ -155,7 +154,7 @@ export default async function ProgramariPage() {
                     </p>
                     <p className="mt-1 flex items-center gap-2" style={{ color: "var(--muted)" }}>
                       {new Date(b.requested_at).toLocaleString("ro-RO")}
-                      <StatusBadge status={b.status} />
+                      <StatusBadge status={b.status} t={t} />
                     </p>
                     {b.notes && <p className="mt-1" style={{ color: "var(--muted)" }}>{b.notes}</p>}
                   </li>
@@ -166,7 +165,7 @@ export default async function ProgramariPage() {
                 className="rounded-2xl border border-dashed p-8 text-center text-sm"
                 style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
               >
-                Nu ai încă sesiuni cu traineri.
+                {t.appointmentsApp.noTrainerSessionsYet}
               </p>
             )}
           </section>
@@ -174,7 +173,7 @@ export default async function ProgramariPage() {
           {myVet && (
             <section className="mt-10">
               <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-                Cereri primite (cabinetul tău)
+                {t.appointmentsApp.incomingVetRequestsHeading}
               </h2>
               {incoming && incoming.length > 0 ? (
                 <ul className="flex flex-col gap-3">
@@ -187,12 +186,12 @@ export default async function ProgramariPage() {
                       <p className="font-semibold" style={{ color: "var(--foreground)" }}>
                         {a.pets?.name} · {new Date(a.starts_at).toLocaleString("ro-RO")}
                       </p>
-                      <p className="mt-1"><StatusBadge status={a.status} /></p>
+                      <p className="mt-1"><StatusBadge status={a.status} t={t} /></p>
                       {a.status === "requested" && (
                         <div className="mt-3 flex gap-2">
                           <form action={setAppointmentStatus.bind(null, a.id, "confirmed")}>
                             <button className="min-h-9 rounded-full bg-primary px-4 text-xs font-semibold text-white transition-opacity hover:opacity-90">
-                              Confirmă
+                              {t.appointmentsApp.confirmBtn}
                             </button>
                           </form>
                           <form action={setAppointmentStatus.bind(null, a.id, "cancelled")}>
@@ -200,7 +199,7 @@ export default async function ProgramariPage() {
                               className="min-h-9 rounded-full border px-4 text-xs font-medium transition-colors hover:border-primary/40"
                               style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                             >
-                              Anulează
+                              {t.appointmentsApp.cancelBtn}
                             </button>
                           </form>
                         </div>
@@ -213,7 +212,7 @@ export default async function ProgramariPage() {
                   className="rounded-2xl border border-dashed p-8 text-center text-sm"
                   style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
                 >
-                  Nicio cerere primită.
+                  {t.appointmentsApp.noRequestsReceived}
                 </p>
               )}
             </section>
@@ -222,7 +221,7 @@ export default async function ProgramariPage() {
           {myTrainerProfile && (
             <section className="mt-10">
               <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-                Cereri primite (profilul tău de trainer)
+                {t.appointmentsApp.incomingTrainerRequestsHeading}
               </h2>
               {incomingTrainerBookings && incomingTrainerBookings.length > 0 ? (
                 <ul className="flex flex-col gap-3">
@@ -236,12 +235,12 @@ export default async function ProgramariPage() {
                         {b.pets?.name} · {new Date(b.requested_at).toLocaleString("ro-RO")}
                       </p>
                       {b.notes && <p className="mt-1" style={{ color: "var(--muted)" }}>{b.notes}</p>}
-                      <p className="mt-1"><StatusBadge status={b.status} /></p>
+                      <p className="mt-1"><StatusBadge status={b.status} t={t} /></p>
                       {b.status === "requested" && (
                         <div className="mt-3 flex gap-2">
                           <form action={setTrainerBookingStatus.bind(null, b.id, "confirmed")}>
                             <button className="min-h-9 rounded-full bg-primary px-4 text-xs font-semibold text-white transition-opacity hover:opacity-90">
-                              Confirmă
+                              {t.appointmentsApp.confirmBtn}
                             </button>
                           </form>
                           <form action={setTrainerBookingStatus.bind(null, b.id, "declined")}>
@@ -249,7 +248,7 @@ export default async function ProgramariPage() {
                               className="min-h-9 rounded-full border px-4 text-xs font-medium transition-colors hover:border-primary/40"
                               style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                             >
-                              Respinge
+                              {t.appointmentsApp.declineBtn}
                             </button>
                           </form>
                         </div>
@@ -262,7 +261,7 @@ export default async function ProgramariPage() {
                   className="rounded-2xl border border-dashed p-8 text-center text-sm"
                   style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
                 >
-                  Nicio cerere primită.
+                  {t.appointmentsApp.noRequestsReceived}
                 </p>
               )}
             </section>

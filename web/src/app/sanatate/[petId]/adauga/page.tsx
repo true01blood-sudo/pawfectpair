@@ -4,18 +4,21 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-
-const TYPES = [
-  { value: "vaccination", label: "💉 Vaccinare" },
-  { value: "treatment", label: "💊 Tratament" },
-  { value: "checkup", label: "🩺 Control anual" },
-  { value: "surgery", label: "🔪 Operație" },
-  { value: "allergy", label: "⚠️ Alergie" },
-  { value: "other", label: "📋 Altele" },
-];
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 export default function AdaugaInregistrarePage({ params }: { params: { petId: string } }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = getT(locale);
+  const TYPES = [
+    { value: "vaccination", label: t.healthApp.addRecordTypes.vaccination },
+    { value: "treatment", label: t.healthApp.addRecordTypes.treatment },
+    { value: "checkup", label: t.healthApp.addRecordTypes.checkup },
+    { value: "surgery", label: t.healthApp.addRecordTypes.surgery },
+    { value: "allergy", label: t.healthApp.addRecordTypes.allergy },
+    { value: "other", label: t.healthApp.addRecordTypes.other },
+  ];
   const [type, setType] = useState("vaccination");
   const [title, setTitle] = useState("");
   const [recordDate, setRecordDate] = useState(new Date().toISOString().split("T")[0]);
@@ -26,7 +29,7 @@ export default function AdaugaInregistrarePage({ params }: { params: { petId: st
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!title.trim()) { setError("Titlul este obligatoriu."); return; }
+    if (!title.trim()) { setError(t.healthApp.errorTitleRequired); return; }
     setLoading(true);
     setError("");
 
@@ -63,10 +66,10 @@ export default function AdaugaInregistrarePage({ params }: { params: { petId: st
           className="text-sm font-medium hover:underline"
           style={{ color: "var(--muted)" }}
         >
-          ← Înapoi
+          {t.healthApp.backLabel}
         </Link>
         <h1 className="text-xl font-bold" style={{ color: "var(--foreground)" }}>
-          Adaugă înregistrare
+          {t.healthApp.addRecordHeading}
         </h1>
       </div>
 
@@ -74,7 +77,7 @@ export default function AdaugaInregistrarePage({ params }: { params: { petId: st
         {/* Tip */}
         <div>
           <label className="block text-xs font-bold mb-2 uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-            Tip înregistrare
+            {t.healthApp.recordTypeLabel}
           </label>
           <div className="grid grid-cols-3 gap-2">
             {TYPES.map((t) => (
@@ -98,13 +101,13 @@ export default function AdaugaInregistrarePage({ params }: { params: { petId: st
         {/* Titlu */}
         <div>
           <label className="block text-xs font-bold mb-1.5 uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-            Titlu *
+            {t.healthApp.titleRequiredLabel}
           </label>
           <input
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={type === "vaccination" ? "ex: Vaccinare antirabică anuală" : "ex: Tratament purici și căpușe"}
+            placeholder={type === "vaccination" ? t.healthApp.titlePlaceholderVaccination : t.healthApp.titlePlaceholderOther}
             className="w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-primary transition-colors"
             style={{
               background: "var(--card-bg)",
@@ -119,7 +122,7 @@ export default function AdaugaInregistrarePage({ params }: { params: { petId: st
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-bold mb-1.5 uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-              Data efectuării *
+              {t.healthApp.recordDateRequiredLabel}
             </label>
             <input
               type="date"
@@ -136,7 +139,7 @@ export default function AdaugaInregistrarePage({ params }: { params: { petId: st
           </div>
           <div>
             <label className="block text-xs font-bold mb-1.5 uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-              Repetare / Scadență
+              {t.healthApp.repeatDueLabel}
             </label>
             <input
               type="date"
@@ -155,13 +158,13 @@ export default function AdaugaInregistrarePage({ params }: { params: { petId: st
         {/* Note */}
         <div>
           <label className="block text-xs font-bold mb-1.5 uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-            Note
+            {t.healthApp.notesLabel}
           </label>
           <textarea
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
-            placeholder="Informații suplimentare, doze, medicamente..."
+            placeholder={t.healthApp.notesPlaceholderDetailed}
             className="w-full rounded-xl border px-4 py-3 text-sm outline-none focus:border-primary transition-colors resize-none"
             style={{
               background: "var(--card-bg)",
@@ -182,7 +185,7 @@ export default function AdaugaInregistrarePage({ params }: { params: { petId: st
           disabled={loading}
           className="w-full rounded-full bg-primary py-3.5 text-sm font-bold text-white hover:bg-primary-dark transition-colors disabled:opacity-60"
         >
-          {loading ? "Se salvează..." : "Salvează înregistrarea"}
+          {loading ? t.healthApp.savingLabel : t.healthApp.saveRecordBtn}
         </button>
       </form>
     </main>

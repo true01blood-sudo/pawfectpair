@@ -1,10 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import { PetPlaceholder } from "@/components/PawPlaceholder";
 import PageBanner from "@/components/PageBanner";
 import AppShell from "@/components/AppShell";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function ResqPage({
   searchParams,
@@ -13,6 +15,9 @@ export default async function ResqPage({
 }) {
   const { tip } = await searchParams;
   const supabase = await createClient();
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   let query = supabase
     .from("resq_cases")
@@ -27,25 +32,25 @@ export default async function ResqPage({
       <AppShell>
         <main
         className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 pb-24 sm:px-6 lg:px-8 md:pb-8">
-        <PageBanner src="/images/pexels-resq.jpg" alt="Câine căutat" title="PetResQ" subtitle="Animale pierdute și găsite" />
+        <PageBanner src="/images/pexels-resq.jpg" alt={t.resqApp.browse.bannerAlt} title="PetResQ" subtitle={t.resqApp.browse.subtitle} />
         <div className="flex justify-end">
           <Link
             href="/resq/nou"
             className="flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-white"
           >
-            Raportează un caz
+            {t.resqApp.browse.reportCta}
           </Link>
         </div>
 
         <div className="mt-4 flex gap-2">
           <Link href="/resq" className={`flex min-h-11 items-center rounded-full border px-4 text-sm ${!tip ? "border-primary bg-primary text-white" : "text-muted border-card-border"}`}>
-            Toate
+            {t.resqApp.browse.tabAll}
           </Link>
           <Link href="/resq?tip=lost" className={`flex min-h-11 items-center rounded-full border px-4 text-sm ${tip === "lost" ? "border-primary bg-primary text-white" : "text-muted border-card-border"}`}>
-            Pierdute
+            {t.resqApp.browse.tabLost}
           </Link>
           <Link href="/resq?tip=found" className={`flex min-h-11 items-center rounded-full border px-4 text-sm ${tip === "found" ? "border-primary bg-primary text-white" : "text-muted border-card-border"}`}>
-            Găsite
+            {t.resqApp.browse.tabFound}
           </Link>
         </div>
 
@@ -61,7 +66,7 @@ export default async function ResqPage({
                   <PetPlaceholder className="mb-2 aspect-square w-full rounded-xl" />
                 )}
                 <span className={`mb-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold text-white ${c.type === "lost" ? "bg-red-500" : "bg-green-600"}`}>
-                  {c.type === "lost" ? "PIERDUT" : "GĂSIT"}
+                  {c.type === "lost" ? t.resqApp.browse.badgeLost : t.resqApp.browse.badgeFound}
                 </span>
                 <p className="truncate font-medium">{c.name}</p>
                 <p className="truncate text-xs text-muted">{c.species} · {c.city}</p>
@@ -70,7 +75,7 @@ export default async function ResqPage({
           </div>
         ) : (
           <p className="mt-6 rounded-2xl border border-dashed border-card-border p-8 text-center text-sm text-muted">
-            Niciun caz activ momentan.
+            {t.resqApp.browse.emptyActive}
           </p>
         )}
       </main>

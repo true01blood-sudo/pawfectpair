@@ -1,58 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
+import { getT, type Locale, type Translations } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Îngrijire — PetCare",
   description: "Servicii de îngrijire, grooming, antrenament și planificator pentru animalele tale.",
 };
 
-const CARE_MODULES = [
-  {
-    emoji: "✂️",
-    title: "Grooming",
-    desc: "Programează o tunsoare, baie sau toaletare.",
-    href: "/programari?tip=grooming",
-    color: "#8b5cf6",
-  },
-  {
-    emoji: "🏋️",
-    title: "Antrenament",
-    desc: "Dresaj, agility și îmbunătățirea comportamentului.",
-    href: "/antrenament",
-    color: "#16a34a",
-  },
-  {
-    emoji: "🍽️",
-    title: "Nutriție",
-    desc: "Plan alimentar personalizat, dozare și alergii.",
-    href: "/planificator",
-    color: "#ea580c",
-  },
-  {
-    emoji: "🛁",
-    title: "Baie acasă",
-    desc: "Ghid pas cu pas pentru baia animalului tău.",
-    href: "/educatie?categorie=baie",
-    color: "#0284c7",
-  },
-  {
-    emoji: "🦷",
-    title: "Îngrijire dentară",
-    desc: "Periaj dinți, produse recomandate și programări.",
-    href: "/educatie?categorie=dental",
-    color: "#d97706",
-  },
-  {
-    emoji: "📋",
-    title: "Plan de îngrijire",
-    desc: "Crează un plan săptămânal de rutine pentru animalul tău.",
-    href: "/planificator",
-    color: "#0891b2",
-  },
+const CARE_MODULE_META = [
+  { emoji: "✂️", href: "/programari?tip=grooming", color: "#8b5cf6" },
+  { emoji: "🏋️", href: "/antrenament", color: "#16a34a" },
+  { emoji: "🍽️", href: "/planificator", color: "#ea580c" },
+  { emoji: "🛁", href: "/educatie?categorie=baie", color: "#0284c7" },
+  { emoji: "🦷", href: "/educatie?categorie=dental", color: "#d97706" },
+  { emoji: "📋", href: "/planificator", color: "#0891b2" },
 ];
 
 const CATEGORY_EMOJI: Record<string, string> = {
@@ -63,17 +29,30 @@ const CATEGORY_EMOJI: Record<string, string> = {
   other: "📋",
 };
 
-function formatDueDate(dueAt: string): { label: string; overdue: boolean } {
+function formatDueDate(dueAt: string, t: Translations): { label: string; overdue: boolean } {
   const due = new Date(dueAt);
   const now = new Date();
   const diffDays = Math.round((due.setHours(0, 0, 0, 0) - now.setHours(0, 0, 0, 0)) / 86400000);
-  if (diffDays < 0) return { label: diffDays === -1 ? "Ieri (restant)" : `Acum ${Math.abs(diffDays)} zile (restant)`, overdue: true };
-  if (diffDays === 0) return { label: "Astăzi", overdue: false };
-  if (diffDays === 1) return { label: "Mâine", overdue: false };
-  return { label: `În ${diffDays} zile`, overdue: false };
+  if (diffDays < 0) {
+    if (diffDays === -1) return { label: t.careApp.dueYesterday, overdue: true };
+    const label = [t.careApp.dueDaysAgoPrefix, String(Math.abs(diffDays)), t.careApp.dueDaysAgoSuffix].filter(Boolean).join(" ");
+    return { label, overdue: true };
+  }
+  if (diffDays === 0) return { label: t.careApp.dueToday, overdue: false };
+  if (diffDays === 1) return { label: t.careApp.dueTomorrow, overdue: false };
+  const label = [t.careApp.dueInDaysPrefix, String(diffDays), t.careApp.dueInDaysSuffix].filter(Boolean).join(" ");
+  return { label, overdue: false };
 }
 
 export default async function IngrijirePage() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  const CARE_MODULES = CARE_MODULE_META.map((meta, i) => ({
+    ...meta,
+    title: t.careApp.modules[i].title,
+    desc: t.careApp.modules[i].desc,
+  }));
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -93,10 +72,10 @@ export default async function IngrijirePage() {
         {/* Header */}
         <div className="mb-6">
           <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-            Îngrijire
+            {t.careApp.heading}
           </h1>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-            Grooming, antrenament, nutriție și rutine zilnice.
+            {t.careApp.subtitle}
           </p>
         </div>
 
@@ -106,13 +85,13 @@ export default async function IngrijirePage() {
           style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
         >
           <p className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: "var(--muted)" }}>
-            Programate
+            {t.careApp.scheduledLabel}
           </p>
           {upcomingTasks && upcomingTasks.length > 0 ? (
             <div className="flex flex-col gap-2">
               {upcomingTasks.map((task) => {
                 const pet = task.pets as unknown as { name: string } | null;
-                const { label, overdue } = formatDueDate(task.due_at);
+                const { label, overdue } = formatDueDate(task.due_at, t);
                 return (
                   <div key={task.id} className="flex items-center gap-3">
                     <span className="text-xl">{CATEGORY_EMOJI[task.category] ?? "📋"}</span>
@@ -136,7 +115,7 @@ export default async function IngrijirePage() {
             </div>
           ) : (
             <p className="text-sm" style={{ color: "var(--muted)" }}>
-              Nicio sarcină programată. Adaugă una din planificator.
+              {t.careApp.noScheduledTasks}
             </p>
           )}
           <Link
@@ -144,13 +123,13 @@ export default async function IngrijirePage() {
             className="mt-3 block text-center text-xs font-medium"
             style={{ color: "var(--primary)" }}
           >
-            Vezi planificatorul complet →
+            {t.careApp.viewFullPlannerCta}
           </Link>
         </div>
 
         {/* Care modules grid */}
         <p className="text-xs font-bold uppercase tracking-wider mb-3" style={{ color: "var(--muted)" }}>
-          Module îngrijire
+          {t.careApp.careModulesLabel}
         </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {CARE_MODULES.map((mod) => (
@@ -189,17 +168,17 @@ export default async function IngrijirePage() {
           <span className="text-3xl shrink-0">🎓</span>
           <div className="flex-1">
             <p className="font-bold text-sm" style={{ color: "var(--foreground)" }}>
-              Caută un antrenor certificat
+              {t.careApp.findTrainerHeading}
             </p>
             <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-              Dresaj, agility, comportament — antrenori în zona ta.
+              {t.careApp.findTrainerDesc}
             </p>
           </div>
           <Link
             href="/antrenament"
             className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-white"
           >
-            Caută →
+            {t.careApp.searchCta}
           </Link>
         </div>
       </main>

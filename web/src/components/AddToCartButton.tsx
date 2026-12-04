@@ -2,12 +2,16 @@
 
 import { useState } from "react";
 import { useCart, type CartItem } from "@/components/CartContext";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 type Props = {
   product: Omit<CartItem, "quantity">;
 };
 
 export default function AddToCartButton({ product }: Props) {
+  const locale = useLocale();
+  const t = getT(locale);
   const { add, items } = useCart();
   const [flash, setFlash] = useState(false);
   const inCart = items.find((i) => i.id === product.id)?.quantity ?? 0;
@@ -31,10 +35,10 @@ export default function AddToCartButton({ product }: Props) {
       }}
     >
       {flash
-        ? "✓ Adăugat în coș"
+        ? t.shopApp.addedToCartFlashText
         : inCart > 0
-        ? `În coș (${inCart}) · Mai adaugă`
-        : "Adaugă în coș"}
+        ? `${t.shopApp.inCartPrefix} (${inCart}) · ${t.shopApp.addMoreSuffix}`
+        : t.shopApp.addToCartButtonText}
     </button>
   );
 }

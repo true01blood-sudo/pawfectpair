@@ -1,14 +1,16 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
 import BackLink from "@/components/BackLink";
+import { getT, type Locale, type Translations } from "@/lib/i18n";
 
-function ageString(birthDate: string | null): string {
-  if (!birthDate) return "Necunoscută";
+function ageString(birthDate: string | null, t: Translations): string {
+  if (!birthDate) return t.healthApp.unknownAgeLabel;
   const years = Math.floor((Date.now() - new Date(birthDate).getTime()) / (1000 * 60 * 60 * 24 * 365.25));
-  return `${years} an${years === 1 ? "" : "i"}`;
+  return `${years} ${years === 1 ? t.healthApp.yearSingular : t.healthApp.yearPlural}`;
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -20,7 +22,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function StatusBadge({ ok }: { ok: boolean }) {
+function StatusBadge({ ok, t }: { ok: boolean; t: Translations }) {
   return (
     <span
       className="rounded-full px-2.5 py-0.5 text-xs font-bold"
@@ -30,7 +32,7 @@ function StatusBadge({ ok }: { ok: boolean }) {
           : { background: "color-mix(in srgb, #6b7280 14%, transparent)", color: "#6b7280" }
       }
     >
-      {ok ? "✓ Da" : "— Nu"}
+      {ok ? t.healthApp.yesLabel : t.healthApp.noLabel}
     </span>
   );
 }
@@ -41,6 +43,9 @@ export default async function PasaportPage({
   params: Promise<{ petId: string }>;
 }) {
   const { petId } = await params;
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -75,7 +80,7 @@ export default async function PasaportPage({
             <span className="text-3xl">🛂</span>
             <div>
               <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>
-                Pașaport & Travel Pack
+                {t.healthApp.passportCtaTitle}
               </h1>
               <p className="text-sm" style={{ color: "var(--muted)" }}>{pet.name}</p>
             </div>
@@ -87,12 +92,12 @@ export default async function PasaportPage({
             style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
           >
             <h2 className="text-sm font-bold uppercase tracking-widest mb-1" style={{ color: "var(--muted)" }}>
-              Identificare
+              {t.healthApp.identificationHeading}
             </h2>
-            <Row label="Specie / rasă">{pet.breed ? `${pet.breed} (${pet.species})` : pet.species}</Row>
-            <Row label="Sex">{pet.sex === "male" ? "Mascul" : pet.sex === "female" ? "Femelă" : "Necunoscut"}</Row>
-            <Row label="Vârstă">{ageString(pet.birth_date)}</Row>
-            <Row label="Microchip implantat"><StatusBadge ok={pet.oug50_microchip} /></Row>
+            <Row label={t.healthApp.speciesBreedLabel}>{pet.breed ? `${pet.breed} (${pet.species})` : pet.species}</Row>
+            <Row label={t.healthApp.sexRowLabel}>{pet.sex === "male" ? t.healthApp.maleLabel : pet.sex === "female" ? t.healthApp.femaleLabel : t.healthApp.unknownSexLabel}</Row>
+            <Row label={t.healthApp.ageLabelRow}>{ageString(pet.birth_date, t)}</Row>
+            <Row label={t.healthApp.microchipLabel}><StatusBadge ok={pet.oug50_microchip} t={t} /></Row>
           </section>
 
           {/* Pedigree */}
@@ -101,13 +106,13 @@ export default async function PasaportPage({
             style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
           >
             <h2 className="text-sm font-bold uppercase tracking-widest mb-1" style={{ color: "var(--muted)" }}>
-              Pedigree
+              {t.healthApp.pedigreeHeading}
             </h2>
-            <Row label="Înregistrat în carte de origine"><StatusBadge ok={pet.pedigree_registered} /></Row>
+            <Row label={t.healthApp.pedigreeRegisteredLabel}><StatusBadge ok={pet.pedigree_registered} t={t} /></Row>
             {pet.pedigree_registered && (
               <>
-                <Row label="Registru">{pet.pedigree_registry ?? "—"}</Row>
-                <Row label="Nr. pedigree">{pet.pedigree_number ?? "—"}</Row>
+                <Row label={t.healthApp.registryLabel}>{pet.pedigree_registry ?? "—"}</Row>
+                <Row label={t.healthApp.pedigreeNumberLabel}>{pet.pedigree_number ?? "—"}</Row>
               </>
             )}
           </section>
@@ -122,10 +127,10 @@ export default async function PasaportPage({
               }}
             >
               <h2 className="text-sm font-bold uppercase tracking-widest mb-1" style={{ color: "#d97706" }}>
-                Conformitate OUG 55/2002 — Categoria {pet.oug50_category}
+                {t.healthApp.complianceHeadingPrefix} {pet.oug50_category}
               </h2>
-              <Row label="Înregistrare">{<StatusBadge ok={pet.oug50_registration} />}</Row>
-              <Row label="Asigurare RC">{<StatusBadge ok={pet.oug50_insurance} />}</Row>
+              <Row label={t.healthApp.registrationLabel}>{<StatusBadge ok={pet.oug50_registration} t={t} />}</Row>
+              <Row label={t.healthApp.liabilityInsuranceLabel}>{<StatusBadge ok={pet.oug50_insurance} t={t} />}</Row>
             </section>
           )}
 
@@ -136,10 +141,10 @@ export default async function PasaportPage({
           >
             <div className="flex items-center justify-between mb-1">
               <h2 className="text-sm font-bold uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-                Vaccinări {rabiesShots.length > 0 ? "(inclusiv antirabică)" : ""}
+                {t.healthApp.vaccinationsHeading} {rabiesShots.length > 0 ? t.healthApp.vaccinationsIncludingRabiesSuffix : ""}
               </h2>
               <Link href={`/sanatate/${petId}/adauga`} className="text-xs font-semibold text-primary hover:underline">
-                + Adaugă
+                {t.healthApp.pillAdd}
               </Link>
             </div>
             {vaccinations && vaccinations.length > 0 ? (
@@ -150,14 +155,13 @@ export default async function PasaportPage({
               ))
             ) : (
               <p className="py-4 text-sm text-center" style={{ color: "var(--muted)" }}>
-                Nicio vaccinare înregistrată încă.
+                {t.healthApp.noVaccinationsYet}
               </p>
             )}
           </section>
 
           <p className="mt-6 text-xs text-center" style={{ color: "var(--muted)" }}>
-            Pentru călătorii internaționale, pașaportul oficial UE pentru animale de companie se obține de la un
-            medic veterinar autorizat — acest rezumat nu îl înlocuiește.
+            {t.healthApp.disclaimerText}
           </p>
         </main>
       </AppShell>

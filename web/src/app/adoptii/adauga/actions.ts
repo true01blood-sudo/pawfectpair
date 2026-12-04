@@ -1,7 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 export async function createListing(formData: FormData) {
   const supabase = await createClient();
@@ -25,7 +27,10 @@ export async function createListing(formData: FormData) {
   const photo_url = String(formData.get("photo_url") ?? "").trim() || null;
 
   if (!name || !species) {
-    throw new Error("Numele și specia sunt obligatorii.");
+    const cookieStore = await cookies();
+    const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+    const t = getT(locale);
+    throw new Error(t.adoptionApp.createError);
   }
 
   const { data, error } = await supabase

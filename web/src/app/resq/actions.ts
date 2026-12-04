@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 export async function reportCase(formData: FormData) {
   const supabase = await createClient();
@@ -20,7 +22,12 @@ export async function reportCase(formData: FormData) {
   const contact_phone = String(formData.get("contact_phone") ?? "").trim() || null;
   const pet_id = String(formData.get("pet_id") ?? "").trim() || null;
 
-  if (!name || !species) throw new Error("Numele și specia sunt obligatorii.");
+  if (!name || !species) {
+    const cookieStore = await cookies();
+    const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+    const t = getT(locale);
+    throw new Error(t.resqApp.createError);
+  }
 
   const { data, error } = await supabase
     .from("resq_cases")

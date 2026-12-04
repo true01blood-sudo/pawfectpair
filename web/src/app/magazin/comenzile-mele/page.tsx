@@ -1,15 +1,9 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BackLink from "@/components/BackLink";
-
-const STATUS_LABEL: Record<string, string> = {
-  pending: "În procesare",
-  confirmed: "Confirmată",
-  shipped: "Expediată",
-  completed: "Finalizată",
-  cancelled: "Anulată",
-};
+import { getT, type Locale } from "@/lib/i18n";
 
 const STATUS_COLOR: Record<string, string> = {
   pending: "bg-amber-100 text-amber-700",
@@ -19,17 +13,26 @@ const STATUS_COLOR: Record<string, string> = {
   cancelled: "bg-red-100 text-red-700",
 };
 
-const PAYMENT_LABEL: Record<string, string> = {
-  cod: "Ramburs",
-  card: "Card",
-  bank_transfer: "Transfer bancar",
-};
-
 export default async function ComenzilemMelePage({
   searchParams,
 }: {
   searchParams: Promise<{ comanda?: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  const STATUS_LABEL: Record<string, string> = {
+    pending: t.shopApp.statusPending,
+    confirmed: t.shopApp.statusConfirmed,
+    shipped: t.shopApp.statusShipped,
+    completed: t.shopApp.statusCompleted,
+    cancelled: t.shopApp.statusCancelled,
+  };
+  const PAYMENT_LABEL: Record<string, string> = {
+    cod: t.shopApp.paymentCodShort,
+    card: t.shopApp.paymentCardShort,
+    bank_transfer: t.shopApp.paymentBankTransferShort,
+  };
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -44,8 +47,8 @@ export default async function ComenzilemMelePage({
 
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      <BackLink href="/magazin" label="Magazin" />
-      <h1 className="mb-6 text-2xl font-bold">Comenzile mele</h1>
+      <BackLink href="/magazin" label={t.shopApp.backToShopLabel} />
+      <h1 className="mb-6 text-2xl font-bold">{t.shopApp.myOrdersTitle}</h1>
 
       {comanda && (
         <div
@@ -55,9 +58,9 @@ export default async function ComenzilemMelePage({
             background: "color-mix(in srgb, var(--primary) 10%, transparent)",
           }}
         >
-          <p className="font-semibold text-primary">✓ Comandă plasată cu succes!</p>
+          <p className="font-semibold text-primary">{t.shopApp.orderSuccessTitle}</p>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-            Vei fi contactat în curând de vânzător.
+            {t.shopApp.orderSuccessBody}
           </p>
         </div>
       )}
@@ -65,12 +68,12 @@ export default async function ComenzilemMelePage({
       {!orders?.length ? (
         <div className="rounded-2xl border p-8 text-center" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
           <div className="text-4xl mb-3">📦</div>
-          <p className="font-semibold mb-1">Nu ai comenzi încă</p>
+          <p className="font-semibold mb-1">{t.shopApp.noOrdersTitle}</p>
           <p className="text-sm mb-4" style={{ color: "var(--muted)" }}>
-            Explorează magazinul și comandă primul tău produs.
+            {t.shopApp.noOrdersBody}
           </p>
           <Link href="/magazin" className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white hover:bg-primary-dark transition-colors">
-            Mergi la magazin
+            {t.shopApp.goToShopButton}
           </Link>
         </div>
       ) : (
@@ -108,7 +111,7 @@ export default async function ComenzilemMelePage({
                   <ul className="mt-3 space-y-1 border-t pt-3" style={{ borderColor: "var(--card-border)" }}>
                     {(order.order_items as Array<{ id: string; quantity: number; unit_price_cents: number; products: { name: string } | null }>).map((oi) => (
                       <li key={oi.id} className="flex justify-between text-sm" style={{ color: "var(--muted)" }}>
-                        <span>{oi.quantity}× {oi.products?.name ?? "Produs"}</span>
+                        <span>{oi.quantity}× {oi.products?.name ?? t.shopApp.unknownProductFallback}</span>
                         <span>{((oi.unit_price_cents * oi.quantity) / 100).toFixed(2)} {order.currency}</span>
                       </li>
                     ))}

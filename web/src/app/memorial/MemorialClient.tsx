@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 type Memorial = {
   id: string;
@@ -45,6 +47,10 @@ type NewMemorialForm = {
 };
 
 export default function MemorialClient({ myMemorials: rawMy, publicMemorials: rawPublic }: Props) {
+  const locale = useLocale();
+  const t = getT(locale);
+  const m = t.memorialApp;
+
   const myMemorials = rawMy as unknown as Memorial[];
   const publicMemorials = rawPublic as unknown as Memorial[];
 
@@ -88,14 +94,14 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
 
   async function handleExport(memorial: Memorial) {
     const lines = [
-      `Memorial: ${memorial.pet_name}`,
-      memorial.species ? `Specie: ${memorial.species}` : "",
-      `Data plecării: ${formatDate(memorial.passed_at)}`,
-      memorial.resting_place ? `Loc de odihnă: ${memorial.resting_place}` : "",
+      `${m.exportLabels.memorial}: ${memorial.pet_name}`,
+      memorial.species ? `${m.exportLabels.species}: ${memorial.species}` : "",
+      `${m.exportLabels.passedDate}: ${formatDate(memorial.passed_at)}`,
+      memorial.resting_place ? `${m.exportLabels.restingPlace}: ${memorial.resting_place}` : "",
       "",
-      memorial.tribute ? `Tribut:\n${memorial.tribute}` : "",
+      memorial.tribute ? `${m.exportLabels.tribute}:\n${memorial.tribute}` : "",
       "",
-      memorial.favorite_memory ? `Amintire preferată:\n${memorial.favorite_memory}` : "",
+      memorial.favorite_memory ? `${m.exportLabels.favoriteMemory}:\n${memorial.favorite_memory}` : "",
     ].filter((l) => l !== undefined).join("\n");
 
     const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
@@ -116,9 +122,9 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
           style={{ background: "linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4c1d95 100%)" }}
         >
           <p className="text-3xl mb-2">🌟</p>
-          <h1 className="text-xl font-bold text-white">Grădina amintirilor</h1>
+          <h1 className="text-xl font-bold text-white">{m.header.title}</h1>
           <p className="text-sm text-indigo-200 mt-1">
-            Un loc special pentru cei care au adus bucurie în viața noastră.
+            {m.header.subtitle}
           </p>
         </div>
 
@@ -127,7 +133,7 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
           className="w-full rounded-full py-3 text-sm font-semibold text-white transition-colors"
           style={{ background: "var(--primary)" }}
         >
-          + Creează un memorial
+          {m.createButton}
         </button>
       </div>
 
@@ -138,23 +144,23 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
           style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
         >
           <h2 className="font-bold text-sm mb-4" style={{ color: "var(--foreground)" }}>
-            Memorial nou
+            {m.form.heading}
           </h2>
           <div className="space-y-3">
             <div>
-              <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>Numele animalului *</label>
+              <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>{m.form.nameLabel}</label>
               <input
                 type="text"
                 value={form.pet_name}
                 onChange={(e) => setForm({ ...form, pet_name: e.target.value })}
-                placeholder="ex: Bella"
+                placeholder={m.form.namePlaceholder}
                 className="w-full rounded-xl border px-3 py-2 text-sm outline-none focus:border-primary"
                 style={{ background: "var(--surface)", borderColor: "var(--card-border)", color: "var(--foreground)" }}
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>Specie</label>
+                <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>{m.form.speciesLabel}</label>
                 <select
                   value={form.species}
                   onChange={(e) => setForm({ ...form, species: e.target.value })}
@@ -162,12 +168,12 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
                   style={{ background: "var(--surface)", borderColor: "var(--card-border)", color: "var(--foreground)" }}
                 >
                   {["caine", "pisica", "iepure", "pasare", "hamster", "altele"].map((s) => (
-                    <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+                    <option key={s} value={s}>{m.speciesLabels[s] ?? (s.charAt(0).toUpperCase() + s.slice(1))}</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>Data plecării *</label>
+                <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>{m.form.dateLabel}</label>
                 <input
                   type="date"
                   value={form.passed_at}
@@ -178,34 +184,34 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
               </div>
             </div>
             <div>
-              <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>Tribut / mesaj de amintire</label>
+              <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>{m.form.tributeLabel}</label>
               <textarea
                 value={form.tribute}
                 onChange={(e) => setForm({ ...form, tribute: e.target.value })}
                 rows={3}
-                placeholder="Scrie câteva cuvinte despre cel drag..."
+                placeholder={m.form.tributePlaceholder}
                 className="w-full rounded-xl border px-3 py-2 text-sm outline-none resize-none"
                 style={{ background: "var(--surface)", borderColor: "var(--card-border)", color: "var(--foreground)" }}
               />
             </div>
             <div>
-              <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>Amintire preferată</label>
+              <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>{m.form.memoryLabel}</label>
               <textarea
                 value={form.favorite_memory}
                 onChange={(e) => setForm({ ...form, favorite_memory: e.target.value })}
                 rows={2}
-                placeholder="Un moment special pe care nu-l vei uita niciodată..."
+                placeholder={m.form.memoryPlaceholder}
                 className="w-full rounded-xl border px-3 py-2 text-sm outline-none resize-none"
                 style={{ background: "var(--surface)", borderColor: "var(--card-border)", color: "var(--foreground)" }}
               />
             </div>
             <div>
-              <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>Loc de odihnă (opțional)</label>
+              <label className="text-xs font-medium mb-1 block" style={{ color: "var(--muted)" }}>{m.form.restingPlaceLabel}</label>
               <input
                 type="text"
                 value={form.resting_place}
                 onChange={(e) => setForm({ ...form, resting_place: e.target.value })}
-                placeholder="ex: Grădina casei, Cimitirul Prietenilor"
+                placeholder={m.form.restingPlacePlaceholder}
                 className="w-full rounded-xl border px-3 py-2 text-sm outline-none"
                 style={{ background: "var(--surface)", borderColor: "var(--card-border)", color: "var(--foreground)" }}
               />
@@ -222,7 +228,7 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
                 />
               </div>
               <span className="text-sm" style={{ color: "var(--foreground)" }}>
-                Fă memorialul public în Grădina amintirilor
+                {m.form.publicToggleLabel}
               </span>
             </label>
             <button
@@ -231,7 +237,7 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
               className="w-full rounded-full py-3 text-sm font-semibold text-white disabled:opacity-50"
               style={{ background: "var(--primary)" }}
             >
-              {saving ? "Se salvează..." : "Creează memorialul"}
+              {saving ? m.form.savingButton : m.form.saveButton}
             </button>
           </div>
         </div>
@@ -241,7 +247,7 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
       {myMemorials.length > 0 && (
         <section className="mb-8">
           <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-            Memoriale personale ({myMemorials.length})
+            {m.myMemorialsHeading(myMemorials.length)}
           </h2>
           <div className="space-y-4">
             {myMemorials.map((mem) => {
@@ -271,7 +277,7 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="font-bold" style={{ color: "var(--foreground)" }}>
-                        Remembering {mem.pet_name}
+                        {m.remembering(mem.pet_name)}
                       </p>
                       <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
                         {mem.species} · {formatDate(mem.passed_at)}
@@ -297,7 +303,7 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
                           }}
                         >
                           <p className="text-[10px] font-bold uppercase tracking-widest mb-1" style={{ color: "#7c3aed" }}>
-                            Amintire preferată
+                            {m.favoriteMemoryDisplayLabel}
                           </p>
                           <p className="text-sm italic" style={{ color: "var(--foreground)" }}>
                             "{mem.favorite_memory}"
@@ -307,22 +313,22 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
 
                       {mem.resting_place && (
                         <p className="mt-3 text-sm" style={{ color: "var(--muted)" }}>
-                          🌿 Loc de odihnă: <span style={{ color: "var(--foreground)" }}>{mem.resting_place}</span>
+                          🌿 {m.restingPlacePrefix}: <span style={{ color: "var(--foreground)" }}>{mem.resting_place}</span>
                         </p>
                       )}
 
                       {/* Settings */}
                       <div className="mt-4 pt-3 border-t" style={{ borderColor: "var(--card-border)" }}>
                         <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-                          Setări memorial
+                          {m.settingsHeading}
                         </p>
                         <div className="flex items-center justify-between mb-3">
                           <div>
                             <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>
-                              Vizibilitate publică
+                              {m.publicVisibilityLabel}
                             </p>
                             <p className="text-xs" style={{ color: "var(--muted)" }}>
-                              {currentPublic ? "Vizibil în Grădina amintirilor" : "Doar tu poți vedea"}
+                              {currentPublic ? m.visiblePublicStatus : m.onlyYouStatus}
                             </p>
                           </div>
                           <div
@@ -342,7 +348,7 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
                           className="w-full flex items-center justify-center gap-2 rounded-xl border py-2.5 text-sm font-medium transition-colors hover:border-primary hover:text-primary"
                           style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
                         >
-                          📤 Exportă memorialul (.txt)
+                          📤 {m.exportButton}
                         </button>
                       </div>
                     </div>
@@ -361,16 +367,16 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
         >
           <p className="text-4xl mb-3">🌸</p>
           <p className="font-semibold" style={{ color: "var(--foreground)" }}>
-            Niciun memorial creat
+            {m.emptyTitle}
           </p>
           <p className="text-sm mt-1 mb-4" style={{ color: "var(--muted)" }}>
-            Creează un loc special pentru cei dragi care au plecat.
+            {m.emptySubtitle}
           </p>
           <button
             onClick={() => setShowForm(true)}
             className="inline-flex rounded-full bg-primary px-5 py-2 text-sm font-semibold text-white"
           >
-            + Primul memorial
+            {m.emptyCta}
           </button>
         </div>
       )}
@@ -379,7 +385,7 @@ export default function MemorialClient({ myMemorials: rawMy, publicMemorials: ra
       {publicMemorials.length > 0 && (
         <section>
           <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-            🌿 Grădina amintirilor
+            🌿 {m.gardenTitle}
           </h2>
           <div className="grid grid-cols-2 gap-3">
             {publicMemorials.map((mem) => (

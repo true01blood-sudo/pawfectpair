@@ -3,18 +3,22 @@
 import Link from "next/link";
 import { useCart } from "@/components/CartContext";
 import { ProductPlaceholder } from "@/components/PawPlaceholder";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 export default function CosPage() {
+  const locale = useLocale();
+  const t = getT(locale);
   const { items, remove, setQty, total, count } = useCart();
 
   if (count === 0) {
     return (
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-16 text-center">
         <div className="text-5xl mb-4">🛒</div>
-        <p className="text-xl font-semibold mb-2">Coșul tău este gol</p>
-        <p className="text-sm text-muted mb-6">Adaugă produse din magazin pentru a continua.</p>
+        <p className="text-xl font-semibold mb-2">{t.shopApp.cartEmptyTitle}</p>
+        <p className="text-sm text-muted mb-6">{t.shopApp.cartEmptyBody}</p>
         <Link href="/magazin" className="rounded-full bg-primary px-6 py-3 font-semibold text-white hover:bg-primary-dark transition-colors">
-          Mergi la magazin
+          {t.shopApp.goToShopButton}
         </Link>
       </main>
     );
@@ -23,9 +27,9 @@ export default function CosPage() {
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
       <Link href="/magazin" className="mb-6 flex items-center gap-1 text-sm transition-colors hover:text-primary" style={{ color: "var(--muted)" }}>
-        ← Magazin
+        ← {t.shopApp.backToShopLabel}
       </Link>
-      <h1 className="text-2xl font-bold mb-6">Coșul meu</h1>
+      <h1 className="text-2xl font-bold mb-6">{t.shopApp.cartPageTitle}</h1>
 
       <ul className="space-y-3">
         {items.map((item) => (
@@ -73,7 +77,7 @@ export default function CosPage() {
                   onClick={() => remove(item.id)}
                   className="ml-auto text-xs text-red-400 hover:text-red-600 hover:underline transition-colors"
                 >
-                  Șterge
+                  {t.shopApp.removeButton}
                 </button>
               </div>
             </div>
@@ -87,7 +91,7 @@ export default function CosPage() {
       >
         <div className="flex items-center justify-between mb-3">
           <span className="text-sm" style={{ color: "var(--muted)" }}>
-            {count} {count === 1 ? "produs" : "produse"}
+            {count} {count === 1 ? t.shopApp.productSingular : t.shopApp.productsPlural}
           </span>
           <span className="text-xl font-bold text-primary">
             {(total / 100).toFixed(2)} RON
@@ -97,7 +101,7 @@ export default function CosPage() {
           href="/magazin/checkout"
           className="flex min-h-12 w-full items-center justify-center rounded-full bg-primary font-semibold text-white hover:bg-primary-dark transition-colors"
         >
-          Finalizează comanda →
+          {t.shopApp.checkoutButton}
         </Link>
       </div>
     </main>

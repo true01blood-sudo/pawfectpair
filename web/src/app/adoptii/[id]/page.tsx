@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
 import AdoptiiDetailClient from "./AdoptiiDetailClient";
+import { getT, type Locale } from "@/lib/i18n";
 
 export async function generateMetadata({
   params,
@@ -12,13 +14,16 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const supabase = await createClient();
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const { data } = await supabase
     .from("adoption_listings")
     .select("name, breed, species")
     .eq("id", id)
     .single();
   return {
-    title: data ? `Adoptă pe ${data.name} (${data.breed ?? data.species}) — PetCare` : "Adopție — PetCare",
+    title: data ? t.adoptionApp.detail.metaTitle(data.name, data.breed ?? data.species) : t.adoptionApp.detail.metaTitleFallback,
   };
 }
 

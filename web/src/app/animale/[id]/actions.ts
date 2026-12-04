@@ -2,9 +2,14 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 export async function addMedicalRecord(petId: string, formData: FormData) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const {
     data: { user },
@@ -18,7 +23,7 @@ export async function addMedicalRecord(petId: string, formData: FormData) {
   const next_due_date = String(formData.get("next_due_date") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
-  if (!title) throw new Error("Titlul este obligatoriu.");
+  if (!title) throw new Error(t.petsApp.errorTitleRequired);
 
   const { error } = await supabase.from("medical_records").insert({
     pet_id: petId,
@@ -35,6 +40,9 @@ export async function addMedicalRecord(petId: string, formData: FormData) {
 }
 
 export async function updatePet(petId: string, formData: FormData) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const {
     data: { user },
@@ -49,7 +57,7 @@ export async function updatePet(petId: string, formData: FormData) {
   const photo_url = String(formData.get("photo_url") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
-  if (!name || !species) throw new Error("Numele și specia sunt obligatorii.");
+  if (!name || !species) throw new Error(t.petsApp.errorNameSpeciesRequired);
 
   const { error } = await supabase
     .from("pets")
@@ -77,6 +85,9 @@ export async function deletePet(petId: string) {
 }
 
 export async function addWeightLog(petId: string, formData: FormData) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const {
     data: { user },
@@ -84,7 +95,7 @@ export async function addWeightLog(petId: string, formData: FormData) {
   if (!user) redirect("/login");
 
   const weight_kg = Number(formData.get("weight_kg") ?? 0);
-  if (weight_kg <= 0) throw new Error("Greutatea trebuie să fie mai mare ca 0.");
+  if (weight_kg <= 0) throw new Error(t.petsApp.errorWeightPositive);
 
   const { error } = await supabase.from("weight_logs").insert({ pet_id: petId, weight_kg });
   if (error) throw new Error(error.message);

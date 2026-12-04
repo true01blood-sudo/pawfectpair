@@ -3,13 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { bookAppointment } from "../../actions";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 type Pet = { id: string; name: string; photo_url: string | null };
 type Service = { id: string; name: string; duration_minutes: number | null; price_cents: number; currency: string };
 
 type Step = "pet" | "time" | "review";
 const STEPS: Step[] = ["pet", "time", "review"];
-const STEP_LABELS: Record<Step, string> = { pet: "Animal", time: "Oră", review: "Recapitulare" };
 
 type Props = {
   vetId: string;
@@ -21,6 +22,9 @@ type Props = {
 
 export default function BookingWizard({ vetId, clinicName, pets, services, initialServiceId }: Props) {
   const [step, setStep] = useState<Step>("pet");
+  const locale = useLocale();
+  const t = getT(locale);
+  const STEP_LABELS: Record<Step, string> = { pet: t.vetsApp.stepPet, time: t.vetsApp.stepTime, review: t.vetsApp.stepReview };
   const [petId, setPetId] = useState<string>(pets[0]?.id ?? "");
   const [serviceId, setServiceId] = useState<string>(initialServiceId ?? "");
   const [startsAt, setStartsAt] = useState("");
@@ -74,7 +78,7 @@ export default function BookingWizard({ vetId, clinicName, pets, services, initi
 
       {step === "pet" && (
         <div className="flex flex-col gap-3">
-          <h1 className="text-lg font-bold" style={{ color: "var(--foreground)" }}>Alege animalul</h1>
+          <h1 className="text-lg font-bold" style={{ color: "var(--foreground)" }}>{t.vetsApp.chooseAnimalHeading}</h1>
           {pets.map((pet) => (
             <button
               key={pet.id}
@@ -96,7 +100,7 @@ export default function BookingWizard({ vetId, clinicName, pets, services, initi
 
           {services.length > 0 && (
             <div className="mt-4">
-              <p className="mb-2 text-sm font-medium" style={{ color: "var(--foreground)" }}>Serviciu (opțional)</p>
+              <p className="mb-2 text-sm font-medium" style={{ color: "var(--foreground)" }}>{t.vetsApp.optionalServiceLabel}</p>
               <div className="flex flex-col gap-2">
                 {services.map((srv) => (
                   <button
@@ -115,14 +119,14 @@ export default function BookingWizard({ vetId, clinicName, pets, services, initi
           )}
 
           <button type="button" onClick={goNext} disabled={!petId} className="mt-4 min-h-11 rounded-full bg-primary text-sm font-bold text-white disabled:opacity-40">
-            Continuă
+            {t.vetsApp.continueButton}
           </button>
         </div>
       )}
 
       {step === "time" && (
         <div className="flex flex-col gap-3">
-          <h1 className="text-lg font-bold" style={{ color: "var(--foreground)" }}>Alege data și ora</h1>
+          <h1 className="text-lg font-bold" style={{ color: "var(--foreground)" }}>{t.vetsApp.chooseDateTimeHeading}</h1>
           <input
             type="datetime-local"
             value={startsAt}
@@ -133,16 +137,16 @@ export default function BookingWizard({ vetId, clinicName, pets, services, initi
           <input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="Motivul vizitei (opțional)"
+            placeholder={t.vetsApp.reasonPlaceholder}
             className="min-h-11 rounded-xl border px-4 text-sm"
             style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }}
           />
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={goBack} className="min-h-11 flex-1 rounded-full border text-sm font-semibold" style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}>
-              Înapoi
+              {t.vetsApp.backButton}
             </button>
             <button type="button" onClick={goNext} disabled={!startsAt} className="min-h-11 flex-1 rounded-full bg-primary text-sm font-bold text-white disabled:opacity-40">
-              Continuă
+              {t.vetsApp.continueButton}
             </button>
           </div>
         </div>
@@ -150,7 +154,7 @@ export default function BookingWizard({ vetId, clinicName, pets, services, initi
 
       {step === "review" && (
         <form action={bookAppointment.bind(null, vetId)} className="flex flex-col gap-3">
-          <h1 className="text-lg font-bold mb-1" style={{ color: "var(--foreground)" }}>Recapitulare</h1>
+          <h1 className="text-lg font-bold mb-1" style={{ color: "var(--foreground)" }}>{t.vetsApp.stepReview}</h1>
 
           <div className="rounded-2xl border p-4 flex items-center gap-3" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
             {selectedPet?.photo_url ? (
@@ -178,11 +182,11 @@ export default function BookingWizard({ vetId, clinicName, pets, services, initi
           {selectedService && (
             <div className="rounded-2xl border p-4" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
               <div className="flex items-center justify-between text-sm">
-                <span style={{ color: "var(--muted)" }}>Serviciu</span>
+                <span style={{ color: "var(--muted)" }}>{t.vetsApp.serviceLabel}</span>
                 <span style={{ color: "var(--foreground)" }}>{selectedService.name}</span>
               </div>
               <div className="mt-1 flex items-center justify-between font-bold">
-                <span style={{ color: "var(--foreground)" }}>Total</span>
+                <span style={{ color: "var(--foreground)" }}>{t.vetsApp.totalLabel}</span>
                 <span style={{ color: "var(--primary)" }}>{(selectedService.price_cents / 100).toFixed(0)} {selectedService.currency}</span>
               </div>
             </div>
@@ -195,10 +199,10 @@ export default function BookingWizard({ vetId, clinicName, pets, services, initi
 
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={goBack} className="min-h-11 flex-1 rounded-full border text-sm font-semibold" style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}>
-              Înapoi
+              {t.vetsApp.backButton}
             </button>
             <button type="submit" className="min-h-11 flex-1 rounded-full bg-primary text-sm font-bold text-white">
-              Confirmă programarea
+              {t.vetsApp.confirmBookingButton}
             </button>
           </div>
         </form>

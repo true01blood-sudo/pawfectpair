@@ -2,9 +2,14 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 export async function addPet(formData: FormData) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const {
     data: { user },
@@ -19,7 +24,7 @@ export async function addPet(formData: FormData) {
   const photo_url = String(formData.get("photo_url") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
-  if (!name || !species) throw new Error("Numele și specia sunt obligatorii.");
+  if (!name || !species) throw new Error(t.petsApp.errorNameSpeciesRequired);
 
   const { error } = await supabase
     .from("pets")

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import { PetPlaceholder } from "@/components/PawPlaceholder";
 import PageBanner from "@/components/PageBanner";
 import AppShell from "@/components/AppShell";
+import { getT, type Locale } from "@/lib/i18n";
 
 const speciesOptions = ["Toate", "Câine", "Pisică", "Altele"];
 
@@ -15,6 +17,9 @@ export default async function AdoptiiPage({
 }) {
   const { specie } = await searchParams;
   const supabase = await createClient();
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   let query = supabase
     .from("adoption_listings")
@@ -33,13 +38,13 @@ export default async function AdoptiiPage({
       <AppShell>
         <main
         className="mx-auto w-full max-w-6xl flex-1 px-4 py-4 pb-24 sm:px-6 lg:px-8 md:pb-8">
-        <PageBanner src="/images/pexels-hero.jpg" alt="Pisici disponibile pentru adopție" title="Adopții" subtitle="Adoptă, nu cumpăra" />
+        <PageBanner src="/images/pexels-hero.jpg" alt={t.adoptionApp.browse.bannerAlt} title={t.adoptionApp.browse.title} subtitle={t.adoptionApp.browse.subtitle} />
         <div className="flex justify-end">
           <Link
             href="/adoptii/adauga"
             className="flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-white"
           >
-            Adaugă un anunț
+            {t.adoptionApp.browse.addListing}
           </Link>
         </div>
 
@@ -54,7 +59,7 @@ export default async function AdoptiiPage({
                   active ? "border-primary bg-primary text-white" : "text-muted border-card-border"
                 }`}
               >
-                {s}
+                {t.adoptionApp.browse.speciesFilterLabels[s] ?? s}
               </Link>
             );
           })}
@@ -78,7 +83,7 @@ export default async function AdoptiiPage({
                 <p className="truncate font-medium">{pet.name}</p>
                 <p className="truncate text-xs text-muted">
                   {pet.breed || pet.species}
-                  {pet.age_years ? ` · ${pet.age_years} ani` : ""}
+                  {pet.age_years ? ` · ${pet.age_years} ${t.adoptionApp.browse.ageSuffix}` : ""}
                   {pet.city ? ` · ${pet.city}` : ""}
                 </p>
               </Link>
@@ -86,7 +91,7 @@ export default async function AdoptiiPage({
           </div>
         ) : (
           <p className="mt-6 rounded-2xl border border-dashed border-card-border p-8 text-center text-sm text-muted">
-            Nu există anunțuri pentru acest filtru.
+            {t.adoptionApp.browse.emptyFiltered}
           </p>
         )}
       </main>

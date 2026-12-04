@@ -2,22 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
 import Breadcrumb from "@/components/Breadcrumb";
+import { getT, type Locale, type Translations } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Dosar medical — PetCare",
-};
-
-const TYPE_LABELS: Record<string, string> = {
-  vaccination: "Vaccinare",
-  treatment: "Tratament",
-  surgery: "Operație",
-  checkup: "Control",
-  allergy: "Alergie",
-  other: "Altele",
 };
 
 const TYPE_ICONS: Record<string, string> = {
@@ -38,13 +31,6 @@ const TYPE_COLORS: Record<string, { bg: string; text: string }> = {
   other: { bg: "color-mix(in srgb, #6b7280 12%, transparent)", text: "#6b7280" },
 };
 
-const TABS = [
-  { key: "all", label: "Toate" },
-  { key: "vaccination", label: "Vaccinări" },
-  { key: "treatment", label: "Tratamente" },
-  { key: "checkup", label: "Controale" },
-];
-
 function speciesEmoji(s: string): string {
   if (s === "Câine" || s === "dog") return "🐶";
   if (s === "Pisică" || s === "cat") return "🐱";
@@ -52,11 +38,11 @@ function speciesEmoji(s: string): string {
   return "🐾";
 }
 
-function ageLabel(birthDate: string | null): string {
+function ageLabel(birthDate: string | null, t: Translations): string {
   if (!birthDate) return "";
   const months = Math.floor((Date.now() - new Date(birthDate).getTime()) / (1000 * 60 * 60 * 24 * 30.44));
-  if (months < 24) return `${months} luni`;
-  return `${Math.floor(months / 12)} ani`;
+  if (months < 24) return `${months} ${t.healthApp.monthsUnitPlural}`;
+  return `${Math.floor(months / 12)} ${t.healthApp.yearsUnitPlural}`;
 }
 
 export default async function PetHealthPage({
@@ -69,6 +55,17 @@ export default async function PetHealthPage({
   const { petId } = await params;
   const { tab } = await searchParams;
   const activeTab = tab ?? "all";
+
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  const TYPE_LABELS = t.healthApp.typeLabels as Record<string, string>;
+  const TABS = [
+    { key: "all", label: t.healthApp.tabs.all },
+    { key: "vaccination", label: t.healthApp.tabs.vaccination },
+    { key: "treatment", label: t.healthApp.tabs.treatment },
+    { key: "checkup", label: t.healthApp.tabs.checkup },
+  ];
 
   const supabase = await createClient();
   const user = await getUser();
@@ -117,14 +114,14 @@ export default async function PetHealthPage({
         {/* Header */}
         <div className="mb-5 flex items-center gap-3">
           <Link href="/sanatate" className="rounded-full p-2 hover:bg-card-bg transition-colors" style={{ color: "var(--muted)" }}>
-            ← Înapoi
+            {t.healthApp.backLabel}
           </Link>
           <div className="flex-1" />
           <Link
             href={`/sanatate/${petId}/adauga`}
             className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
           >
-            + Adaugă
+            {t.healthApp.pillAdd}
           </Link>
         </div>
 
@@ -151,8 +148,8 @@ export default async function PetHealthPage({
                 <h1 className="text-xl font-bold" style={{ color: "var(--foreground)" }}>{pet.name}</h1>
                 <p className="text-sm mt-0.5" style={{ color: "var(--muted)" }}>
                   {pet.breed || pet.species}
-                  {pet.sex === "male" || pet.sex === "female" ? ` · ${pet.sex === "female" ? "Femelă" : "Mascul"}` : ""}
-                  {pet.birth_date ? ` · ${ageLabel(pet.birth_date)}` : ""}
+                  {pet.sex === "male" || pet.sex === "female" ? ` · ${pet.sex === "female" ? t.healthApp.femaleLabel : t.healthApp.maleLabel}` : ""}
+                  {pet.birth_date ? ` · ${ageLabel(pet.birth_date, t)}` : ""}
                 </p>
               </div>
               <Link
@@ -160,7 +157,7 @@ export default async function PetHealthPage({
                 className="rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors hover:border-primary hover:text-primary"
                 style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
               >
-                Profil complet →
+                {t.healthApp.fullProfileCta}
               </Link>
             </div>
 
@@ -170,19 +167,19 @@ export default async function PetHealthPage({
                 <div className="text-base font-bold" style={{ color: "var(--primary)" }}>
                   {records?.filter((r) => r.type === "vaccination").length ?? 0}
                 </div>
-                <div className="text-[10px]" style={{ color: "var(--muted)" }}>Vaccinări</div>
+                <div className="text-[10px]" style={{ color: "var(--muted)" }}>{t.healthApp.statVaccinationsLabel}</div>
               </div>
               <div className="rounded-xl border p-2 text-center" style={{ borderColor: "var(--card-border)" }}>
                 <div className="text-base font-bold" style={{ color: "var(--primary)" }}>
                   {records?.length ?? 0}
                 </div>
-                <div className="text-[10px]" style={{ color: "var(--muted)" }}>Total intrări</div>
+                <div className="text-[10px]" style={{ color: "var(--muted)" }}>{t.healthApp.statTotalEntriesLabel}</div>
               </div>
               <div className="rounded-xl border p-2 text-center" style={{ borderColor: "var(--card-border)" }}>
                 <div className="text-base font-bold" style={{ color: "var(--primary)" }}>
                   {latestWeight ? `${latestWeight.weight_kg} kg` : "—"}
                 </div>
-                <div className="text-[10px]" style={{ color: "var(--muted)" }}>Greutate</div>
+                <div className="text-[10px]" style={{ color: "var(--muted)" }}>{t.healthApp.statWeightLabel}</div>
               </div>
             </div>
           </div>
@@ -203,7 +200,7 @@ export default async function PetHealthPage({
               }}
             >
               <p className="text-sm font-bold mb-2" style={{ color: "#92400e" }}>
-                ⏰ Scadențe apropiate
+                {t.healthApp.upcomingDuesLabel}
               </p>
               <div className="space-y-1.5">
                 {upcoming.slice(0, 3).map((r) => (
@@ -224,17 +221,17 @@ export default async function PetHealthPage({
           className="flex gap-1 rounded-2xl p-1 mb-4 overflow-x-auto"
           style={{ background: "var(--card-bg)", border: "1px solid var(--card-border)" }}
         >
-          {TABS.map((t) => (
+          {TABS.map((tabItem) => (
             <Link
-              key={t.key}
-              href={buildTabHref(t.key)}
+              key={tabItem.key}
+              href={buildTabHref(tabItem.key)}
               className="flex-shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors"
               style={{
-                background: activeTab === t.key ? "var(--primary)" : "transparent",
-                color: activeTab === t.key ? "#fff" : "var(--muted)",
+                background: activeTab === tabItem.key ? "var(--primary)" : "transparent",
+                color: activeTab === tabItem.key ? "#fff" : "var(--muted)",
               }}
             >
-              {t.label}
+              {tabItem.label}
             </Link>
           ))}
         </div>
@@ -275,7 +272,7 @@ export default async function PetHealthPage({
                         {new Date(record.record_date).toLocaleDateString("ro-RO")}
                         {hasDue && (
                           <span style={{ color: "#d97706" }}>
-                            {" · "}⏰ Next: {new Date(record.next_due_date!).toLocaleDateString("ro-RO")}
+                            {" · "}⏰ {t.healthApp.nextDuePrefix} {new Date(record.next_due_date!).toLocaleDateString("ro-RO")}
                           </span>
                         )}
                       </p>
@@ -308,14 +305,14 @@ export default async function PetHealthPage({
           >
             <div className="text-4xl mb-3">📋</div>
             <p className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>
-              Nicio înregistrare
-              {activeTab !== "all" ? ` în categoria "${TYPE_LABELS[activeTab] ?? activeTab}"` : ""}
+              {t.healthApp.noRecordsTitle}
+              {activeTab !== "all" ? ` ${t.healthApp.noRecordsCategoryPrefix} "${TYPE_LABELS[activeTab] ?? activeTab}"` : ""}
             </p>
             <Link
               href={`/sanatate/${petId}/adauga`}
               className="mt-4 inline-flex rounded-full bg-primary px-5 py-2 text-xs font-bold text-white"
             >
-              + Adaugă prima înregistrare
+              {t.healthApp.addFirstRecordCta}
             </Link>
           </div>
         )}
@@ -325,13 +322,13 @@ export default async function PetHealthPage({
           <section className="mt-8">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-bold uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-                Grafic greutate
+                {t.healthApp.weightChartHeading}
               </h2>
               <Link
                 href={`/sanatate/${petId}/greutate`}
                 className="text-xs font-medium text-primary hover:underline"
               >
-                Adaugă →
+                {t.healthApp.weightChartAddCta}
               </Link>
             </div>
             <div
@@ -383,10 +380,10 @@ export default async function PetHealthPage({
           <span className="text-3xl shrink-0">🛂</span>
           <div className="flex-1">
             <p className="font-bold text-sm" style={{ color: "var(--foreground)" }}>
-              Pașaport & Travel Pack
+              {t.healthApp.passportCtaTitle}
             </p>
             <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-              Documente, microchip, vaccinare antirabică și certificat EU.
+              {t.healthApp.passportCtaDesc}
             </p>
           </div>
           <Link
@@ -394,7 +391,7 @@ export default async function PetHealthPage({
             className="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold text-white"
             style={{ background: "#0284c7" }}
           >
-            Deschide →
+            {t.healthApp.openCta}
           </Link>
         </div>
       </main>

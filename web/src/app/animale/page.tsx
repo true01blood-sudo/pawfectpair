@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
+import { getT, type Locale, type Translations } from "@/lib/i18n";
 import { completeTask } from "../planificator/actions";
 
 export const metadata: Metadata = {
@@ -12,13 +14,15 @@ export const metadata: Metadata = {
   description: "Gestionează profilurile animalelor tale de companie.",
 };
 
-function ageString(birthDate: string | null): string {
+function ageString(birthDate: string | null, t: Translations): string {
   if (!birthDate) return "";
   const diff = Date.now() - new Date(birthDate).getTime();
   const years = Math.floor(diff / (1000 * 60 * 60 * 24 * 365.25));
   const months = Math.floor((diff % (1000 * 60 * 60 * 24 * 365.25)) / (1000 * 60 * 60 * 24 * 30.44));
-  if (years > 0) return `${years} an${years > 1 ? "i" : ""} ${months > 0 ? `${months} lun${months > 1 ? "i" : "ă"}` : ""}`.trim();
-  return `${months} lun${months > 1 ? "i" : "ă"}`;
+  const yearUnit = years > 1 ? t.petsApp.yearsUnitPlural : t.petsApp.yearsUnitSingular;
+  const monthUnit = months > 1 ? t.petsApp.monthsUnitPlural : t.petsApp.monthsUnitSingular;
+  if (years > 0) return `${years} ${yearUnit} ${months > 0 ? `${months} ${monthUnit}` : ""}`.trim();
+  return `${months} ${monthUnit}`;
 }
 
 const SPECIES_EMOJI: Record<string, string> = {
@@ -36,6 +40,9 @@ export default async function AnimelePage({
   searchParams: Promise<{ pet?: string }>;
 }) {
   const { pet: petParam } = await searchParams;
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -51,15 +58,15 @@ export default async function AnimelePage({
       <>
         <AppShell>
           <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-10">
-            <h1 className="text-2xl font-bold mb-6" style={{ color: "var(--foreground)" }}>Animalele mele</h1>
+            <h1 className="text-2xl font-bold mb-6" style={{ color: "var(--foreground)" }}>{t.petsApp.heading}</h1>
             <div className="rounded-2xl border-2 border-dashed p-16 text-center" style={{ borderColor: "var(--card-border)" }}>
               <div className="text-6xl mb-4">🐾</div>
-              <p className="font-bold text-lg" style={{ color: "var(--foreground)" }}>Niciun animal adăugat</p>
+              <p className="font-bold text-lg" style={{ color: "var(--foreground)" }}>{t.petsApp.emptyTitle}</p>
               <p className="text-sm mt-2 mb-6" style={{ color: "var(--muted)" }}>
-                Adaugă primul tău animal de companie pentru a-i gestiona sănătatea, programările și mai mult.
+                {t.petsApp.emptyDesc}
               </p>
               <Link href="/animale/adauga" className="inline-block rounded-full bg-primary px-6 py-3 text-sm font-bold text-white hover:bg-primary-dark transition-colors">
-                Adaugă primul animal
+                {t.petsApp.emptyCta}
               </Link>
             </div>
           </main>
@@ -107,11 +114,11 @@ export default async function AnimelePage({
   const appt = nextAppt as unknown as { id: string; starts_at: string; reason: string | null; vets: { clinic_name: string } | null } | null;
 
   const quickLinks = [
-    { emoji: "📋", label: "Dosar medical", value: `${healthRecordsCount ?? 0} înregistrări`, href: `/sanatate/${selectedPet.id}` },
-    { emoji: "💊", label: "Medicație", value: `${medicationTasks?.length ?? 0} active`, href: "/planificator" },
-    { emoji: "🍽️", label: "Nutriție", value: feedingTasks && feedingTasks.length > 0 ? "Plan personalizat" : "Fără plan", href: "/planificator" },
-    { emoji: "🛡️", label: "Asigurare", value: insurancePolicy ? "Activă" : "Fără poliță", href: "/asigurare" },
-    { emoji: "📍", label: "GPS", value: gpsPing ? "Urmărire activă" : "Neconfigurat", href: `/gps?petId=${selectedPet.id}` },
+    { emoji: "📋", label: t.petsApp.quickLinkMedicalFile, value: `${healthRecordsCount ?? 0} ${t.petsApp.recordsSuffix}`, href: `/sanatate/${selectedPet.id}` },
+    { emoji: "💊", label: t.petsApp.quickLinkMedication, value: `${medicationTasks?.length ?? 0} ${t.petsApp.activeSuffix}`, href: "/planificator" },
+    { emoji: "🍽️", label: t.petsApp.quickLinkNutrition, value: feedingTasks && feedingTasks.length > 0 ? t.petsApp.personalizedPlan : t.petsApp.noPlan, href: "/planificator" },
+    { emoji: "🛡️", label: t.petsApp.quickLinkInsurance, value: insurancePolicy ? t.petsApp.activePolicy : t.petsApp.noPolicy, href: "/asigurare" },
+    { emoji: "📍", label: t.petsApp.quickLinkGps, value: gpsPing ? t.petsApp.activeTracking : t.petsApp.notConfigured, href: `/gps?petId=${selectedPet.id}` },
   ];
 
   return (
@@ -124,7 +131,7 @@ export default async function AnimelePage({
             <Link
               href="/animale/adauga"
               className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-white text-xl font-bold hover:bg-primary-dark transition-colors"
-              aria-label="Adaugă animal"
+              aria-label={t.petsApp.addPetAriaLabel}
             >
               +
             </Link>
@@ -163,12 +170,12 @@ export default async function AnimelePage({
             )}
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4 pt-10">
               <p className="text-xl font-bold text-white">{selectedPet.name}</p>
-              <p className="text-sm text-white/85">{[selectedPet.breed, ageString(selectedPet.birth_date)].filter(Boolean).join(" · ")}</p>
+              <p className="text-sm text-white/85">{[selectedPet.breed, ageString(selectedPet.birth_date, t)].filter(Boolean).join(" · ")}</p>
             </div>
             <Link
               href={`/animale/${selectedPet.id}`}
               className="absolute bottom-3 right-3 h-9 w-9 rounded-full bg-white/90 flex items-center justify-center shadow hover:bg-white transition-colors"
-              aria-label="Editează profilul"
+              aria-label={t.petsApp.editProfileAriaLabel}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
             </Link>
@@ -186,8 +193,8 @@ export default async function AnimelePage({
             <div className="flex-1 min-w-0">
               {appt ? (
                 <>
-                  <p className="text-xs font-medium" style={{ color: "var(--muted)" }}>Următoarea programare</p>
-                  <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{appt.reason ?? "Consultație"}</p>
+                  <p className="text-xs font-medium" style={{ color: "var(--muted)" }}>{t.petsApp.nextAppointmentLabel}</p>
+                  <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{appt.reason ?? t.petsApp.defaultReason}</p>
                   <p className="text-xs" style={{ color: "var(--muted)" }}>
                     {new Date(appt.starts_at).toLocaleDateString("ro-RO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                     {appt.vets ? ` · ${appt.vets.clinic_name}` : ""}
@@ -195,8 +202,8 @@ export default async function AnimelePage({
                 </>
               ) : (
                 <>
-                  <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>Nicio programare viitoare</p>
-                  <p className="text-xs" style={{ color: "var(--muted)" }}>Programează o vizită la veterinar</p>
+                  <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{t.petsApp.noUpcomingApptTitle}</p>
+                  <p className="text-xs" style={{ color: "var(--muted)" }}>{t.petsApp.noUpcomingApptDesc}</p>
                 </>
               )}
             </div>
@@ -206,9 +213,9 @@ export default async function AnimelePage({
           {/* Today's tasks */}
           <div className="mb-5">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>Sarcini de azi</p>
+              <p className="text-sm font-bold" style={{ color: "var(--foreground)" }}>{t.petsApp.todayTasksTitle}</p>
               {totalCount > 0 && (
-                <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>{doneCount} din {totalCount} făcute</span>
+                <span className="text-xs font-medium" style={{ color: "var(--muted)" }}>{doneCount} {t.petsApp.tasksDoneMiddle} {totalCount} {t.petsApp.tasksDoneSuffix}</span>
               )}
             </div>
             {totalCount > 0 ? (
@@ -223,20 +230,20 @@ export default async function AnimelePage({
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white text-xs" style={{ background: "#16a34a" }}>✓</span>
                     ) : (
                       <form action={completeTask.bind(null, task.id)}>
-                        <button type="submit" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2" style={{ borderColor: "var(--card-border)" }} aria-label="Marchează ca făcută" />
+                        <button type="submit" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2" style={{ borderColor: "var(--card-border)" }} aria-label={t.petsApp.markDoneAriaLabel} />
                       </form>
                     )}
                     <div className="min-w-0">
                       <p className="text-xs font-semibold truncate" style={{ color: "var(--foreground)" }}>{CATEGORY_EMOJI[task.category] ?? "📋"} {task.title}</p>
                       <p className="text-[11px]" style={{ color: task.done ? "#16a34a" : "var(--muted)" }}>
-                        {task.done ? "Făcut" : `Scadent ${new Date(task.due_at).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}`}
+                        {task.done ? t.petsApp.taskDoneLabel : `${t.petsApp.taskDuePrefix} ${new Date(task.due_at).toLocaleTimeString("ro-RO", { hour: "2-digit", minute: "2-digit" })}`}
                       </p>
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-sm" style={{ color: "var(--muted)" }}>Nicio sarcină programată azi pentru {selectedPet.name}.</p>
+              <p className="text-sm" style={{ color: "var(--muted)" }}>{t.petsApp.noTasksTodayPrefix} {selectedPet.name}.</p>
             )}
           </div>
 

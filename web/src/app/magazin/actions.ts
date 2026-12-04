@@ -2,7 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
+
+async function getShopT() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  return getT(locale);
+}
 
 export type CartCheckoutInput = {
   items: { productId: string; quantity: number }[];
@@ -27,6 +35,7 @@ export async function becomeSeller() {
 }
 
 export async function placeOrder(productId: string) {
+  const t = await getShopT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -38,7 +47,7 @@ export async function placeOrder(productId: string) {
     .select("price_cents, currency, stock")
     .eq("id", productId)
     .single();
-  if (!product || product.stock < 1) throw new Error("Produs indisponibil.");
+  if (!product || product.stock < 1) throw new Error(t.shopApp.productUnavailableError);
 
   const { data: order, error: orderErr } = await supabase
     .from("orders")
@@ -60,12 +69,13 @@ export async function placeOrder(productId: string) {
 export async function placeCartOrder(
   input: CartCheckoutInput
 ): Promise<{ orderId: string } | { error: string }> {
+  const t = await getShopT();
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "Trebuie să fii autentificat." };
-  if (!input.items.length) return { error: "Coșul este gol." };
+  if (!user) return { error: t.shopApp.mustBeLoggedInError };
+  if (!input.items.length) return { error: t.shopApp.cartEmptyError };
 
   let totalCents = 0;
   let currency = "RON";
@@ -82,7 +92,7 @@ export async function placeCartOrder(
       .eq("id", item.productId)
       .single();
     if (!product || product.stock < item.quantity) {
-      return { error: "Un produs nu mai este disponibil în cantitatea solicitată." };
+      return { error: t.shopApp.productQuantityUnavailableError };
     }
     totalCents += product.price_cents * item.quantity;
     currency = product.currency ?? "RON";

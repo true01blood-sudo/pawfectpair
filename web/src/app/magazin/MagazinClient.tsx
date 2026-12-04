@@ -5,6 +5,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { ProductPlaceholder } from "@/components/PawPlaceholder";
 import { useCart } from "@/components/CartContext";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 type Product = {
   id: string;
@@ -26,25 +28,32 @@ type Props = {
   isLoggedIn: boolean;
 };
 
-const CATEGORIES = [
-  { id: "", label: "Toate", emoji: "🛍️" },
-  { id: "food", label: "Hrană", emoji: "🦴" },
-  { id: "toys", label: "Jucării", emoji: "🎾" },
-  { id: "health", label: "Sănătate", emoji: "💊" },
-  { id: "accessories", label: "Accesorii", emoji: "🎀" },
-  { id: "care", label: "Îngrijire", emoji: "✂️" },
+const CATEGORY_META = [
+  { id: "", key: "all" as const, emoji: "🛍️" },
+  { id: "food", key: "food" as const, emoji: "🦴" },
+  { id: "toys", key: "toys" as const, emoji: "🎾" },
+  { id: "health", key: "health" as const, emoji: "💊" },
+  { id: "accessories", key: "accessories" as const, emoji: "🎀" },
+  { id: "care", key: "care" as const, emoji: "✂️" },
 ];
 
-function formatPrice(cents: number, currency: string) {
-  if (cents === 0) return "Preț la cerere";
-  return `${(cents / 100).toFixed(2)} ${currency}`;
-}
-
 export default function MagazinClient({ products, petName, petSpecies, isLoggedIn }: Props) {
+  const locale = useLocale();
+  const t = getT(locale);
   const [activeCategory, setActiveCategory] = useState("");
   const [forLuna, setForLuna] = useState(false);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
   const cart = useCart();
+
+  const CATEGORIES = CATEGORY_META.map((cat) => ({
+    ...cat,
+    label: t.shopApp.categories[cat.key],
+  }));
+
+  function formatPrice(cents: number, currency: string) {
+    if (cents === 0) return t.shopApp.priceOnRequest;
+    return `${(cents / 100).toFixed(2)} ${currency}`;
+  }
 
   function handleAdd(product: Product) {
     cart.add({
@@ -80,10 +89,10 @@ export default function MagazinClient({ products, petName, petSpecies, isLoggedI
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-            Magazin PetCare
+            {t.shopApp.pageTitle}
           </h1>
           <p className="text-sm mt-0.5" style={{ color: "var(--muted)" }}>
-            Good things for good pets 🐾
+            {t.shopApp.tagline}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -131,10 +140,10 @@ export default function MagazinClient({ products, petName, petSpecies, isLoggedI
           </div>
           <div className="flex-1">
             <p className="text-sm font-semibold" style={{ color: forLuna ? "var(--primary)" : "var(--foreground)" }}>
-              Pentru {petName}
+              {t.shopApp.forPetHeading} {petName}
             </p>
             <p className="text-xs" style={{ color: "var(--muted)" }}>
-              {forLuna ? "Afișez doar produse potrivite" : "Filtrează produse potrivite pentru animalul tău"}
+              {forLuna ? t.shopApp.filteringActiveText : t.shopApp.filterToggleHint}
             </p>
           </div>
           <div
@@ -170,7 +179,7 @@ export default function MagazinClient({ products, petName, petSpecies, isLoggedI
 
       {/* Results count */}
       <p className="text-xs mb-4" style={{ color: "var(--muted)" }}>
-        {filtered.length} produse{forLuna && petName ? ` pentru ${petName}` : ""}
+        {filtered.length} {t.shopApp.productsPlural}{forLuna && petName ? ` ${t.shopApp.forPetInline} ${petName}` : ""}
         {activeCategory ? ` · ${CATEGORIES.find((c) => c.id === activeCategory)?.label}` : ""}
       </p>
 
@@ -224,7 +233,7 @@ export default function MagazinClient({ products, petName, petSpecies, isLoggedI
                     <button
                       onClick={() => handleAdd(p)}
                       disabled={p.price_cents === 0 || p.stock <= 0 || inCart >= p.stock}
-                      title={p.price_cents === 0 ? "Preț nestabilit încă" : undefined}
+                      title={p.price_cents === 0 ? t.shopApp.priceNotSetYetTooltip : undefined}
                       className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white transition-all active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed"
                       style={{
                         background: justAdded ? "#16a34a" : "var(--primary)",
@@ -253,11 +262,11 @@ export default function MagazinClient({ products, petName, petSpecies, isLoggedI
           <p className="text-4xl mb-3">🛍️</p>
           <p className="font-semibold" style={{ color: "var(--foreground)" }}>
             {forLuna && petName
-              ? `Niciun produs specific pentru ${petName} în această categorie`
-              : "Niciun produs în această categorie"}
+              ? `${t.shopApp.emptyNoProductsForPetPrefix} ${petName} ${t.shopApp.emptyNoProductsForPetSuffix}`
+              : t.shopApp.emptyNoProductsGeneric}
           </p>
           <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
-            {forLuna ? "Încearcă fără filtrul 'Pentru " + petName + "'" : "Revino în curând pentru produse noi."}
+            {forLuna ? t.shopApp.tryWithoutFilterPrefix + petName + t.shopApp.tryWithoutFilterSuffix : t.shopApp.comeBackSoonText}
           </p>
           {forLuna && (
             <button
@@ -265,7 +274,7 @@ export default function MagazinClient({ products, petName, petSpecies, isLoggedI
               className="mt-4 rounded-full border px-5 py-2 text-sm font-medium"
               style={{ borderColor: "var(--card-border)", color: "var(--primary)" }}
             >
-              Elimină filtrul
+              {t.shopApp.removeFilterButton}
             </button>
           )}
         </div>

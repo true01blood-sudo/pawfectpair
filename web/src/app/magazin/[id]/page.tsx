@@ -1,10 +1,12 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { placeOrder } from "../actions";
 import BackLink from "@/components/BackLink";
 import { ProductPlaceholder } from "@/components/PawPlaceholder";
 import AddToCartButton from "@/components/AddToCartButton";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function ProdusDetailPage({
   params,
@@ -12,6 +14,9 @@ export default async function ProdusDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
 
   // Produsul si userul curent nu depind unul de altul — pornite in paralel
@@ -25,7 +30,7 @@ export default async function ProdusDetailPage({
 
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      <BackLink href="/magazin" label="Magazin" />
+      <BackLink href="/magazin" label={t.shopApp.backToShopLabel} />
       {product.photo_url ? (
         <div className="relative aspect-square w-full overflow-hidden rounded-2xl">
           <Image src={product.photo_url} alt={product.name} fill sizes="(max-width: 640px) 100vw, 576px" className="object-cover" />
@@ -37,22 +42,22 @@ export default async function ProdusDetailPage({
       <h1 className="mt-4 text-2xl font-bold">{product.name}</h1>
       <p className="text-lg font-semibold text-primary">
         {product.price_cents === 0
-          ? "Preț de stabilit"
+          ? t.shopApp.priceToBeSet
           : `${(product.price_cents / 100).toFixed(2)} ${product.currency}`}
       </p>
       {product.category && <p className="text-sm text-muted">{product.category}</p>}
       <p className="mt-2 text-sm text-muted">
-        Vândut de <span className="font-medium">{seller?.full_name ?? "Pet Care"}</span>
+        {t.shopApp.soldByPrefix} <span className="font-medium">{seller?.full_name ?? "Pet Care"}</span>
       </p>
       {product.delivery_info && (
         <p className="mt-1 text-sm text-muted">🚚 {product.delivery_info}</p>
       )}
       {product.description && <p className="mt-3 text-sm text-muted">{product.description}</p>}
-      <p className="mt-2 text-xs text-muted">Stoc: {product.stock}</p>
+      <p className="mt-2 text-xs text-muted">{t.shopApp.stockPrefix} {product.stock}</p>
 
       {product.price_cents === 0 ? (
         <p className="mt-6 text-sm text-muted">
-          Vânzătorul nu a stabilit încă un preț pentru acest produs.
+          {t.shopApp.noPriceSetText}
         </p>
       ) : product.stock > 0 ? (
         user ? (
@@ -69,17 +74,17 @@ export default async function ProdusDetailPage({
             />
             <form action={placeOrder.bind(null, id)}>
               <button className="min-h-11 rounded-full bg-primary px-6 font-semibold text-white hover:bg-primary-dark transition-colors">
-                Comandă acum
+                {t.shopApp.orderNowButton}
               </button>
             </form>
           </div>
         ) : (
           <p className="mt-6 text-sm text-muted">
-            <a href="/login" className="text-primary underline">Autentifică-te</a> pentru a comanda.
+            <a href="/login" className="text-primary underline">{t.shopApp.loginLinkText}</a> {t.shopApp.toOrderSuffix}
           </p>
         )
       ) : (
-        <p className="mt-6 text-sm text-red-500">Stoc epuizat</p>
+        <p className="mt-6 text-sm text-red-500">{t.shopApp.outOfStockText}</p>
       )}
     </main>
   );
