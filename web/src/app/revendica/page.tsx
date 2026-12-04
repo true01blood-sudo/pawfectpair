@@ -35,6 +35,7 @@ export default async function RevendicaPage({
         .from("vets")
         .select("id, clinic_name, city, address")
         .is("user_id", null)
+        .eq("country", "RO")
         .ilike("clinic_name", `%${query}%`)
         .limit(20);
       results = (data ?? []).map((v) => ({ id: v.id, name: v.clinic_name, city: v.city, address: v.address }));
@@ -43,6 +44,7 @@ export default async function RevendicaPage({
         .from("business_listings")
         .select("id, name, city, address, category")
         .is("user_id", null)
+        .eq("country", "RO")
         .ilike("name", `%${query}%`)
         .limit(20);
       results = (data ?? []).map((b) => ({ id: b.id, name: b.name, city: b.city, address: b.address, category: b.category }));

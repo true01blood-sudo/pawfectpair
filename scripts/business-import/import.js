@@ -9,10 +9,12 @@
  * Rulare:
  *   cd scripts/business-import
  *   npm install
- *   node import.js                 # toate categoriile
- *   node import.js --only=osm      # doar OSM (shop/shelter)
- *   node import.js --only=ach      # doar traineri ACh.ro
- *   node import.js --dry-run       # descarca + parseaza, NU scrie in DB
+ *   node import.js                      # toate categoriile, Romania (implicit)
+ *   node import.js --only=osm           # doar OSM (shop/shelter)
+ *   node import.js --only=ach           # doar traineri ACh.ro
+ *   node import.js --country=CH         # OSM pentru Elvetia (ach/transport raman RO-only, ignorate automat)
+ *   node import.js --country=CH --dry-run
+ *   node import.js --dry-run            # descarca + parseaza, NU scrie in DB
  */
 "use strict";
 
@@ -57,6 +59,7 @@ function parseArgs() {
   const args = process.argv.slice(2);
   return {
     only: (args.find((a) => a.startsWith("--only="))?.split("=")[1]) || "all",
+    country: ((args.find((a) => a.startsWith("--country="))?.split("=")[1]) || "RO").toUpperCase(),
     dryRun: args.includes("--dry-run"),
   };
 }
@@ -115,7 +118,7 @@ async function fetchOverpass(query) {
   throw new Error(`Niciun endpoint Overpass nu a raspuns: ${lastErr?.message ?? "necunoscut"}`);
 }
 
-function parseOsmElements(elements, category) {
+function parseOsmElements(elements, category, country) {
   const rows = [];
   let skippedNoName = 0;
   for (const el of elements) {
@@ -132,6 +135,9 @@ function parseOsmElements(elements, category) {
     rows.push({
       category,
       name,
+      // normalizeCity repara doar particularitati romanesti (diacritice,
+      // sufixe de judet) — pentru alte tari e un no-op sigur (lasa textul
+      // neschimbat daca niciun tipar romanesc nu se potriveste).
       city: rawCity ? normalizeCity(rawCity) : null,
       address: street || null,
       lat,
@@ -141,18 +147,19 @@ function parseOsmElements(elements, category) {
       description: null,
       source: "osm",
       source_id: `${el.type}/${el.id}`,
+      country,
     });
   }
   return { rows, skippedNoName };
 }
 
-async function fetchOsmCategory(category) {
-  console.log(`\n[OSM] ${category} — interoghez Overpass...`);
-  const query = OSM_QUERIES[category]("RO");
+async function fetchOsmCategory(category, country) {
+  console.log(`\n[OSM] ${category} (${country}) — interoghez Overpass...`);
+  const query = OSM_QUERIES[category](country);
   const data = await fetchOverpass(query);
   const elements = data.elements || [];
-  const { rows, skippedNoName } = parseOsmElements(elements, category);
-  console.log(`[OSM] ${category}: ${elements.length} rezultate, ${rows.length} cu nume (${skippedNoName} fara nume, ignorate)`);
+  const { rows, skippedNoName } = parseOsmElements(elements, category, country);
+  console.log(`[OSM] ${category} (${country}): ${elements.length} rezultate, ${rows.length} cu nume (${skippedNoName} fara nume, ignorate)`);
   return rows;
 }
 
@@ -204,6 +211,7 @@ function parseAchTable(html) {
       description: "Instructor dresaj canin autorizat — Asociația Chinologică Română (ACh.ro).",
       source: "ach",
       source_id: slug,
+      country: "RO", // sursa e specifica Romaniei, indiferent de --country ceruta
     });
   }
   return rows;
@@ -333,6 +341,7 @@ async function fetchTransportListings() {
       description: `Transportator autorizat animale vii — jud. ${judet}.`,
       source: "ansvsa",
       source_id: slug,
+      country: "RO", // sursa e specifica Romaniei, indiferent de --country ceruta
     };
   });
 }
@@ -343,15 +352,16 @@ async function upsertRows(client, rows) {
   for (const r of rows) {
     const res = await client.query(
       `insert into public.business_listings
-         (category, name, city, address, lat, lng, phone, website, description, source, source_id)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+         (category, name, city, address, lat, lng, phone, website, description, source, source_id, country)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
        on conflict (source, source_id) do update set
          name = excluded.name, city = excluded.city, address = excluded.address,
          lat = excluded.lat, lng = excluded.lng, phone = excluded.phone,
          website = excluded.website, description = excluded.description,
+         country = excluded.country,
          updated_at = now()
        returning (xmax = 0) as inserted`,
-      [r.category, r.name, r.city, r.address, r.lat, r.lng, r.phone, r.website, r.description, r.source, r.source_id]
+      [r.category, r.name, r.city, r.address, r.lat, r.lng, r.phone, r.website, r.description, r.source, r.source_id, r.country]
     );
     if (res.rows[0]?.inserted) inserted++;
     else updated++;
@@ -360,18 +370,25 @@ async function upsertRows(client, rows) {
 }
 
 async function main() {
-  const { only, dryRun } = parseArgs();
+  const { only, country, dryRun } = parseArgs();
   const allRows = [];
 
   if (only === "all" || only === "osm") {
-    allRows.push(...(await fetchOsmCategory("pet_shop")));
-    allRows.push(...(await fetchOsmCategory("shelter")));
+    allRows.push(...(await fetchOsmCategory("pet_shop", country)));
+    allRows.push(...(await fetchOsmCategory("shelter", country)));
   }
-  if (only === "all" || only === "ach") {
-    allRows.push(...(await fetchAchTrainers()));
-  }
-  if (only === "all" || only === "transport") {
-    allRows.push(...(await fetchTransportListings()));
+  // ACh.ro si ANSVSA sunt registre oficiale specifice Romaniei — nu exista
+  // echivalent de interogat generic pentru alta tara, deci le rulam doar
+  // cand importul tinteste explicit Romania (implicit sau --country=RO).
+  if (country === "RO") {
+    if (only === "all" || only === "ach") {
+      allRows.push(...(await fetchAchTrainers()));
+    }
+    if (only === "all" || only === "transport") {
+      allRows.push(...(await fetchTransportListings()));
+    }
+  } else if (only === "ach" || only === "transport") {
+    console.warn(`[WARN] --only=${only} e specific Romaniei — ignorat pentru --country=${country}`);
   }
 
   console.log(`\nTotal randuri de importat: ${allRows.length}`);

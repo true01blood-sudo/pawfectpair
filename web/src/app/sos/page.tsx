@@ -29,6 +29,7 @@ export default async function SosPage() {
     .from("vets")
     .select("id, clinic_name, city, phone")
     .not("phone", "is", null)
+    .eq("country", "RO")
     .limit(10);
 
   const { data: telemedicinePartners } = await supabase

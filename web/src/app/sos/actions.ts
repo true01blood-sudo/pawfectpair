@@ -33,7 +33,7 @@ export async function logSosEvent(formData: FormData) {
   // pe cabinete), deci notificăm toate cabinetele active.
   if (type === "medical" || type === "danger") {
     const { data: pet } = await supabase.from("pets").select("name, species").eq("id", pet_id).maybeSingle();
-    const { data: vets } = await supabase.from("vets").select("user_id");
+    const { data: vets } = await supabase.from("vets").select("user_id").eq("country", "RO");
 
     if (vets && vets.length > 0) {
       const petLabel = pet?.name ? `${pet.name}${pet.species ? ` (${pet.species})` : ""}` : "un animal";

@@ -2706,6 +2706,7 @@ export async function fetchVets(filters: { city?: string } = {}, limit = 50): Pr
     .select(
       'id, clinic_name, city, address, phone, bio, photo_url, is_licensed, lat, lng, vet_reviews(rating), vet_services(name, price_cents)'
     )
+    .eq('country', 'RO')
     .order('created_at', { ascending: false })
     .limit(Math.max(1, Math.min(200, limit)));
   if (filters.city && filters.city.trim()) {
@@ -3156,6 +3157,7 @@ export async function fetchBusinessListings(): Promise<BusinessListingRow[]> {
     .from('business_listings')
     .select('id, category, name, city, address, lat, lng, phone, website, description, verified')
     .eq('active', true)
+    .eq('country', 'RO')
     .order('verified', { ascending: false })
     .order('name', { ascending: true });
   if (error) throw error;

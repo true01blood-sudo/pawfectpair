@@ -32,6 +32,7 @@ export default async function AproapePage({
     .from("business_listings")
     .select("id, category, name, city, address, phone, website, description, verified, user_id, boost_until", { count: "exact" })
     .eq("active", true)
+    .eq("country", "RO")
     .order("boost_until", { ascending: false, nullsFirst: false })
     .order("verified", { ascending: false })
     .order("name", { ascending: true })
@@ -46,7 +47,7 @@ export default async function AproapePage({
   // Lista de orase pentru filtru — interogare separata, usoara (o singura
   // coloana), filtrata doar pe categorie (nu si pe oras — altfel ai pierde
   // restul optiunilor din chip-uri odata ce alegi unul).
-  let cityQ = supabase.from("business_listings").select("city").eq("active", true).not("city", "is", null);
+  let cityQ = supabase.from("business_listings").select("city").eq("active", true).eq("country", "RO").not("city", "is", null);
   if (categorie) cityQ = cityQ.eq("category", categorie);
   const { data: cityRows } = await cityQ;
   // Unele intrari (scraping ACh/ANSVSA) au adresa completa bagata in city

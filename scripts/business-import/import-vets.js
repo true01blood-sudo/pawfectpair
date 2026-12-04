@@ -19,8 +19,10 @@
  * necesita rularea explicita de catre user.
  *
  * Rulare:
- *   node import-vets.js --dry-run   # descarca + parseaza, NU scrie in DB
- *   node import-vets.js             # import real
+ *   node import-vets.js --dry-run              # descarca + parseaza, NU scrie in DB (Romania, implicit)
+ *   node import-vets.js                        # import real, Romania
+ *   node import-vets.js --country=CH --dry-run # testeaza pentru Elvetia, fara scriere
+ *   node import-vets.js --country=CH           # import real pentru Elvetia
  */
 "use strict";
 
@@ -43,7 +45,10 @@ const VET_QUERY = (cc) =>
 
 function parseArgs() {
   const args = process.argv.slice(2);
-  return { dryRun: args.includes("--dry-run") };
+  return {
+    country: ((args.find((a) => a.startsWith("--country="))?.split("=")[1]) || "RO").toUpperCase(),
+    dryRun: args.includes("--dry-run"),
+  };
 }
 
 /** Acelasi tipar ca import.js — preferam pooler-ul (IPv4), hostul direct rezolva des doar IPv6. */
@@ -95,7 +100,7 @@ async function fetchOverpass(query) {
   throw new Error(`Niciun endpoint Overpass nu a raspuns: ${lastErr?.message ?? "necunoscut"}`);
 }
 
-function parseVets(elements) {
+function parseVets(elements, country) {
   const rows = [];
   let skippedNoName = 0;
   for (const el of elements) {
@@ -118,17 +123,18 @@ function parseVets(elements) {
       phone: tags.phone || tags["contact:phone"] || null,
       source: "osm",
       source_id: `${el.type}/${el.id}`,
+      country,
     });
   }
   return { rows, skippedNoName };
 }
 
-async function fetchVetsFromOsm() {
-  console.log(`\n[OSM] veterinari — interoghez Overpass (amenity=veterinary)...`);
-  const data = await fetchOverpass(VET_QUERY("RO"));
+async function fetchVetsFromOsm(country) {
+  console.log(`\n[OSM] veterinari (${country}) — interoghez Overpass (amenity=veterinary)...`);
+  const data = await fetchOverpass(VET_QUERY(country));
   const elements = data.elements || [];
-  const { rows, skippedNoName } = parseVets(elements);
-  console.log(`[OSM] veterinari: ${elements.length} rezultate, ${rows.length} cu nume (${skippedNoName} fara nume, ignorate)`);
+  const { rows, skippedNoName } = parseVets(elements, country);
+  console.log(`[OSM] veterinari (${country}): ${elements.length} rezultate, ${rows.length} cu nume (${skippedNoName} fara nume, ignorate)`);
   return rows;
 }
 
@@ -139,13 +145,13 @@ async function upsertVets(client, rows) {
     // user_id ramane NULL — cabinet importat, revendicabil, nu are cont asociat.
     const res = await client.query(
       `insert into public.vets
-         (clinic_name, city, address, phone, lat, lng, source, source_id)
-       values ($1,$2,$3,$4,$5,$6,$7,$8)
+         (clinic_name, city, address, phone, lat, lng, source, source_id, country)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9)
        on conflict (source, source_id) where source is not null do update set
          clinic_name = excluded.clinic_name, city = excluded.city, address = excluded.address,
-         phone = excluded.phone, lat = excluded.lat, lng = excluded.lng
+         phone = excluded.phone, lat = excluded.lat, lng = excluded.lng, country = excluded.country
        returning (xmax = 0) as inserted`,
-      [r.clinic_name, r.city, r.address, r.phone, r.lat, r.lng, r.source, r.source_id]
+      [r.clinic_name, r.city, r.address, r.phone, r.lat, r.lng, r.source, r.source_id, r.country]
     );
     if (res.rows[0]?.inserted) inserted++;
     else updated++;
@@ -154,8 +160,8 @@ async function upsertVets(client, rows) {
 }
 
 async function main() {
-  const { dryRun } = parseArgs();
-  const rows = await fetchVetsFromOsm();
+  const { country, dryRun } = parseArgs();
+  const rows = await fetchVetsFromOsm(country);
 
   console.log(`\nTotal randuri de importat: ${rows.length}`);
 

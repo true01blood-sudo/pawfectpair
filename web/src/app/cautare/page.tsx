@@ -26,7 +26,7 @@ export default async function CautarePage({
     ? await Promise.all([
         supabase.from("profiles").select("id, full_name, avatar_url, role").ilike("full_name", like).limit(10),
         supabase.from("pets").select("id, name, species, breed, photo_url, owner_id").ilike("name", like).limit(10),
-        supabase.from("vets").select("id, clinic_name, city, address").ilike("clinic_name", like).limit(10),
+        supabase.from("vets").select("id, clinic_name, city, address").eq("country", "RO").ilike("clinic_name", like).limit(10),
         supabase.from("products").select("id, name, price_cents, currency, photo_url").eq("status", "active").ilike("name", like).limit(10),
       ])
     : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];

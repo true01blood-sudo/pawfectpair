@@ -18,6 +18,7 @@ export default async function VeterinariPage({
   // Cabinetele si recenziile nu depind unele de altele — pornite in paralel
   const [{ data: allVets }, { data: allReviews }] = await Promise.all([
     supabase.from("vets").select("id, clinic_name, city, address, phone, bio, boost_until")
+      .eq("country", "RO")
       .order("boost_until", { ascending: false, nullsFirst: false })
       .order("created_at", { ascending: false }),
     supabase.from("vet_reviews").select("vet_id, rating"),

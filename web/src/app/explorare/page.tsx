@@ -77,6 +77,7 @@ export default async function ExplorePage({
   const { data: vets } = await supabase
     .from("vets")
     .select("id, clinic_name, city, address, phone, bio")
+    .eq("country", "RO")
     .order("clinic_name", { ascending: true })
     .limit(20);
 
