@@ -17,6 +17,13 @@
 --
 -- Scris, dar MIGRATIA NU A FOST RULATA de Claude - doar userul o poate
 -- aplica (npx supabase db push --remote).
+--
+-- Postgres acorda EXECUTE pe functii noi catre PUBLIC implicit, iar
+-- PostgREST expune automat orice functie din schema public ca endpoint
+-- RPC (/rest/v1/rpc/...) -- fara revoke, orice apelant (inclusiv anon)
+-- ar putea chema order_buyer_id(order_id) direct, pentru orice order_id
+-- cunoscut, si afla cine e cumparatorul, sarind complet peste RLS pe
+-- orders. Acelasi tipar de blocare ca la create_notification() din 0051.
 -- ──────────────────────────────────────────
 
 create or replace function public.order_buyer_id(p_order_id uuid)
@@ -42,6 +49,12 @@ as $$
     where oi.order_id = p_order_id and p.seller_id = p_seller_id
   );
 $$;
+
+revoke all on function public.order_buyer_id(uuid) from public;
+grant execute on function public.order_buyer_id(uuid) to authenticated;
+
+revoke all on function public.order_has_seller_product(uuid, uuid) from public;
+grant execute on function public.order_has_seller_product(uuid, uuid) to authenticated;
 
 -- order_items: foloseste helper-ul in loc de subquery direct pe orders
 drop policy if exists "Buyers view their own order items" on public.order_items;
