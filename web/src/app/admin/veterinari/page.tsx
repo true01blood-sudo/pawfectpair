@@ -1,9 +1,14 @@
+import { cookies } from "next/headers";
 import { requireAdminModule } from "@/lib/admin-access";
 import Breadcrumb from "@/components/Breadcrumb";
 import { deleteVet } from "../actions";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function AdminVeterinariPage() {
   const { supabase } = await requireAdminModule("veterinari");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const { data: vets } = await supabase
     .from("vets")
@@ -20,12 +25,12 @@ export default async function AdminVeterinariPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      <Breadcrumb items={[{ href: "/", label: "Acasă" }, { href: "/profil", label: "Profil" }, { href: "/admin", label: "Panou Admin" }, { label: "Veterinari" }]} />
+      <Breadcrumb items={[{ href: "/", label: t.adminOpsApp.breadcrumb.home }, { href: "/profil", label: t.adminOpsApp.breadcrumb.profile }, { href: "/admin", label: t.adminOpsApp.breadcrumb.panel }, { label: t.adminOpsApp.veterinari.breadcrumbLabel }]} />
       <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>
-        Cabinete veterinare (admin)
+        {t.adminOpsApp.veterinari.title}
       </h1>
       <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-        {vets?.length ?? 0} cabinet{(vets?.length ?? 0) === 1 ? "" : "e"} înregistrat{(vets?.length ?? 0) === 1 ? "" : "e"}.
+        {((vets?.length ?? 0) === 1 ? t.adminOpsApp.veterinari.registeredCountSingular : t.adminOpsApp.veterinari.registeredCountPlural).replace("{count}", String(vets?.length ?? 0))}
       </p>
 
       <div className="mt-6 flex flex-col gap-2">
@@ -42,10 +47,10 @@ export default async function AdminVeterinariPage() {
                 <div className="min-w-0">
                   <p className="font-medium" style={{ color: "var(--foreground)" }}>{v.clinic_name}</p>
                   <p className="text-xs" style={{ color: "var(--muted)" }}>
-                    {v.city ?? "Oraș nespecificat"}{v.address ? ` · ${v.address}` : ""}{v.phone ? ` · ${v.phone}` : ""}
+                    {v.city ?? t.adminOpsApp.veterinari.cityUnspecified}{v.address ? ` · ${v.address}` : ""}{v.phone ? ` · ${v.phone}` : ""}
                   </p>
                   <p className="text-xs" style={{ color: "var(--muted)" }}>
-                    {avg ? `★ ${avg.toFixed(1)} (${ratings!.length})` : "Fără recenzii"} · înregistrat {new Date(v.created_at).toLocaleDateString("ro-RO")}
+                    {avg ? `★ ${avg.toFixed(1)} (${ratings!.length})` : t.adminOpsApp.veterinari.noReviews} · {t.adminOpsApp.veterinari.registeredPrefix} {new Date(v.created_at).toLocaleDateString("ro-RO")}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -56,10 +61,10 @@ export default async function AdminVeterinariPage() {
                     className="min-h-8 flex items-center rounded-full border px-3 text-xs transition-colors hover:border-primary/40"
                     style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                   >
-                    Vezi profil
+                    {t.adminOpsApp.veterinari.viewProfileButton}
                   </a>
                   <form action={deleteVet.bind(null, v.id)}>
-                    <button className="text-xs text-red-500 hover:underline">Șterge</button>
+                    <button className="text-xs text-red-500 hover:underline">{t.adminOpsApp.veterinari.deleteButton}</button>
                   </form>
                 </div>
               </div>
@@ -70,7 +75,7 @@ export default async function AdminVeterinariPage() {
             className="rounded-2xl border border-dashed p-8 text-center text-sm"
             style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
           >
-            Niciun cabinet înregistrat.
+            {t.adminOpsApp.veterinari.emptyVets}
           </p>
         )}
       </div>

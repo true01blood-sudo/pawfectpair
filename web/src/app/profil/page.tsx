@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -10,21 +11,30 @@ import ImageUpload from "@/components/ImageUpload";
 import { SPECIES_OPTIONS } from "@/lib/species";
 import AppShell from "@/components/AppShell";
 import { BADGES, isBadgeKey } from "@/lib/badges";
-
-const settingsLinks = [
-  { href: "/revendica", label: "Revendică un anunț", icon: "🏷️" },
-  { href: "/donatii", label: "Susține Pet Care Services", icon: "💛" },
-  { href: "/legal/termeni", label: "Termeni și condiții", icon: "📜" },
-  { href: "/legal/confidentialitate", label: "Confidențialitate", icon: "🔒" },
-  { href: "/legal/gdpr", label: "Drepturile tale (GDPR)", icon: "🛡️" },
-  { href: "/suport", label: "Suport", icon: "🎧" },
-];
-
-const roleLabels: Record<string, string> = {
-  user: "Utilizator", vet: "Veterinar", shop: "Vânzător", shelter: "Centru/Asociație", admin: "Administrator",
-};
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function ProfilPage() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const settingsLinks = [
+    { href: "/revendica", label: t.profilePageApp.claimListingLabel, icon: "🏷️" },
+    { href: "/donatii", label: t.profilePageApp.donateLabel, icon: "💛" },
+    { href: "/legal/termeni", label: t.profilePageApp.termsLabel, icon: "📜" },
+    { href: "/legal/confidentialitate", label: t.profilePageApp.privacyLabel, icon: "🔒" },
+    { href: "/legal/gdpr", label: t.profilePageApp.gdprLabel, icon: "🛡️" },
+    { href: "/suport", label: t.profilePageApp.supportLabel, icon: "🎧" },
+  ];
+
+  const roleLabels: Record<string, string> = {
+    user: t.profilePageApp.roleUser,
+    vet: t.profilePageApp.roleVet,
+    shop: t.profilePageApp.roleShop,
+    shelter: t.profilePageApp.roleShelter,
+    admin: t.profilePageApp.roleAdmin,
+  };
+
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -103,13 +113,13 @@ export default async function ProfilPage() {
             </div>
           )}
           <h1 className="mt-3 text-xl font-bold sm:text-2xl">
-            {profile?.full_name || "Profilul meu"}
+            {profile?.full_name || t.profilePageApp.defaultName}
           </h1>
           <div className="mt-1 flex items-center gap-2">
             <p className="text-sm" style={{ color: "var(--muted)" }}>{user.email}</p>
             {isVerified && (
               <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-700">
-                ✓ Verificat
+                {t.profilePageApp.verifiedBadge}
               </span>
             )}
           </div>
@@ -123,27 +133,27 @@ export default async function ProfilPage() {
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           {role === "admin" && (
             <Link href="/admin" className="flex min-h-11 items-center gap-1.5 rounded-full bg-primary px-4 text-sm font-semibold text-white">
-              ⚙️ Panou Admin
+              {t.profilePageApp.adminPanelLink}
             </Link>
           )}
           <Link href="/planificator" className="flex min-h-11 items-center rounded-full border px-4 text-sm"
             style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}>
-            Planificator
+            {t.profilePageApp.plannerLink}
           </Link>
           <Link href="/educatie" className="flex min-h-11 items-center rounded-full border px-4 text-sm"
             style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}>
-            Sfaturi
+            {t.profilePageApp.tipsLink}
           </Link>
           <Link href="/statistici" className="flex min-h-11 items-center rounded-full border px-4 text-sm"
             style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}>
-            Statistici
+            {t.profilePageApp.statsLink}
           </Link>
         </div>
 
         {/* ── Insignele mele ── */}
         {myBadges.length > 0 && (
           <section className="mt-8">
-            <h2 className="mb-3 font-semibold">Insignele mele</h2>
+            <h2 className="mb-3 font-semibold">{t.profilePageApp.myBadgesHeading}</h2>
             <div className="flex flex-wrap gap-2">
               {myBadges.map((b) => {
                 const meta = BADGES[b.badge_key as keyof typeof BADGES];
@@ -168,20 +178,20 @@ export default async function ProfilPage() {
           <section className="mt-8 rounded-2xl border p-4 shadow-sm"
             style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold">Profilul meu veterinar</h2>
+              <h2 className="font-semibold">{t.profilePageApp.vetProfileHeading}</h2>
               <Link href="/veterinari/adauga" className="text-xs text-primary hover:underline">
-                {vetData ? "Editează" : "Înregistrează-te"} →
+                {vetData ? t.profilePageApp.editLabel : t.profilePageApp.registerLabel} →
               </Link>
             </div>
             {vetData ? (
               <div className="mt-2 text-sm" style={{ color: "var(--muted)" }}>
-                <p className="font-medium" style={{ color: "var(--foreground)" }}>{vetData.clinic_name ?? "Clinică nenumită"}</p>
-                <p>{vetData.city ?? "Localitate nespecificată"}</p>
+                <p className="font-medium" style={{ color: "var(--foreground)" }}>{vetData.clinic_name ?? t.profilePageApp.unnamedClinic}</p>
+                <p>{vetData.city ?? t.profilePageApp.unspecifiedLocation}</p>
               </div>
             ) : (
               <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>
-                Nu ai un profil veterinar înregistrat.{" "}
-                <Link href="/veterinari/adauga" className="text-primary hover:underline">Înregistrează-te acum →</Link>
+                {t.profilePageApp.noVetProfile}{" "}
+                <Link href="/veterinari/adauga" className="text-primary hover:underline">{t.profilePageApp.registerNow}</Link>
               </p>
             )}
           </section>
@@ -191,8 +201,8 @@ export default async function ProfilPage() {
         {role === "shop" && (
           <section className="mt-8">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-semibold">Produsele mele</h2>
-              <Link href="/magazin" className="text-xs text-primary hover:underline">Deschide magazinul →</Link>
+              <h2 className="font-semibold">{t.profilePageApp.myProductsHeading}</h2>
+              <Link href="/magazin" className="text-xs text-primary hover:underline">{t.profilePageApp.openShop}</Link>
             </div>
             {myProducts.length > 0 ? (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -209,15 +219,15 @@ export default async function ProfilPage() {
                     )}
                     <p className="text-xs font-semibold truncate">{prod.name}</p>
                     <p className="text-xs" style={{ color: "var(--muted)" }}>
-                      {prod.price_cents ? `${(prod.price_cents / 100).toFixed(2)} RON` : "Preț nesetat"} · stoc: {prod.stock}
+                      {prod.price_cents ? `${(prod.price_cents / 100).toFixed(2)} RON` : t.profilePageApp.priceNotSet} · {t.profilePageApp.stockLabel}: {prod.stock}
                     </p>
                   </li>
                 ))}
               </ul>
             ) : (
               <p className="text-sm" style={{ color: "var(--muted)" }}>
-                Nu ai produse adăugate.{" "}
-                <Link href="/magazin/produsele-mele" className="text-primary hover:underline">Administrează produsele →</Link>
+                {t.profilePageApp.noProducts}{" "}
+                <Link href="/magazin/produsele-mele" className="text-primary hover:underline">{t.profilePageApp.manageProducts}</Link>
               </p>
             )}
           </section>
@@ -227,8 +237,8 @@ export default async function ProfilPage() {
         {role === "shelter" && (
           <section className="mt-8">
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-semibold">Anunțurile mele de adopție</h2>
-              <Link href="/adoptii/adauga" className="text-xs text-primary hover:underline">Adaugă anunț →</Link>
+              <h2 className="font-semibold">{t.profilePageApp.myAdoptionListingsHeading}</h2>
+              <Link href="/adoptii/adauga" className="text-xs text-primary hover:underline">{t.profilePageApp.addListing}</Link>
             </div>
             {myListings.length > 0 ? (
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -247,7 +257,7 @@ export default async function ProfilPage() {
                       <p className="text-xs font-semibold truncate">{l.name}</p>
                       <p className="text-xs" style={{ color: "var(--muted)" }}>{l.species} · {l.city}</p>
                       <p className="mt-0.5 text-xs" style={{ color: l.status === "available" ? "#10b981" : "var(--muted)" }}>
-                        {l.status === "available" ? "Disponibil" : l.status === "adopted" ? "Adoptat" : "Eliminat"}
+                        {l.status === "available" ? t.profilePageApp.statusAvailable : l.status === "adopted" ? t.profilePageApp.statusAdopted : t.profilePageApp.statusRemoved}
                       </p>
                     </Link>
                   </li>
@@ -255,8 +265,8 @@ export default async function ProfilPage() {
               </ul>
             ) : (
               <p className="text-sm" style={{ color: "var(--muted)" }}>
-                Nu ai anunțuri de adopție.{" "}
-                <Link href="/adoptii/adauga" className="text-primary hover:underline">Adaugă acum →</Link>
+                {t.profilePageApp.noAdoptionListings}{" "}
+                <Link href="/adoptii/adauga" className="text-primary hover:underline">{t.profilePageApp.addNow}</Link>
               </p>
             )}
           </section>
@@ -264,7 +274,7 @@ export default async function ProfilPage() {
 
         {/* ── PETS section (all roles) ── */}
         <section className="mt-8">
-          <h2 className="mb-3 font-semibold">Animalele mele</h2>
+          <h2 className="mb-3 font-semibold">{t.profilePageApp.myPetsHeading}</h2>
           {pets && pets.length > 0 ? (
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {pets.map((pet) => (
@@ -280,23 +290,23 @@ export default async function ProfilPage() {
                     )}
                     <p className="font-medium">{pet.name}</p>
                     <p className="text-xs" style={{ color: "var(--muted)" }}>{pet.breed || pet.species}</p>
-                    <p className="mt-1 text-xs text-primary">Fișă medicală →</p>
+                    <p className="mt-1 text-xs text-primary">{t.profilePageApp.medicalRecordLink}</p>
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-sm" style={{ color: "var(--muted)" }}>Nu ai încă animale adăugate.</p>
+            <p className="text-sm" style={{ color: "var(--muted)" }}>{t.profilePageApp.noPetsYet}</p>
           )}
 
           <form action={addPet} className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <input name="name" placeholder="Nume" required
+            <input name="name" placeholder={t.profilePageApp.namePlaceholder} required
               className="min-h-11 rounded-xl border px-3 text-sm"
               style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
             <select name="species" required
               className="min-h-11 rounded-xl border px-3 text-sm"
               style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }}>
-              <option value="">Specie</option>
+              <option value="">{t.profilePageApp.speciesPlaceholder}</option>
               {SPECIES_OPTIONS.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
@@ -304,77 +314,77 @@ export default async function ProfilPage() {
             <select name="sex"
               className="min-h-11 rounded-xl border px-3 text-sm"
               style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }}>
-              <option value="unknown">Sex necunoscut</option>
-              <option value="male">Mascul</option>
-              <option value="female">Femelă</option>
+              <option value="unknown">{t.profilePageApp.sexUnknown}</option>
+              <option value="male">{t.profilePageApp.sexMale}</option>
+              <option value="female">{t.profilePageApp.sexFemale}</option>
             </select>
-            <input name="breed" placeholder="Rasă (opțional)"
+            <input name="breed" placeholder={t.profilePageApp.breedPlaceholder}
               className="min-h-11 rounded-xl border px-3 text-sm"
               style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
             <div className="flex flex-col gap-1">
-              <label className="text-xs" style={{ color: "var(--muted)" }}>Data nașterii (opțional)</label>
+              <label className="text-xs" style={{ color: "var(--muted)" }}>{t.profilePageApp.birthDateLabel}</label>
               <input name="birth_date" type="date"
                 className="min-h-11 rounded-xl border px-3 text-sm"
                 style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
             </div>
             <div className="col-span-2 min-w-0 sm:col-span-1">
-              <ImageUpload name="photo_url" label="Poză (opțional)" />
+              <ImageUpload name="photo_url" label={t.profilePageApp.photoLabel} />
             </div>
-            <textarea name="notes" placeholder="Fișă medicală / carnet de vaccinare (opțional)" rows={2}
+            <textarea name="notes" placeholder={t.profilePageApp.medicalNotesPlaceholder} rows={2}
               className="col-span-2 rounded-xl border p-3 text-sm sm:col-span-3"
               style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
             <button className="min-h-11 self-start rounded-full bg-primary px-5 text-sm font-semibold text-white">
-              Adaugă animal
+              {t.profilePageApp.addPetButton}
             </button>
           </form>
         </section>
 
         {/* ── PROFILE DATA section ── */}
         <section className="mt-8">
-          <h2 className="mb-3 font-semibold">Datele mele</h2>
+          <h2 className="mb-3 font-semibold">{t.profilePageApp.myDataHeading}</h2>
           <form action={updateProfile} className="flex flex-col gap-3 rounded-2xl border p-4 shadow-sm"
             style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
             <div>
-              <label className="text-xs" style={{ color: "var(--muted)" }}>Nume complet</label>
+              <label className="text-xs" style={{ color: "var(--muted)" }}>{t.profilePageApp.fullNameLabel}</label>
               <input name="full_name" defaultValue={profile?.full_name ?? ""} required
                 className="mt-1 min-h-11 w-full rounded-xl border px-3 text-sm"
                 style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
             </div>
             <div>
-              <label className="text-xs" style={{ color: "var(--muted)" }}>Telefon</label>
-              <input name="phone" type="tel" defaultValue={myPhone ?? ""} placeholder="07xx xxx xxx"
+              <label className="text-xs" style={{ color: "var(--muted)" }}>{t.profilePageApp.phoneLabel}</label>
+              <input name="phone" type="tel" defaultValue={myPhone ?? ""} placeholder={t.profilePageApp.phonePlaceholder}
                 className="mt-1 min-h-11 w-full rounded-xl border px-3 text-sm"
                 style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
             </div>
             <div>
-              <label className="text-xs" style={{ color: "var(--muted)" }}>Poză de profil</label>
+              <label className="text-xs" style={{ color: "var(--muted)" }}>{t.profilePageApp.profilePhotoLabel}</label>
               <div className="mt-1">
-                <ImageUpload name="avatar_url" label="Schimbă poza" defaultValue={profile?.avatar_url ?? ""} />
+                <ImageUpload name="avatar_url" label={t.profilePageApp.changePhoto} defaultValue={profile?.avatar_url ?? ""} />
               </div>
             </div>
             <button className="min-h-11 self-start rounded-full bg-primary px-5 text-sm font-semibold text-white">
-              Salvează datele
+              {t.profilePageApp.saveDataButton}
             </button>
           </form>
 
           <form action={updatePassword} className="mt-4 flex flex-col gap-3 rounded-2xl border p-4 shadow-sm"
             style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
-            <p className="text-sm font-medium">Schimbă parola</p>
-            <input name="password" type="password" placeholder="Parolă nouă" minLength={6} required
+            <p className="text-sm font-medium">{t.profilePageApp.changePasswordHeading}</p>
+            <input name="password" type="password" placeholder={t.profilePageApp.newPasswordPlaceholder} minLength={6} required
               className="min-h-11 rounded-xl border px-3 text-sm"
               style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
-            <input name="confirm" type="password" placeholder="Confirmă parola nouă" minLength={6} required
+            <input name="confirm" type="password" placeholder={t.profilePageApp.confirmNewPasswordPlaceholder} minLength={6} required
               className="min-h-11 rounded-xl border px-3 text-sm"
               style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
             <button className="min-h-11 self-start rounded-full px-5 text-sm font-semibold" style={{ background: "#111827", color: "#fff" }}>
-              Actualizează parola
+              {t.profilePageApp.updatePasswordButton}
             </button>
           </form>
         </section>
 
         {/* ── SETTINGS section ── */}
         <section className="mt-8">
-          <h2 className="mb-3 font-semibold">Setări</h2>
+          <h2 className="mb-3 font-semibold">{t.profilePageApp.settingsHeading}</h2>
           <div className="overflow-hidden rounded-2xl border shadow-sm" style={{ borderColor: "var(--card-border)" }}>
             {settingsLinks.map((s, i) => (
               <Link key={s.href} href={s.href}
@@ -391,13 +401,13 @@ export default async function ProfilPage() {
 
           <form action={signOut} className="mt-4">
             <button className="min-h-11 w-full rounded-full text-sm font-semibold" style={{ background: "#111827", color: "#fff" }}>
-              Ieși din cont
+              {t.profilePageApp.signOutButton}
             </button>
           </form>
 
           <a href="mailto:contact@pawfectpair.app?subject=Solicitare%20stergere%20cont"
             className="mt-3 block text-center text-sm text-red-500">
-            Solicită ștergerea contului
+            {t.profilePageApp.requestAccountDeletion}
           </a>
         </section>
       </main>

@@ -1,12 +1,8 @@
+import { cookies } from "next/headers";
 import { requireAdminModule } from "@/lib/admin-access";
 import Breadcrumb from "@/components/Breadcrumb";
 import { approveListingClaim, rejectListingClaim } from "../actions";
-
-const STATUS_LABELS: Record<string, string> = {
-  pending: "În așteptare",
-  approved: "Aprobată",
-  rejected: "Respinsă",
-};
+import { getT, type Locale } from "@/lib/i18n";
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "#d97706",
@@ -30,6 +26,14 @@ type ClaimRow = {
 
 export default async function AdminRevendicariPage() {
   const { supabase } = await requireAdminModule("revendicari");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  const STATUS_LABELS: Record<string, string> = {
+    pending: t.adminOpsApp.revendicari.statusLabels.pending,
+    approved: t.adminOpsApp.revendicari.statusLabels.approved,
+    rejected: t.adminOpsApp.revendicari.statusLabels.rejected,
+  };
 
   const { data: claimsData } = await supabase
     .from("listing_claims")
@@ -55,13 +59,13 @@ export default async function AdminRevendicariPage() {
   function describe(c: ClaimRow) {
     if (c.listing_type === "vet" && c.vet_id) {
       const v = vetById.get(c.vet_id);
-      return { name: v?.clinic_name ?? "Cabinet", city: v?.city ?? null, kind: "🏥 Cabinet veterinar" };
+      return { name: v?.clinic_name ?? t.adminOpsApp.revendicari.vetNameFallback, city: v?.city ?? null, kind: t.adminOpsApp.revendicari.vetKind };
     }
     if (c.business_listing_id) {
       const b = businessById.get(c.business_listing_id);
-      return { name: b?.name ?? "Anunț", city: b?.city ?? null, kind: `🏷️ ${b?.category ?? "Anunț"}` };
+      return { name: b?.name ?? t.adminOpsApp.revendicari.listingNameFallback, city: b?.city ?? null, kind: `🏷️ ${b?.category ?? t.adminOpsApp.revendicari.listingCategoryFallback}` };
     }
-    return { name: "Anunț", city: null, kind: "—" };
+    return { name: t.adminOpsApp.revendicari.listingNameFallback, city: null, kind: t.adminOpsApp.revendicari.unknownKind };
   }
 
   const pending = claims.filter((c) => c.status === "pending");
@@ -69,17 +73,17 @@ export default async function AdminRevendicariPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      <Breadcrumb items={[{ href: "/", label: "Acasă" }, { href: "/profil", label: "Profil" }, { href: "/admin", label: "Panou Admin" }, { label: "Revendicări" }]} />
+      <Breadcrumb items={[{ href: "/", label: t.adminOpsApp.breadcrumb.home }, { href: "/profil", label: t.adminOpsApp.breadcrumb.profile }, { href: "/admin", label: t.adminOpsApp.breadcrumb.panel }, { label: t.adminOpsApp.revendicari.breadcrumbLabel }]} />
       <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>
-        Revendicări anunțuri (admin)
+        {t.adminOpsApp.revendicari.title}
       </h1>
       <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-        {pending.length} cerer{pending.length === 1 ? "e" : "i"} în așteptare de verificare.
+        {(pending.length === 1 ? t.adminOpsApp.revendicari.pendingCountSingular : t.adminOpsApp.revendicari.pendingCountPlural).replace("{count}", String(pending.length))}
       </p>
 
       <section className="mt-6">
         <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-          În așteptare
+          {t.adminOpsApp.revendicari.pendingHeading}
         </h2>
         {pending.length > 0 ? (
           <div className="flex flex-col gap-3">
@@ -95,13 +99,13 @@ export default async function AdminRevendicariPage() {
                   <div className="flex items-start gap-3">
                     {c.proof_url && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={c.proof_url} alt="Dovadă" className="h-16 w-16 rounded-xl object-cover shrink-0" />
+                      <img src={c.proof_url} alt={t.adminOpsApp.revendicari.proofAlt} className="h-16 w-16 rounded-xl object-cover shrink-0" />
                     )}
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-semibold" style={{ color: "var(--primary)" }}>{d.kind}</p>
                       <p className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{d.name}{d.city ? ` · ${d.city}` : ""}</p>
                       <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-                        Solicitant: {claimant?.full_name ?? "Utilizator"} · 📞 {c.contact_phone} · {new Date(c.created_at).toLocaleDateString("ro-RO")}
+                        {t.adminOpsApp.revendicari.requesterLabel}: {claimant?.full_name ?? t.adminOpsApp.revendicari.requesterFallback} · 📞 {c.contact_phone} · {new Date(c.created_at).toLocaleDateString("ro-RO")}
                       </p>
                       {c.note && (
                         <p className="text-xs mt-1 italic" style={{ color: "var(--muted)" }}>&bdquo;{c.note}&rdquo;</p>
@@ -111,13 +115,13 @@ export default async function AdminRevendicariPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <form action={approveListingClaim.bind(null, c.id)}>
                       <button className="min-h-9 rounded-full bg-primary px-4 text-xs font-semibold text-white transition-opacity hover:opacity-90">
-                        Aprobă
+                        {t.adminOpsApp.revendicari.approveButton}
                       </button>
                     </form>
                     <form action={rejectListingClaim.bind(null, c.id)} className="flex items-center gap-2">
                       <input
                         name="admin_note"
-                        placeholder="Motiv respingere (opțional)"
+                        placeholder={t.adminOpsApp.revendicari.rejectReasonPlaceholder}
                         className="min-h-9 rounded-full border px-3 text-xs"
                         style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }}
                       />
@@ -126,7 +130,7 @@ export default async function AdminRevendicariPage() {
                         className="min-h-9 rounded-full border px-4 text-xs font-medium transition-colors hover:border-red-300 hover:text-red-500"
                         style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                       >
-                        Respinge
+                        {t.adminOpsApp.revendicari.rejectButton}
                       </button>
                     </form>
                   </div>
@@ -136,7 +140,7 @@ export default async function AdminRevendicariPage() {
           </div>
         ) : (
           <p className="rounded-2xl border border-dashed p-6 text-center text-sm" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
-            Nicio cerere în așteptare.
+            {t.adminOpsApp.revendicari.emptyPending}
           </p>
         )}
       </section>
@@ -144,7 +148,7 @@ export default async function AdminRevendicariPage() {
       {reviewed.length > 0 && (
         <section className="mt-8">
           <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-            Verificate anterior
+            {t.adminOpsApp.revendicari.reviewedHeading}
           </h2>
           <div className="flex flex-col gap-2">
             {reviewed.map((c) => {

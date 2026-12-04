@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -25,9 +27,12 @@ const KNOWN_PROVIDERS = ["stripe", "payu", "netopia", "revolut"] as const;
 
 export async function updatePaymentProvider(formData: FormData) {
   const supabase = await requireAdmin();
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const provider = String(formData.get("provider") ?? "");
   if (!KNOWN_PROVIDERS.includes(provider as (typeof KNOWN_PROVIDERS)[number])) {
-    throw new Error("Procesator necunoscut.");
+    throw new Error(t.adminOpsApp.plati.unknownProviderError);
   }
 
   const enabled = formData.get("enabled") === "on";

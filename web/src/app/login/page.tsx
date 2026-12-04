@@ -3,6 +3,8 @@
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 export default function LoginPage() {
   return (
@@ -13,6 +15,8 @@ export default function LoginPage() {
 }
 
 function LoginForm() {
+  const locale = useLocale();
+  const t = getT(locale);
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
@@ -85,7 +89,7 @@ function LoginForm() {
     const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: mfaFactorId });
     if (challengeError || !challenge) {
       setLoading(false);
-      setError(challengeError?.message ?? "Nu am putut trimite cererea de verificare.");
+      setError(challengeError?.message ?? t.loginApp.mfaChallengeError);
       return;
     }
     const { error: verifyError } = await supabase.auth.mfa.verify({
@@ -95,7 +99,7 @@ function LoginForm() {
     });
     setLoading(false);
     if (verifyError) {
-      setError("Cod incorect. Încearcă din nou.");
+      setError(t.loginApp.mfaIncorrectCodeError);
       return;
     }
     await finishLogin();
@@ -128,17 +132,17 @@ function LoginForm() {
         {mfaFactorId ? (
           <>
             <h1 className="text-3xl font-bold text-center">
-              Cod de <span className="text-primary">verificare</span>
+              {t.loginApp.mfaHeadingPart1} <span className="text-primary">{t.loginApp.mfaHeadingHighlight}</span>
             </h1>
             <p className="mt-2 text-center text-sm text-zinc-300">
-              Introdu codul din aplicația de autentificare (Google Authenticator, Authy etc.)
+              {t.loginApp.mfaDescription}
             </p>
             <form onSubmit={handleVerifyMfa} className="mt-8 flex flex-col gap-4">
               <input
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                placeholder="123456"
+                placeholder={t.loginApp.mfaCodePlaceholder}
                 value={mfaCode}
                 onChange={(e) => setMfaCode(e.target.value)}
                 maxLength={6}
@@ -151,7 +155,7 @@ function LoginForm() {
                 disabled={loading || mfaCode.trim().length < 6}
                 className="w-full rounded-full bg-primary py-3 font-semibold uppercase tracking-wide disabled:opacity-50"
               >
-                {loading ? "Se verifică..." : "Confirmă"}
+                {loading ? t.loginApp.mfaVerifyingButton : t.loginApp.mfaConfirmButton}
               </button>
             </form>
           </>
@@ -160,11 +164,11 @@ function LoginForm() {
             <h1 className="text-3xl font-bold text-center">
               {mode === "signIn" ? (
                 <>
-                  Bine ai <span className="text-primary">revenit</span>
+                  {t.loginApp.signInPart1} <span className="text-primary">{t.loginApp.signInHighlight}</span>
                 </>
               ) : (
                 <>
-                  Creează <span className="text-primary">cont</span>
+                  {t.loginApp.signUpPart1} <span className="text-primary">{t.loginApp.signUpHighlight}</span>
                 </>
               )}
             </h1>
@@ -173,7 +177,7 @@ function LoginForm() {
               {mode === "signUp" && (
                 <input
                   type="text"
-                  placeholder="Nume complet"
+                  placeholder={t.loginApp.fullNamePlaceholder}
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   className="w-full rounded-full bg-white px-5 py-3 text-dark placeholder:text-zinc-400 outline-none"
@@ -182,7 +186,7 @@ function LoginForm() {
               )}
               <input
                 type="email"
-                placeholder="Email"
+                placeholder={t.loginApp.emailPlaceholder}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full rounded-full bg-white px-5 py-3 text-dark placeholder:text-zinc-400 outline-none"
@@ -190,7 +194,7 @@ function LoginForm() {
               />
               <input
                 type="password"
-                placeholder="Parolă"
+                placeholder={t.loginApp.passwordPlaceholder}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full rounded-full bg-white px-5 py-3 text-dark placeholder:text-zinc-400 outline-none"
@@ -204,16 +208,16 @@ function LoginForm() {
                 className="w-full rounded-full bg-primary py-3 font-semibold uppercase tracking-wide disabled:opacity-50"
               >
                 {loading
-                  ? "Se procesează..."
+                  ? t.loginApp.submitProcessing
                   : mode === "signIn"
-                    ? "Intră în cont"
-                    : "Creează cont"}
+                    ? t.loginApp.submitSignIn
+                    : t.loginApp.submitSignUp}
               </button>
             </form>
 
             <div className="my-5 flex items-center gap-3 text-xs text-zinc-400">
               <span className="h-px flex-1 bg-white/20" />
-              sau
+              {t.loginApp.orDivider}
               <span className="h-px flex-1 bg-white/20" />
             </div>
 
@@ -228,7 +232,7 @@ function LoginForm() {
                 <path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.17.28-1.7V4.97H.95A9 9 0 0 0 0 9c0 1.45.35 2.83.95 4.03l3-2.33Z" />
                 <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .95 4.97l3 2.33C4.66 5.17 6.65 3.58 9 3.58Z" />
               </svg>
-              Continuă cu Google
+              {t.loginApp.continueWithGoogle}
             </button>
 
             <button
@@ -239,7 +243,7 @@ function LoginForm() {
               <svg width="18" height="18" viewBox="0 0 24 24" fill="white">
                 <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5 3.66 9.15 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.51 1.49-3.9 3.77-3.9 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56v1.89h2.78l-.44 2.91h-2.34V22c4.78-.79 8.44-4.94 8.44-9.94Z" />
               </svg>
-              Continuă cu Facebook
+              {t.loginApp.continueWithFacebook}
             </button>
 
             <button
@@ -247,18 +251,18 @@ function LoginForm() {
               className="mt-6 w-full text-center text-sm text-zinc-300"
             >
               {mode === "signIn" ? (
-                <>Nu ai cont? <span className="text-primary">Creează unul</span></>
+                <>{t.loginApp.noAccountPrompt} <span className="text-primary">{t.loginApp.createOnePrompt}</span></>
               ) : (
-                <>Ai deja cont? <span className="text-primary">Autentifică-te</span></>
+                <>{t.loginApp.hasAccountPrompt} <span className="text-primary">{t.loginApp.signInPrompt}</span></>
               )}
             </button>
 
             <p className="mt-6 text-center text-[11px] leading-relaxed text-zinc-400">
-              Continuând, ești de acord cu{" "}
-              <a href="/legal/termeni" className="underline">Termenii și condițiile</a>{" "}
-              și{" "}
+              {t.loginApp.agreeToTermsPrefix}{" "}
+              <a href="/legal/termeni" className="underline">{t.loginApp.termsLink}</a>{" "}
+              {t.loginApp.andText}{" "}
               <a href="/legal/confidentialitate" className="underline">
-                Politica de confidențialitate
+                {t.loginApp.privacyLink}
               </a>.
             </p>
           </>

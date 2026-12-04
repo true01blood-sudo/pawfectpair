@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
+import { getT, type Locale } from "@/lib/i18n";
 import { sendContactMessage } from "./actions";
 
 export const metadata: Metadata = {
@@ -14,22 +16,25 @@ export default async function ContactPage({
   searchParams: Promise<{ sent?: string }>;
 }) {
   const { sent } = await searchParams;
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   return (
     <>
     <AppShell>
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8 sm:px-6 pb-24 md:pb-8">
-          <h1 className="text-2xl font-bold mb-1" style={{ color: "var(--foreground)" }}>Contact</h1>
+          <h1 className="text-2xl font-bold mb-1" style={{ color: "var(--foreground)" }}>{t.contactApp.heading}</h1>
           <p className="text-sm mb-8" style={{ color: "var(--muted)" }}>
-            Ai o întrebare, o problemă sau o sugestie? Suntem aici să te ajutăm.
+            {t.contactApp.subtitle}
           </p>
 
           {/* Info cards */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 mb-8">
             {[
-              { icon: "✉️", label: "Email", value: "contact@pawfectpair.app" },
-              { icon: "💬", label: "Răspuns", value: "În 24–48 ore" },
-              { icon: "🛡️", label: "Suport", value: "Lun–Vin, 9–18" },
+              { icon: "✉️", label: t.contactApp.infoEmailLabel, value: t.contactApp.infoEmailValue },
+              { icon: "💬", label: t.contactApp.infoResponseLabel, value: t.contactApp.infoResponseValue },
+              { icon: "🛡️", label: t.contactApp.infoSupportLabel, value: t.contactApp.infoSupportValue },
             ].map((c) => (
               <div
                 key={c.label}
@@ -49,16 +54,16 @@ export default async function ContactPage({
               style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
             >
               <p className="text-3xl mb-3">✅</p>
-              <p className="font-semibold text-lg" style={{ color: "var(--foreground)" }}>Mesaj trimis!</p>
+              <p className="font-semibold text-lg" style={{ color: "var(--foreground)" }}>{t.contactApp.sentTitle}</p>
               <p className="text-sm mt-2" style={{ color: "var(--muted)" }}>
-                Îți vom răspunde în cel mult 48 de ore la adresa de email furnizată.
+                {t.contactApp.sentMessage}
               </p>
               <a
                 href="/contact"
                 className="inline-block mt-4 rounded-full px-5 py-2 text-sm font-semibold text-white"
                 style={{ background: "var(--primary)" }}
               >
-                Trimite alt mesaj
+                {t.contactApp.sendAnotherButton}
               </a>
             </div>
           ) : (
@@ -67,26 +72,26 @@ export default async function ContactPage({
               className="rounded-2xl border p-6 flex flex-col gap-4"
               style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
             >
-              <h2 className="font-semibold" style={{ color: "var(--foreground)" }}>Trimite-ne un mesaj</h2>
+              <h2 className="font-semibold" style={{ color: "var(--foreground)" }}>{t.contactApp.formHeading}</h2>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>
-                    Numele tău <span className="text-red-500">*</span>
+                    {t.contactApp.nameLabel} <span className="text-red-500">*</span>
                   </label>
                   <input
                     name="name"
                     required
                     maxLength={120}
                     autoComplete="name"
-                    placeholder="Ion Popescu"
+                    placeholder={t.contactApp.namePlaceholder}
                     className="w-full rounded-xl border px-3 py-2.5 text-sm bg-transparent"
                     style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                   />
                 </div>
                 <div>
                   <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>
-                    Email <span className="text-red-500">*</span>
+                    {t.contactApp.emailLabel} <span className="text-red-500">*</span>
                   </label>
                   <input
                     name="email"
@@ -94,7 +99,7 @@ export default async function ContactPage({
                     required
                     maxLength={200}
                     autoComplete="email"
-                    placeholder="email@exemplu.com"
+                    placeholder={t.contactApp.emailPlaceholder}
                     className="w-full rounded-xl border px-3 py-2.5 text-sm bg-transparent"
                     style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                   />
@@ -102,11 +107,11 @@ export default async function ContactPage({
               </div>
 
               <div>
-                <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>Subiect</label>
+                <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>{t.contactApp.subjectLabel}</label>
                 <input
                   name="subject"
                   maxLength={200}
-                  placeholder="Ex: Problemă cu contul meu"
+                  placeholder={t.contactApp.subjectPlaceholder}
                   className="w-full rounded-xl border px-3 py-2.5 text-sm bg-transparent"
                   style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                 />
@@ -114,18 +119,18 @@ export default async function ContactPage({
 
               <div>
                 <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>
-                  Mesaj <span className="text-red-500">*</span>
+                  {t.contactApp.messageLabel} <span className="text-red-500">*</span>
                 </label>
                 <textarea
                   name="message"
                   required
                   rows={5}
                   maxLength={2000}
-                  placeholder="Descrie problema sau întrebarea ta..."
+                  placeholder={t.contactApp.messagePlaceholder}
                   className="w-full rounded-xl border px-3 py-2.5 text-sm bg-transparent resize-none"
                   style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                 />
-                <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>Maxim 2000 caractere.</p>
+                <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>{t.contactApp.messageHint}</p>
               </div>
 
               <button
@@ -133,7 +138,7 @@ export default async function ContactPage({
                 className="self-start rounded-full px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
                 style={{ background: "var(--primary)" }}
               >
-                Trimite mesajul
+                {t.contactApp.submitButton}
               </button>
             </form>
           )}

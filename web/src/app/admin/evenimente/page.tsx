@@ -1,19 +1,24 @@
+import { cookies } from "next/headers";
 import { requireAdminModule } from "@/lib/admin-access";
 import Breadcrumb from "@/components/Breadcrumb";
+import { getT, type Locale } from "@/lib/i18n";
 import { cancelPetEvent, deletePetEvent } from "../actions";
-
-const TYPE_LABELS: Record<string, string> = {
-  meetup: "Meetup",
-  adoption: "Adopție",
-  competition: "Competiție",
-  training: "Training",
-  expo: "Expo",
-  charity: "Caritabil",
-  other: "Altele",
-};
 
 export default async function AdminEvenimentePage() {
   const { supabase } = await requireAdminModule("evenimente");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const TYPE_LABELS: Record<string, string> = {
+    meetup: t.adminCoreApp.evenimente.typeMeetup,
+    adoption: t.adminCoreApp.evenimente.typeAdoption,
+    competition: t.adminCoreApp.evenimente.typeCompetition,
+    training: t.adminCoreApp.evenimente.typeTraining,
+    expo: t.adminCoreApp.evenimente.typeExpo,
+    charity: t.adminCoreApp.evenimente.typeCharity,
+    other: t.adminCoreApp.evenimente.typeOther,
+  };
 
   const { data: events } = await supabase
     .from("pet_events")
@@ -28,12 +33,12 @@ export default async function AdminEvenimentePage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      <Breadcrumb items={[{ href: "/", label: "Acasă" }, { href: "/profil", label: "Profil" }, { href: "/admin", label: "Panou Admin" }, { label: "Evenimente" }]} />
+      <Breadcrumb items={[{ href: "/", label: t.adminCoreApp.common.breadcrumbHome }, { href: "/profil", label: t.adminCoreApp.common.breadcrumbProfile }, { href: "/admin", label: t.adminCoreApp.common.breadcrumbPanel }, { label: t.adminCoreApp.evenimente.breadcrumbCurrent }]} />
       <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>
-        Evenimente (admin)
+        {t.adminCoreApp.evenimente.title}
       </h1>
       <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-        {events?.length ?? 0} eveniment{(events?.length ?? 0) === 1 ? "" : "e"}.
+        {((events?.length ?? 0) === 1 ? t.adminCoreApp.evenimente.countSingular : t.adminCoreApp.evenimente.countPlural).replace("{n}", String(events?.length ?? 0))}
       </p>
 
       <section className="mt-6">
@@ -50,25 +55,25 @@ export default async function AdminEvenimentePage() {
                 >
                   <div className="min-w-0">
                     <p className="font-medium" style={{ color: "var(--foreground)" }}>
-                      {e.title} {e.status === "cancelled" && <span className="text-[10px] font-semibold" style={{ color: "#ef4444" }}>(anulat)</span>}
+                      {e.title} {e.status === "cancelled" && <span className="text-[10px] font-semibold" style={{ color: "#ef4444" }}>{t.adminCoreApp.evenimente.cancelledBadge}</span>}
                     </p>
                     <p className="text-xs" style={{ color: "var(--muted)" }}>
-                      {TYPE_LABELS[e.event_type] ?? e.event_type} · {e.city} · {new Date(e.starts_at).toLocaleDateString("ro-RO", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                      {TYPE_LABELS[e.event_type] ?? e.event_type} · {e.city} · {new Date(e.starts_at).toLocaleDateString(t.adminCoreApp.common.dateLocale, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                     </p>
                     <p className="text-xs" style={{ color: "var(--muted)" }}>
-                      {organizer?.full_name ?? "?"} · {going}{e.max_participants ? `/${e.max_participants}` : ""} participan{going === 1 ? "t" : "ți"}
+                      {organizer?.full_name ?? "?"} · {going}{e.max_participants ? `/${e.max_participants}` : ""} {going === 1 ? t.adminCoreApp.evenimente.participantSingular : t.adminCoreApp.evenimente.participantPlural}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
                     {e.status !== "cancelled" && (
                       <form action={cancelPetEvent.bind(null, e.id)}>
                         <button className="min-h-8 rounded-full border px-3 text-xs hover:border-amber-400 hover:text-amber-600" style={{ borderColor: "var(--card-border)" }}>
-                          Anulează
+                          {t.adminCoreApp.evenimente.cancelBtn}
                         </button>
                       </form>
                     )}
                     <form action={deletePetEvent.bind(null, e.id)}>
-                      <button className="text-xs text-red-500 hover:underline">Șterge</button>
+                      <button className="text-xs text-red-500 hover:underline">{t.adminCoreApp.common.delete}</button>
                     </form>
                   </div>
                 </div>
@@ -76,7 +81,7 @@ export default async function AdminEvenimentePage() {
             })}
           </div>
         ) : (
-          <p className="text-sm" style={{ color: "var(--muted)" }}>Niciun eveniment creat.</p>
+          <p className="text-sm" style={{ color: "var(--muted)" }}>{t.adminCoreApp.evenimente.noEvents}</p>
         )}
       </section>
     </main>

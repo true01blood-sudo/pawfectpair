@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -15,6 +17,9 @@ async function requireAdmin() {
 
 export async function addProduct(formData: FormData) {
   const { supabase, userId } = await requireAdmin();
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const name = String(formData.get("name") ?? "").trim();
   const category = String(formData.get("category") ?? "general").trim();
@@ -24,7 +29,7 @@ export async function addProduct(formData: FormData) {
   const photo_url = String(formData.get("photo_url") ?? "").trim() || null;
   const external_url = String(formData.get("external_url") ?? "").trim() || null;
 
-  if (!name) throw new Error("Numele produsului este obligatoriu.");
+  if (!name) throw new Error(t.adminOpsApp.produse.nameRequiredError);
 
   const price_cents = Math.round(parseFloat(price_str) * 100);
   const stock = parseInt(stock_str, 10) || 0;
@@ -48,6 +53,9 @@ export async function addProduct(formData: FormData) {
 
 export async function updateProduct(id: string, formData: FormData) {
   const { supabase } = await requireAdmin();
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const name = String(formData.get("name") ?? "").trim();
   const category = String(formData.get("category") ?? "general").trim();
@@ -57,7 +65,7 @@ export async function updateProduct(id: string, formData: FormData) {
   const photo_url = String(formData.get("photo_url") ?? "").trim() || null;
   const external_url = String(formData.get("external_url") ?? "").trim() || null;
 
-  if (!name) throw new Error("Numele produsului este obligatoriu.");
+  if (!name) throw new Error(t.adminOpsApp.produse.nameRequiredError);
 
   const price_cents = Math.round(parseFloat(price_str) * 100);
   const stock = parseInt(stock_str, 10) || 0;

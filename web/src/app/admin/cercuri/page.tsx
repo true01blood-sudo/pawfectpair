@@ -1,5 +1,7 @@
+import { cookies } from "next/headers";
 import { requireAdminModule } from "@/lib/admin-access";
 import Breadcrumb from "@/components/Breadcrumb";
+import { getT, type Locale } from "@/lib/i18n";
 import { deleteCircle, deleteCircleEvent } from "../actions";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -10,6 +12,9 @@ const TYPE_LABELS: Record<string, string> = {
 
 export default async function AdminCercuriPage() {
   const { supabase } = await requireAdminModule("cercuri");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const [{ data: circles }, { data: events }] = await Promise.all([
     supabase
@@ -25,14 +30,14 @@ export default async function AdminCercuriPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      <Breadcrumb items={[{ href: "/", label: "Acasă" }, { href: "/profil", label: "Profil" }, { href: "/admin", label: "Panou Admin" }, { label: "Cercuri" }]} />
+      <Breadcrumb items={[{ href: "/", label: t.adminCoreApp.common.breadcrumbHome }, { href: "/profil", label: t.adminCoreApp.common.breadcrumbProfile }, { href: "/admin", label: t.adminCoreApp.common.breadcrumbPanel }, { label: t.adminCoreApp.cercuri.breadcrumbCurrent }]} />
       <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>
-        Cercuri (admin)
+        {t.adminCoreApp.cercuri.title}
       </h1>
 
       <section className="mt-6">
         <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-          Cercuri ({circles?.length ?? 0})
+          {t.adminCoreApp.cercuri.circlesHeading} ({circles?.length ?? 0})
         </h2>
         {circles && circles.length > 0 ? (
           <div className="flex flex-col gap-2">
@@ -44,26 +49,26 @@ export default async function AdminCercuriPage() {
               >
                 <div className="min-w-0">
                   <p className="font-medium" style={{ color: "var(--foreground)" }}>
-                    {c.name} {!c.is_public && <span className="text-[10px] font-semibold" style={{ color: "var(--muted)" }}>(privat)</span>}
+                    {c.name} {!c.is_public && <span className="text-[10px] font-semibold" style={{ color: "var(--muted)" }}>{t.adminCoreApp.cercuri.privateBadge}</span>}
                   </p>
                   <p className="text-xs" style={{ color: "var(--muted)" }}>
-                    {TYPE_LABELS[c.type] ?? c.type} · {c.city ?? "Oraș nespecificat"} · {c.member_count} membri · {new Date(c.created_at).toLocaleDateString("ro-RO")}
+                    {TYPE_LABELS[c.type] ?? c.type} · {c.city ?? t.adminCoreApp.common.unspecifiedCity} · {c.member_count} {t.adminCoreApp.cercuri.membersWord} · {new Date(c.created_at).toLocaleDateString(t.adminCoreApp.common.dateLocale)}
                   </p>
                 </div>
                 <form action={deleteCircle.bind(null, c.id)}>
-                  <button className="text-xs text-red-500 hover:underline">Șterge</button>
+                  <button className="text-xs text-red-500 hover:underline">{t.adminCoreApp.common.delete}</button>
                 </form>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm" style={{ color: "var(--muted)" }}>Niciun cerc creat.</p>
+          <p className="text-sm" style={{ color: "var(--muted)" }}>{t.adminCoreApp.cercuri.noCircles}</p>
         )}
       </section>
 
       <section className="mt-8">
         <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-          Evenimente cercuri ({events?.length ?? 0})
+          {t.adminCoreApp.cercuri.eventsHeading} ({events?.length ?? 0})
         </h2>
         {events && events.length > 0 ? (
           <div className="flex flex-col gap-2">
@@ -78,18 +83,18 @@ export default async function AdminCercuriPage() {
                   <div className="min-w-0">
                     <p className="font-medium truncate" style={{ color: "var(--foreground)" }}>{e.title}</p>
                     <p className="text-xs" style={{ color: "var(--muted)" }}>
-                      {circle?.name ?? "?"} · {new Date(e.event_date).toLocaleDateString("ro-RO")} · {e.location ?? "fără locație"} · {e.attendee_count}{e.max_attendees ? `/${e.max_attendees}` : ""} participanți
+                      {circle?.name ?? "?"} · {new Date(e.event_date).toLocaleDateString(t.adminCoreApp.common.dateLocale)} · {e.location ?? t.adminCoreApp.common.noLocation} · {e.attendee_count}{e.max_attendees ? `/${e.max_attendees}` : ""} {t.adminCoreApp.cercuri.participantsWord}
                     </p>
                   </div>
                   <form action={deleteCircleEvent.bind(null, e.id)}>
-                    <button className="text-xs text-red-500 hover:underline">Șterge</button>
+                    <button className="text-xs text-red-500 hover:underline">{t.adminCoreApp.common.delete}</button>
                   </form>
                 </div>
               );
             })}
           </div>
         ) : (
-          <p className="text-sm" style={{ color: "var(--muted)" }}>Niciun eveniment.</p>
+          <p className="text-sm" style={{ color: "var(--muted)" }}>{t.adminCoreApp.cercuri.noEvents}</p>
         )}
       </section>
     </main>

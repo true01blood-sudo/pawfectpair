@@ -1,12 +1,8 @@
+import { cookies } from "next/headers";
 import { requireAdminModule } from "@/lib/admin-access";
 import Breadcrumb from "@/components/Breadcrumb";
 import { addExternalPartner, togglePartnerActive, deleteExternalPartner } from "../actions";
-
-const CATEGORY_LABELS: Record<string, { label: string; emoji: string }> = {
-  telemedicina: { label: "Telemedicină veterinară (PetSOS)", emoji: "🩺" },
-  asigurare: { label: "Asigurări (afiliat)", emoji: "🛡️" },
-  donatii: { label: "Donații (/donatii)", emoji: "💛" },
-};
+import { getT, type Locale } from "@/lib/i18n";
 
 type PartnerRow = {
   id: string;
@@ -21,6 +17,15 @@ type PartnerRow = {
 
 export default async function AdminParteneriPage() {
   const { supabase } = await requireAdminModule("parteneri");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const CATEGORY_LABELS: Record<string, { label: string; emoji: string }> = {
+    telemedicina: { label: t.adminOpsApp.parteneri.categoryLabels.telemedicina, emoji: "🩺" },
+    asigurare: { label: t.adminOpsApp.parteneri.categoryLabels.asigurare, emoji: "🛡️" },
+    donatii: { label: t.adminOpsApp.parteneri.categoryLabels.donatii, emoji: "💛" },
+  };
 
   const { data: partnersData } = await supabase
     .from("external_partners")
@@ -33,13 +38,12 @@ export default async function AdminParteneriPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      <Breadcrumb items={[{ href: "/", label: "Acasă" }, { href: "/profil", label: "Profil" }, { href: "/admin", label: "Panou Admin" }, { label: "Parteneri" }]} />
+      <Breadcrumb items={[{ href: "/", label: t.adminOpsApp.breadcrumb.home }, { href: "/profil", label: t.adminOpsApp.breadcrumb.profile }, { href: "/admin", label: t.adminOpsApp.breadcrumb.panel }, { label: t.adminOpsApp.parteneri.breadcrumbLabel }]} />
       <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>
-        Parteneri externi (admin)
+        {t.adminOpsApp.parteneri.title}
       </h1>
       <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-        Linkuri de afiliere/recomandare către telemedicină veterinară (afișate pe /sos) și asigurători (afișate pe
-        /asigurare). Platforma nu procesează nicio plată pentru aceste parteneriate — doar linkul către partener.
+        {t.adminOpsApp.parteneri.description}
       </p>
 
       <section className="mt-6">
@@ -62,21 +66,21 @@ export default async function AdminParteneriPage() {
                         <p className="font-medium" style={{ color: "var(--foreground)" }}>
                           {p.logo_emoji} {p.name}
                           {!p.active && (
-                            <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">Inactiv</span>
+                            <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold text-red-700">{t.adminOpsApp.parteneri.inactiveBadge}</span>
                           )}
                         </p>
                         <p className="text-xs" style={{ color: "var(--muted)" }}>
-                          {p.description ?? "Fără descriere"} · <a href={p.url} target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: "var(--primary)" }}>{p.url}</a>
+                          {p.description ?? t.adminOpsApp.parteneri.noDescription} · <a href={p.url} target="_blank" rel="noopener noreferrer" className="hover:underline" style={{ color: "var(--primary)" }}>{p.url}</a>
                         </p>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <form action={togglePartnerActive.bind(null, p.id, !p.active)}>
                           <button className="min-h-8 flex items-center rounded-full border px-3 text-xs transition-colors hover:border-primary/40" style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}>
-                            {p.active ? "Dezactivează" : "Activează"}
+                            {p.active ? t.adminOpsApp.parteneri.deactivateButton : t.adminOpsApp.parteneri.activateButton}
                           </button>
                         </form>
                         <form action={deleteExternalPartner.bind(null, p.id)}>
-                          <button className="text-xs text-red-500 hover:underline">Șterge</button>
+                          <button className="text-xs text-red-500 hover:underline">{t.adminOpsApp.parteneri.deleteButton}</button>
                         </form>
                       </div>
                     </div>
@@ -84,7 +88,7 @@ export default async function AdminParteneriPage() {
                 </div>
               ) : (
                 <p className="rounded-2xl border border-dashed p-4 text-center text-sm" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
-                  Niciun partener adăugat la această categorie.
+                  {t.adminOpsApp.parteneri.emptyCategory}
                 </p>
               )}
             </div>
@@ -93,22 +97,22 @@ export default async function AdminParteneriPage() {
       </section>
 
       <section className="rounded-2xl border p-5" style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}>
-        <h2 className="font-semibold mb-3" style={{ color: "var(--foreground)" }}>Adaugă partener nou</h2>
+        <h2 className="font-semibold mb-3" style={{ color: "var(--foreground)" }}>{t.adminOpsApp.parteneri.addNewHeading}</h2>
         <form action={addExternalPartner} className="flex flex-col gap-3">
           <select name="category" required className="min-h-11 rounded-xl border px-3 text-sm" style={inputStyle}>
-            <option value="telemedicina">🩺 Telemedicină veterinară (PetSOS)</option>
-            <option value="asigurare">🛡️ Asigurări (afiliat)</option>
-            <option value="donatii">💛 Donații (/donatii)</option>
+            <option value="telemedicina">🩺 {t.adminOpsApp.parteneri.categoryLabels.telemedicina}</option>
+            <option value="asigurare">🛡️ {t.adminOpsApp.parteneri.categoryLabels.asigurare}</option>
+            <option value="donatii">💛 {t.adminOpsApp.parteneri.categoryLabels.donatii}</option>
           </select>
-          <input name="name" required placeholder="Nume partener" className="min-h-11 rounded-xl border px-4 text-sm" style={inputStyle} />
-          <input name="description" placeholder="Descriere scurtă (opțional)" className="min-h-11 rounded-xl border px-4 text-sm" style={inputStyle} />
+          <input name="name" required placeholder={t.adminOpsApp.parteneri.namePlaceholder} className="min-h-11 rounded-xl border px-4 text-sm" style={inputStyle} />
+          <input name="description" placeholder={t.adminOpsApp.parteneri.descriptionPlaceholder} className="min-h-11 rounded-xl border px-4 text-sm" style={inputStyle} />
           <div className="flex gap-3">
             <input name="logo_emoji" placeholder="🤝" defaultValue="🤝" className="min-h-11 w-20 rounded-xl border px-3 text-center text-sm" style={inputStyle} />
-            <input name="cta_label" placeholder="Text buton" defaultValue="Vezi oferta" className="min-h-11 flex-1 rounded-xl border px-4 text-sm" style={inputStyle} />
+            <input name="cta_label" placeholder={t.adminOpsApp.parteneri.ctaLabelPlaceholder} defaultValue={t.adminOpsApp.parteneri.ctaLabelDefault} className="min-h-11 flex-1 rounded-xl border px-4 text-sm" style={inputStyle} />
           </div>
-          <input name="url" type="url" required placeholder="https://partener.ro/link-afiliat" className="min-h-11 rounded-xl border px-4 text-sm" style={inputStyle} />
+          <input name="url" type="url" required placeholder={t.adminOpsApp.parteneri.urlPlaceholder} className="min-h-11 rounded-xl border px-4 text-sm" style={inputStyle} />
           <button type="submit" className="self-start rounded-full px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90" style={{ background: "var(--primary)" }}>
-            Adaugă partener
+            {t.adminOpsApp.parteneri.addButton}
           </button>
         </form>
       </section>

@@ -1,10 +1,15 @@
+import { cookies } from "next/headers";
 import { requireAdminModule } from "@/lib/admin-access";
 import Breadcrumb from "@/components/Breadcrumb";
 import ImageUpload from "@/components/ImageUpload";
 import { addProduct, updateProduct, deleteProduct } from "./actions";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function AdminProdusePage() {
   const { supabase } = await requireAdminModule("produse");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const { data: products } = await supabase
     .from("products")
@@ -13,47 +18,47 @@ export default async function AdminProdusePage() {
 
   return (
     <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      <Breadcrumb items={[{ href: "/admin", label: "Admin" }, { label: "Produse" }]} />
+      <Breadcrumb items={[{ href: "/admin", label: t.adminOpsApp.breadcrumb.admin }, { label: t.adminOpsApp.produse.breadcrumbLabel }]} />
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold sm:text-2xl">Gestionare produse</h1>
-        <span className="text-sm" style={{ color: "var(--muted)" }}>{products?.length ?? 0} produse</span>
+        <h1 className="text-xl font-bold sm:text-2xl">{t.adminOpsApp.produse.title}</h1>
+        <span className="text-sm" style={{ color: "var(--muted)" }}>{products?.length ?? 0} {t.adminOpsApp.produse.countSuffix}</span>
       </div>
 
       {/* Add product form */}
       <section className="mb-6 rounded-2xl border p-4 sm:p-6" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
-        <h2 className="mb-4 font-semibold">Adaugă produs nou</h2>
+        <h2 className="mb-4 font-semibold">{t.adminOpsApp.produse.addNewHeading}</h2>
         <form action={addProduct} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <input name="name" placeholder="Nume produs *" required
+          <input name="name" placeholder={t.adminOpsApp.produse.namePlaceholder} required
             className="min-h-11 rounded-xl border px-3 text-sm sm:col-span-2"
             style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
           <select name="category"
             className="min-h-11 rounded-xl border px-3 text-sm"
             style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }}>
-            <option value="general">General</option>
-            <option value="dog-food">Hrană câini</option>
-            <option value="cat-food">Hrană pisici</option>
-            <option value="dog-treats">Recompense</option>
-            <option value="accessories">Accesorii</option>
-            <option value="health">Sănătate</option>
-            <option value="toys">Jucării</option>
+            <option value="general">{t.adminOpsApp.produse.categories.general}</option>
+            <option value="dog-food">{t.adminOpsApp.produse.categories.dogFood}</option>
+            <option value="cat-food">{t.adminOpsApp.produse.categories.catFood}</option>
+            <option value="dog-treats">{t.adminOpsApp.produse.categories.dogTreats}</option>
+            <option value="accessories">{t.adminOpsApp.produse.categories.accessories}</option>
+            <option value="health">{t.adminOpsApp.produse.categories.health}</option>
+            <option value="toys">{t.adminOpsApp.produse.categories.toys}</option>
           </select>
-          <input name="price" type="number" step="0.01" min="0" placeholder="Preț (RON)"
+          <input name="price" type="number" step="0.01" min="0" placeholder={t.adminOpsApp.produse.pricePlaceholder}
             className="min-h-11 rounded-xl border px-3 text-sm"
             style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
-          <input name="stock" type="number" min="0" placeholder="Stoc"
+          <input name="stock" type="number" min="0" placeholder={t.adminOpsApp.produse.stockPlaceholder}
             className="min-h-11 rounded-xl border px-3 text-sm"
             style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
-          <input name="external_url" type="url" placeholder="Link extern (opțional)"
+          <input name="external_url" type="url" placeholder={t.adminOpsApp.produse.externalUrlPlaceholder}
             className="min-h-11 rounded-xl border px-3 text-sm"
             style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
-          <textarea name="description" placeholder="Descriere (opțional)" rows={2}
+          <textarea name="description" placeholder={t.adminOpsApp.produse.descriptionPlaceholder} rows={2}
             className="rounded-xl border p-3 text-sm sm:col-span-2"
             style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
           <div className="sm:col-span-2">
-            <ImageUpload name="photo_url" label="Poză produs" />
+            <ImageUpload name="photo_url" label={t.adminOpsApp.produse.photoLabel} />
           </div>
           <button className="min-h-11 self-start rounded-full bg-primary px-6 text-sm font-semibold text-white sm:col-span-2">
-            Adaugă produs
+            {t.adminOpsApp.produse.addButton}
           </button>
         </form>
       </section>
@@ -79,8 +84,8 @@ export default async function AdminProdusePage() {
                       <div>
                         <p className="font-semibold">{p.name}</p>
                         <p className="text-xs" style={{ color: "var(--muted)" }}>
-                          {p.category} · stoc: {p.stock} · vânzător: {seller?.full_name ?? "Admin"}
-                          {p.source && ` · sursă: ${p.source}`}
+                          {p.category} · {t.adminOpsApp.produse.stockLabel}: {p.stock} · {t.adminOpsApp.produse.sellerLabel}: {seller?.full_name ?? t.adminOpsApp.produse.adminFallback}
+                          {p.source && ` · ${t.adminOpsApp.produse.sourceLabel}: ${p.source}`}
                         </p>
                       </div>
                       <p className="font-bold text-primary">{(p.price_cents / 100).toFixed(2)} RON</p>
@@ -96,45 +101,45 @@ export default async function AdminProdusePage() {
 
                 {/* Edit form (inline) */}
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-xs text-primary hover:underline">Editează ›</summary>
+                  <summary className="cursor-pointer text-xs text-primary hover:underline">{t.adminOpsApp.produse.editSummary}</summary>
                   <form action={updateProduct.bind(null, p.id)} className="mt-3 grid grid-cols-2 gap-2">
-                    <input name="name" defaultValue={p.name} required placeholder="Nume"
+                    <input name="name" defaultValue={p.name} required placeholder={t.adminOpsApp.produse.editNamePlaceholder}
                       className="col-span-2 min-h-10 rounded-xl border px-3 text-sm"
                       style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
                     <input name="price" type="number" step="0.01" min="0"
-                      defaultValue={(p.price_cents / 100).toFixed(2)} placeholder="Preț RON"
+                      defaultValue={(p.price_cents / 100).toFixed(2)} placeholder={t.adminOpsApp.produse.editPricePlaceholder}
                       className="min-h-10 rounded-xl border px-3 text-sm"
                       style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
-                    <input name="stock" type="number" min="0" defaultValue={p.stock} placeholder="Stoc"
+                    <input name="stock" type="number" min="0" defaultValue={p.stock} placeholder={t.adminOpsApp.produse.editStockPlaceholder}
                       className="min-h-10 rounded-xl border px-3 text-sm"
                       style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
-                    <input name="category" defaultValue={p.category} placeholder="Categorie"
+                    <input name="category" defaultValue={p.category} placeholder={t.adminOpsApp.produse.editCategoryPlaceholder}
                       className="min-h-10 rounded-xl border px-3 text-sm"
                       style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
-                    <input name="external_url" type="url" defaultValue={p.external_url ?? ""} placeholder="Link extern"
+                    <input name="external_url" type="url" defaultValue={p.external_url ?? ""} placeholder={t.adminOpsApp.produse.editExternalUrlPlaceholder}
                       className="min-h-10 rounded-xl border px-3 text-sm"
                       style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
-                    <input name="photo_url" defaultValue={p.photo_url ?? ""} placeholder="URL poză"
+                    <input name="photo_url" defaultValue={p.photo_url ?? ""} placeholder={t.adminOpsApp.produse.editPhotoUrlPlaceholder}
                       className="col-span-2 min-h-10 rounded-xl border px-3 text-sm"
                       style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
-                    <textarea name="description" rows={2} placeholder="Descriere"
+                    <textarea name="description" rows={2} placeholder={t.adminOpsApp.produse.editDescriptionPlaceholder}
                       className="col-span-2 rounded-xl border p-2 text-sm"
                       style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }} />
                     <button className="min-h-10 rounded-full bg-primary px-4 text-sm font-semibold text-white">
-                      Salvează
+                      {t.adminOpsApp.produse.saveButton}
                     </button>
                   </form>
                 </details>
 
                 <form action={deleteProduct.bind(null, p.id)} className="mt-2">
-                  <button className="text-xs text-red-500 hover:underline">Șterge produs</button>
+                  <button className="text-xs text-red-500 hover:underline">{t.adminOpsApp.produse.deleteButton}</button>
                 </form>
               </div>
             );
           })}
         </div>
       ) : (
-        <p className="text-sm" style={{ color: "var(--muted)" }}>Niciun produs în baza de date.</p>
+        <p className="text-sm" style={{ color: "var(--muted)" }}>{t.adminOpsApp.produse.emptyProducts}</p>
       )}
     </main>
   );

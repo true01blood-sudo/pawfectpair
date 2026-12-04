@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
+import { getT, type Locale } from "@/lib/i18n";
 
-function Sparkline({ values }: { values: number[] }) {
-  if (values.length < 2) return <p className="text-xs text-muted">Prea puține date pentru grafic.</p>;
+function Sparkline({ values, noDataLabel }: { values: number[]; noDataLabel: string }) {
+  if (values.length < 2) return <p className="text-xs text-muted">{noDataLabel}</p>;
   const min = Math.min(...values);
   const max = Math.max(...values);
   const range = max - min || 1;
@@ -26,6 +28,9 @@ export default async function StatisticiPage() {
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale).statsApp;
 
   const { data: pets } = await supabase.from("pets").select("id, name").eq("owner_id", user.id);
   const petIds = (pets ?? []).map((p) => p.id);
@@ -59,30 +64,30 @@ export default async function StatisticiPage() {
       <AppShell>
         <main
         className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
-        <h1 className="text-xl font-bold sm:text-2xl">Statistici</h1>
-        <p className="text-sm text-muted">Rezumat real, bazat pe datele tale din PetWell și Planificator.</p>
+        <h1 className="text-xl font-bold sm:text-2xl">{t.pageTitle}</h1>
+        <p className="text-sm text-muted">{t.subtitle}</p>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-2xl border border-card-border p-4">
             <p className="text-2xl font-bold text-primary">{pets?.length ?? 0}</p>
-            <p className="text-xs text-muted">Animale</p>
+            <p className="text-xs text-muted">{t.statPets}</p>
           </div>
           <div className="rounded-2xl border border-card-border p-4">
             <p className="text-2xl font-bold text-primary">{taskPct}%</p>
-            <p className="text-xs text-muted">Activități bifate</p>
+            <p className="text-xs text-muted">{t.statTasksChecked}</p>
           </div>
           <div className="rounded-2xl border border-card-border p-4">
             <p className="text-2xl font-bold text-primary">{apptConfirmed}/{apptTotal}</p>
-            <p className="text-xs text-muted">Programări confirmate</p>
+            <p className="text-xs text-muted">{t.statConfirmedAppointments}</p>
           </div>
           <div className="rounded-2xl border border-card-border p-4">
             <p className="text-2xl font-bold text-primary">{medRecords?.length ?? 0}</p>
-            <p className="text-xs text-muted">Evenimente medicale</p>
+            <p className="text-xs text-muted">{t.statMedicalEvents}</p>
           </div>
         </div>
 
         <section className="mt-8">
-          <h2 className="mb-3 font-semibold">Evenimente medicale pe tip</h2>
+          <h2 className="mb-3 font-semibold">{t.medicalByTypeHeading}</h2>
           {Object.keys(recordsByType).length > 0 ? (
             <div className="flex flex-col gap-2">
               {Object.entries(recordsByType).map(([type, count]) => (
@@ -96,12 +101,12 @@ export default async function StatisticiPage() {
               ))}
             </div>
           ) : (
-            <p className="text-sm text-muted">Nicio înregistrare medicală încă.</p>
+            <p className="text-sm text-muted">{t.noMedicalRecords}</p>
           )}
         </section>
 
         <section className="mt-8">
-          <h2 className="mb-3 font-semibold">Evoluție greutate</h2>
+          <h2 className="mb-3 font-semibold">{t.weightEvolutionHeading}</h2>
           {pets && pets.length > 0 ? (
             <div className="flex flex-col gap-4">
               {pets.map((pet) => {
@@ -109,13 +114,13 @@ export default async function StatisticiPage() {
                 return (
                   <div key={pet.id} className="rounded-2xl border border-card-border p-4">
                     <p className="mb-2 text-sm font-medium">{pet.name}</p>
-                    <Sparkline values={petWeights} />
+                    <Sparkline values={petWeights} noDataLabel={t.noDataForChart} />
                   </div>
                 );
               })}
             </div>
           ) : (
-            <p className="text-sm text-muted">Adaugă un animal pentru a vedea statistici.</p>
+            <p className="text-sm text-muted">{t.noWeightData}</p>
           )}
         </section>
       </main>

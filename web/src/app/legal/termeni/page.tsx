@@ -1,106 +1,83 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
+import { getT, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Termeni și condiții",
   description: "Termenii și condițiile de utilizare a platformei Pet Care.",
 };
 
-export default function TermeniPage() {
+export default async function TermeniPage() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale).legalApp.termeni;
+
   return (
     <>
-      <h1>Termeni și condiții</h1>
-      <p className="text-sm text-muted">Ultima actualizare: 25 iulie 2026</p>
+      <h1>{t.heading}</h1>
+      <p className="text-sm text-muted">{t.lastUpdated}</p>
 
       <p>
-        Acești termeni guvernează utilizarea platformei Pet Care
-        (&quot;Platforma&quot;), operată de Pet Care Services (&quot;noi&quot;,
-        &quot;Compania&quot;). Prin crearea unui cont sau utilizarea
-        Platformei, ești de acord cu acești termeni.
+        {t.intro}
       </p>
 
-      <h2>1. Ce este Pet Care</h2>
+      <h2>{t.section1Heading}</h2>
       <p>
-        Pet Care este o platformă care conectează proprietari de animale
-        de companie, veterinari, centre de adopție/asociații și magazine, prin
-        module de: adopții, programări veterinare, marketplace, comunitate și
-        socializare între animale de companie.
+        {t.section1Text}
       </p>
 
-      <h2>2. Contul tău</h2>
+      <h2>{t.section2Heading}</h2>
       <ul>
-        <li>Trebuie să ai cel puțin 16 ani pentru a-ți crea un cont singur; sub această vârstă, contul se creează cu acordul unui părinte/tutore.</li>
-        <li>Ești responsabil pentru păstrarea confidențialității parolei și pentru activitatea din contul tău.</li>
-        <li>Informațiile furnizate (profil, animale, anunțuri) trebuie să fie reale și neînșelătoare.</li>
+        <li>{t.section2Item1}</li>
+        <li>{t.section2Item2}</li>
+        <li>{t.section2Item3}</li>
       </ul>
 
-      <h2>3. Roluri și conturi speciale</h2>
+      <h2>{t.section3Heading}</h2>
       <p>
-        Anumite conturi (veterinar/cabinet, magazin, centru de adopție/asociație)
-        primesc funcționalități suplimentare de administrare a propriului
-        conținut (programări, produse, anunțuri de adopție). Aceste conturi
-        răspund pentru acuratețea informațiilor publicate (prețuri, stocuri,
-        disponibilitate, stare de sănătate a animalelor).
+        {t.section3Text}
       </p>
 
-      <h2>4. Adopții</h2>
+      <h2>{t.section4Heading}</h2>
       <p>
-        Pet Care facilitează contactul dintre solicitanți și centrele/
-        persoanele care oferă animale spre adopție, dar nu este parte în
-        procesul de adopție și nu garantează exactitatea anunțurilor.
-        Comercializarea animalelor prin secțiunea de adopții este interzisă.
+        {t.section4Text}
       </p>
 
-      <h2>5. Marketplace</h2>
+      <h2>{t.section5Heading}</h2>
       <p>
-        Produsele din magazin sunt publicate de vânzători terți (conturi de
-        tip magazin) sau, pentru produse importate din surse publice, de
-        administratorii platformei în scop de populare a catalogului.
-        Prețurile pot include un adaos comercial stabilit de platformă.
-        Comenzile plasate prin Platformă reprezintă o înțelegere între
-        cumpărător și vânzător; Pet Care nu procesează în prezent plăți
-        online și nu răspunde pentru livrarea sau calitatea produselor.
+        {t.section5Text}
       </p>
 
-      <h2>6. Programări veterinare</h2>
+      <h2>{t.section6Heading}</h2>
       <p>
-        Programările sunt cereri transmise cabinetelor selectate; confirmarea
-        finală aparține cabinetului veterinar. Pet Care nu oferă consultații
-        medicale și nu răspunde pentru actul medical veterinar.
+        {t.section6Text}
       </p>
 
-      <h2>7. Conduită și conținut interzis</h2>
+      <h2>{t.section7Heading}</h2>
       <ul>
-        <li>Fără cruzime, abandon sau exploatare a animalelor promovată în orice formă.</li>
-        <li>Fără hărțuire, discurs instigator la ură sau conținut ilegal.</li>
-        <li>Fără conturi false sau utilizare frauduloasă a serviciilor.</li>
+        <li>{t.section7Item1}</li>
+        <li>{t.section7Item2}</li>
+        <li>{t.section7Item3}</li>
       </ul>
       <p>
-        Ne rezervăm dreptul de a suspenda conturi care încalcă acești termeni.
+        {t.section7Text}
       </p>
 
-      <h2>8. Limitarea răspunderii</h2>
+      <h2>{t.section8Heading}</h2>
       <p>
-        Platforma este oferită &quot;ca atare&quot;. În limita permisă de
-        lege, Pet Care nu răspunde pentru daune indirecte rezultate din
-        utilizarea serviciilor, interacțiuni între utilizatori sau conținut
-        publicat de terți.
+        {t.section8Text}
       </p>
 
-      <h2>9. Modificări</h2>
+      <h2>{t.section9Heading}</h2>
       <p>
-        Putem actualiza acești termeni; vom afișa data ultimei actualizări.
-        Continuarea utilizării Platformei după modificări reprezintă
-        acceptarea lor.
+        {t.section9Text}
       </p>
 
-      <h2>10. Contact</h2>
-      <p>Pentru întrebări: contact@pawfectpair.app</p>
+      <h2>{t.section10Heading}</h2>
+      <p>{t.section10Text}</p>
 
       <p className="mt-8 rounded-xl border border-dashed p-4 text-xs text-muted">
-        Notă: acest document este un draft funcțional, generat pentru
-        lansarea inițială a platformei, și nu reprezintă consultanță
-        juridică. Recomandăm revizuirea lui de către un avocat înainte de
-        lansarea publică oficială.
+        {t.draftNote}
       </p>
     </>
   );

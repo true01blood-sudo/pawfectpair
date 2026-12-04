@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 type Notification = {
   id: string;
@@ -31,44 +33,46 @@ const TYPE_ICON: Record<string, string> = {
   emergency: "🆘",
 };
 
-const TYPE_LABEL: Record<string, string> = {
-  appointment: "Programare",
-  vaccine: "Vaccinare",
-  adoption: "Adopție",
-  event: "Eveniment",
-  social: "Social",
-  system: "Sistem",
-  info: "Notificare",
-  emergency: "Urgență",
-};
-
-function timeAgo(dateStr: string): string {
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "acum";
-  if (mins < 60) return `acum ${mins}m`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `acum ${hrs}h`;
-  const days = Math.floor(hrs / 24);
-  if (days < 7) return `acum ${days}z`;
-  return new Date(dateStr).toLocaleDateString("ro-RO");
-}
-
-const FILTER_TABS = [
-  { id: "", label: "Toate" },
-  { id: "unread", label: "Necitite" },
-  { id: "appointment", label: "Programări" },
-  { id: "vaccine", label: "Vaccinuri" },
-  { id: "adoption", label: "Adopții" },
-];
-
 export default function NotificariClient({ notifications: rawNotifs, unreadCount: initialUnread }: Props) {
+  const locale = useLocale();
+  const t = getT(locale);
   const notifications = rawNotifs as unknown as Notification[];
   const [filter, setFilter] = useState("");
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [allRead, setAllRead] = useState(false);
   const [, startTransition] = useTransition();
   const router = useRouter();
+
+  const TYPE_LABEL: Record<string, string> = {
+    appointment: t.notificationsApp.typeAppointment,
+    vaccine: t.notificationsApp.typeVaccine,
+    adoption: t.notificationsApp.typeAdoption,
+    event: t.notificationsApp.typeEvent,
+    social: t.notificationsApp.typeSocial,
+    system: t.notificationsApp.typeSystem,
+    info: t.notificationsApp.typeInfo,
+    emergency: t.notificationsApp.typeEmergency,
+  };
+
+  function timeAgo(dateStr: string): string {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return t.notificationsApp.timeJustNow;
+    if (mins < 60) return t.notificationsApp.timeMinutesAgo.replace("{mins}", String(mins));
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return t.notificationsApp.timeHoursAgo.replace("{hrs}", String(hrs));
+    const days = Math.floor(hrs / 24);
+    if (days < 7) return t.notificationsApp.timeDaysAgo.replace("{days}", String(days));
+    return new Date(dateStr).toLocaleDateString(locale === "ro" ? "ro-RO" : locale);
+  }
+
+  const FILTER_TABS = [
+    { id: "", label: t.notificationsApp.filterAll },
+    { id: "unread", label: t.notificationsApp.filterUnread },
+    { id: "appointment", label: t.notificationsApp.filterAppointments },
+    { id: "vaccine", label: t.notificationsApp.filterVaccines },
+    { id: "adoption", label: t.notificationsApp.filterAdoptions },
+  ];
 
   const unreadCount = allRead ? 0 : Math.max(0, initialUnread - readIds.size);
 
@@ -112,7 +116,7 @@ export default function NotificariClient({ notifications: rawNotifs, unreadCount
       <div className="flex items-center justify-between mb-4">
         <div>
           <h1 className="text-xl font-bold" style={{ color: "var(--foreground)" }}>
-            Notificări
+            {t.notificationsApp.heading}
             {unreadCount > 0 && (
               <span
                 className="ml-2 rounded-full px-2 py-0.5 text-xs font-bold text-white"
@@ -129,7 +133,7 @@ export default function NotificariClient({ notifications: rawNotifs, unreadCount
             className="text-xs font-medium"
             style={{ color: "var(--primary)" }}
           >
-            Marchează toate citite
+            {t.notificationsApp.markAllRead}
           </button>
         )}
       </div>
@@ -164,10 +168,10 @@ export default function NotificariClient({ notifications: rawNotifs, unreadCount
           <p className="text-3xl mb-2">✓</p>
           <p className="font-semibold" style={{ color: "var(--foreground)" }}>
             {filter === "unread"
-              ? "Nicio notificare necitită"
+              ? t.notificationsApp.emptyUnread
               : filter === "" && notifications.length === 0
-                ? "Nicio notificare momentan"
-                : "Nicio notificare în această categorie"}
+                ? t.notificationsApp.emptyNone
+                : t.notificationsApp.emptyCategory}
           </p>
         </div>
       ) : (
@@ -214,7 +218,7 @@ export default function NotificariClient({ notifications: rawNotifs, unreadCount
                   <p className="text-sm mt-0.5" style={{ color: "var(--muted)" }}>{n.body}</p>
                   {n.link && (
                     <span className="text-xs mt-1 block font-medium" style={{ color: "var(--primary)" }}>
-                      Deschide →
+                      {t.notificationsApp.openLink}
                     </span>
                   )}
                 </div>
@@ -243,7 +247,7 @@ export default function NotificariClient({ notifications: rawNotifs, unreadCount
 
       {notifications.length === 0 && (
         <p className="mt-4 text-center text-xs" style={{ color: "var(--muted)" }}>
-          Notificările vor apărea aici pe măsură ce activezi aplicația.
+          {t.notificationsApp.emptyFooterNote}
         </p>
       )}
     </>

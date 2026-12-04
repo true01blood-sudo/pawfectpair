@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -15,7 +17,10 @@ async function requireAdmin() {
 
 export async function changeRole(userId: string, formData: FormData) {
   const { supabase, adminId } = await requireAdmin();
-  if (userId === adminId) throw new Error("Nu îți poți schimba propriul rol de aici.");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  if (userId === adminId) throw new Error(t.adminOpsApp.utilizatori.cannotChangeOwnRoleError);
   const role = String(formData.get("role") ?? "user");
   // admin_modules contează doar pentru role='staff' — curățat la orice alt rol,
   // ca lista din UI să nu arate module "permise" pentru un cont care nu mai e staff.
@@ -26,7 +31,10 @@ export async function changeRole(userId: string, formData: FormData) {
 
 export async function banUser(userId: string, ban: boolean) {
   const { supabase, adminId } = await requireAdmin();
-  if (userId === adminId) throw new Error("Nu îți poți bana propriul cont.");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  if (userId === adminId) throw new Error(t.adminOpsApp.utilizatori.cannotBanSelfError);
   await supabase.from("profiles").update({ is_banned: ban }).eq("id", userId);
   revalidatePath("/admin/utilizatori");
 }
@@ -39,7 +47,10 @@ export async function verifyUser(userId: string, verify: boolean) {
 
 export async function removeUserContent(userId: string) {
   const { supabase, adminId } = await requireAdmin();
-  if (userId === adminId) throw new Error("Nu-ți poți șterge propriul conținut de aici.");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  if (userId === adminId) throw new Error(t.adminOpsApp.utilizatori.cannotRemoveOwnContentError);
   await Promise.all([
     supabase.from("pets").delete().eq("owner_id", userId),
     supabase.from("adoption_listings").delete().eq("posted_by", userId),

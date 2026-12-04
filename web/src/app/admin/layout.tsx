@@ -1,13 +1,18 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import AppHeader from "@/components/AppHeader";
 import { ADMIN_MODULES, requireAdminPanelAccess } from "@/lib/admin-access";
+import { getT, type Locale } from "@/lib/i18n";
 import type { ReactNode } from "react";
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const { user, isFullAdmin, allowedModules } = await requireAdminPanelAccess();
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const navItems = [
-    { href: "/admin", label: "Dashboard", icon: "📊" },
+    { href: "/admin", label: t.adminCoreApp.layout.dashboardLabel, icon: "📊" },
     ...ADMIN_MODULES.filter((m) => isFullAdmin || allowedModules.includes(m.key)),
   ];
 
@@ -25,7 +30,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         >
           <div className="p-3 pt-4">
             <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-              Admin Panel
+              {t.adminCoreApp.layout.panelLabel}
             </p>
             <nav className="flex flex-col gap-0.5">
               {navItems.map((item) => (

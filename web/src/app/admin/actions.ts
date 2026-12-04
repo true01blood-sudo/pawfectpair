@@ -2,8 +2,16 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getT, type Locale } from "@/lib/i18n";
+
+async function getTr() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  return getT(locale);
+}
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -254,6 +262,7 @@ export async function setDocumentStatus(documentId: string, status: "approved" |
 // doar rolul 'admin' din sesiune (vezi 0083 pentru contextul bugului).
 export async function approveListingClaim(claimId: string) {
   const supabase = await requireAdmin();
+  const t = await getTr();
   const { data: { user } } = await supabase.auth.getUser();
 
   const { data: claim } = await supabase
@@ -261,8 +270,8 @@ export async function approveListingClaim(claimId: string) {
     .select("id, listing_type, vet_id, business_listing_id, claimant_id, status")
     .eq("id", claimId)
     .single();
-  if (!claim) throw new Error("Cererea nu a fost găsită.");
-  if (claim.status !== "pending") throw new Error("Cererea a fost deja procesată.");
+  if (!claim) throw new Error(t.adminCoreApp.actions.claimNotFound);
+  if (claim.status !== "pending") throw new Error(t.adminCoreApp.actions.claimAlreadyProcessed);
 
   const admin = createAdminClient();
   const table = claim.listing_type === "vet" ? "vets" : "business_listings";
@@ -270,7 +279,7 @@ export async function approveListingClaim(claimId: string) {
   const listingId = (claim.listing_type === "vet" ? claim.vet_id : claim.business_listing_id) as string;
 
   const { data: listing } = await admin.from(table).select("user_id").eq("id", listingId).single();
-  if (listing?.user_id) throw new Error("Anunțul a fost deja revendicat de altcineva.");
+  if (listing?.user_id) throw new Error(t.adminCoreApp.actions.listingAlreadyClaimed);
 
   const { error: updateError } = await admin.from(table).update({ user_id: claim.claimant_id }).eq("id", listingId);
   if (updateError) throw new Error(updateError.message);
@@ -285,7 +294,7 @@ export async function approveListingClaim(claimId: string) {
   // Orice altă cerere în așteptare pentru același anunț devine irelevantă.
   await admin
     .from("listing_claims")
-    .update({ status: "rejected", admin_note: "Anunț revendicat deja de alt utilizator.", reviewed_by: user?.id ?? null, reviewed_at: now })
+    .update({ status: "rejected", admin_note: t.adminCoreApp.actions.autoRejectedNote, reviewed_by: user?.id ?? null, reviewed_at: now })
     .eq(listingIdCol, listingId)
     .eq("status", "pending");
 
@@ -313,17 +322,18 @@ export async function rejectListingClaim(claimId: string, formData: FormData) {
 
 export async function addExternalPartner(formData: FormData) {
   const supabase = await requireAdmin();
+  const t = await getTr();
 
   const category = String(formData.get("category") ?? "").trim();
   const name = String(formData.get("name") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim() || null;
   const logo_emoji = String(formData.get("logo_emoji") ?? "").trim() || "🤝";
-  const cta_label = String(formData.get("cta_label") ?? "").trim() || "Vezi oferta";
+  const cta_label = String(formData.get("cta_label") ?? "").trim() || t.adminCoreApp.actions.defaultCtaLabel;
   const url = String(formData.get("url") ?? "").trim();
 
-  if (!["telemedicina", "asigurare", "donatii"].includes(category)) throw new Error("Categorie invalidă.");
-  if (!name) throw new Error("Numele partenerului este obligatoriu.");
-  if (!/^https?:\/\//.test(url)) throw new Error("URL-ul trebuie să înceapă cu http:// sau https://.");
+  if (!["telemedicina", "asigurare", "donatii"].includes(category)) throw new Error(t.adminCoreApp.actions.invalidCategory);
+  if (!name) throw new Error(t.adminCoreApp.actions.partnerNameRequired);
+  if (!/^https?:\/\//.test(url)) throw new Error(t.adminCoreApp.actions.urlMustStartWithHttp);
 
   const { error } = await supabase.from("external_partners").insert({
     category, name, description, logo_emoji, cta_label, url,
@@ -362,6 +372,7 @@ export async function deleteExternalPartner(partnerId: string) {
 
 export async function addArticle(formData: FormData) {
   const supabase = await requireAdmin();
+  const t = await getTr();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -371,7 +382,7 @@ export async function addArticle(formData: FormData) {
   const species = String(formData.get("species") ?? "general");
   const category = String(formData.get("category") ?? "").trim() || null;
 
-  if (!title || !body) throw new Error("Titlul și conținutul sunt obligatorii.");
+  if (!title || !body) throw new Error(t.adminCoreApp.actions.titleAndBodyRequired);
 
   await supabase.from("edu_articles").insert({
     title,

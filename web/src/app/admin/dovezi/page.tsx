@@ -1,12 +1,8 @@
+import { cookies } from "next/headers";
 import { requireAdminModule } from "@/lib/admin-access";
 import Breadcrumb from "@/components/Breadcrumb";
+import { getT, type Locale } from "@/lib/i18n";
 import { setDocumentStatus } from "../actions";
-
-const STATUS_LABELS: Record<string, string> = {
-  pending: "În așteptare",
-  approved: "Aprobat",
-  rejected: "Respins",
-};
 
 const STATUS_COLORS: Record<string, string> = {
   pending: "#d97706",
@@ -25,6 +21,15 @@ type DocRow = {
 
 export default async function AdminDoveziPage() {
   const { supabase } = await requireAdminModule("dovezi");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const STATUS_LABELS: Record<string, string> = {
+    pending: t.adminCoreApp.dovezi.statusPendingLabel,
+    approved: t.adminCoreApp.dovezi.statusApprovedLabel,
+    rejected: t.adminCoreApp.dovezi.statusRejectedLabel,
+  };
 
   const { data: documents } = await supabase
     .from("clinic_documents")
@@ -37,17 +42,17 @@ export default async function AdminDoveziPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      <Breadcrumb items={[{ href: "/", label: "Acasă" }, { href: "/profil", label: "Profil" }, { href: "/admin", label: "Panou Admin" }, { label: "Dovezi" }]} />
+      <Breadcrumb items={[{ href: "/", label: t.adminCoreApp.common.breadcrumbHome }, { href: "/profil", label: t.adminCoreApp.common.breadcrumbProfile }, { href: "/admin", label: t.adminCoreApp.common.breadcrumbPanel }, { label: t.adminCoreApp.dovezi.breadcrumbCurrent }]} />
       <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>
-        Dovezi cabinete (admin)
+        {t.adminCoreApp.dovezi.title}
       </h1>
       <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-        {pending.length} dovad{pending.length === 1 ? "ă" : "ăi"} în așteptare de verificare.
+        {(pending.length === 1 ? t.adminCoreApp.dovezi.pendingCountSingular : t.adminCoreApp.dovezi.pendingCountPlural).replace("{n}", String(pending.length))}
       </p>
 
       <section className="mt-6">
         <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-          În așteptare
+          {t.adminCoreApp.dovezi.pendingHeading}
         </h2>
         {pending.length > 0 ? (
           <div className="flex flex-col gap-3">
@@ -62,12 +67,12 @@ export default async function AdminDoveziPage() {
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>{d.title}</p>
                   <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-                    {d.vets?.clinic_name ?? "Cabinet"} · {new Date(d.created_at).toLocaleDateString("ro-RO")}
+                    {d.vets?.clinic_name ?? t.adminCoreApp.dovezi.clinicFallback} · {new Date(d.created_at).toLocaleDateString(t.adminCoreApp.common.dateLocale)}
                   </p>
                   <div className="mt-2 flex gap-2">
                     <form action={setDocumentStatus.bind(null, d.id, "approved")}>
                       <button className="min-h-9 rounded-full bg-primary px-4 text-xs font-semibold text-white transition-opacity hover:opacity-90">
-                        Aprobă
+                        {t.adminCoreApp.dovezi.approveBtn}
                       </button>
                     </form>
                     <form action={setDocumentStatus.bind(null, d.id, "rejected")}>
@@ -75,7 +80,7 @@ export default async function AdminDoveziPage() {
                         className="min-h-9 rounded-full border px-4 text-xs font-medium transition-colors hover:border-red-300 hover:text-red-500"
                         style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                       >
-                        Respinge
+                        {t.adminCoreApp.dovezi.rejectBtn}
                       </button>
                     </form>
                   </div>
@@ -88,7 +93,7 @@ export default async function AdminDoveziPage() {
             className="rounded-2xl border border-dashed p-6 text-center text-sm"
             style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
           >
-            Nicio dovadă în așteptare.
+            {t.adminCoreApp.dovezi.noPending}
           </p>
         )}
       </section>
@@ -96,7 +101,7 @@ export default async function AdminDoveziPage() {
       {reviewed.length > 0 && (
         <section className="mt-8">
           <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-            Verificate anterior
+            {t.adminCoreApp.dovezi.reviewedHeading}
           </h2>
           <div className="flex flex-col gap-2">
             {reviewed.map((d) => (
@@ -106,7 +111,7 @@ export default async function AdminDoveziPage() {
                 style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
               >
                 <span style={{ color: "var(--foreground)" }}>
-                  {d.title} — {d.vets?.clinic_name ?? "Cabinet"}
+                  {d.title} — {d.vets?.clinic_name ?? t.adminCoreApp.dovezi.clinicFallback}
                 </span>
                 <span
                   className="rounded-full px-2.5 py-0.5 text-[10px] font-bold shrink-0"

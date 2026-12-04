@@ -1,8 +1,13 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { requireAdminPanelAccess } from "@/lib/admin-access";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function AdminPage() {
   const { supabase } = await requireAdminPanelAccess();
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const [
     { count: usersCount },
@@ -25,24 +30,28 @@ export default async function AdminPage() {
   ]);
 
   const stats = [
-    { label: "Utilizatori înregistrați", value: usersCount ?? 0, icon: "👥", href: "/admin/utilizatori", accent: "#3b82f6" },
-    { label: "Anunțuri adopție active", value: listingsCount ?? 0, icon: "🐾", href: "/admin/continut", accent: "#10b981" },
-    { label: "Comenzi totale", value: ordersCount ?? 0, icon: "🛒", href: "/admin/comenzi", accent: "#f59e0b" },
-    { label: "Cazuri ResQ deschise", value: resqCount ?? 0, icon: "🚨", href: "/admin/continut", accent: "#ef4444" },
-    { label: "Postări forum", value: postsCount ?? 0, icon: "💬", href: "/admin/continut", accent: "#8b5cf6" },
-    { label: "Produse în magazin", value: productsCount ?? 0, icon: "📦", href: "/admin/produse", accent: "#ec4899" },
+    { label: t.adminCoreApp.dashboardPage.statUsers, value: usersCount ?? 0, icon: "👥", href: "/admin/utilizatori", accent: "#3b82f6" },
+    { label: t.adminCoreApp.dashboardPage.statListings, value: listingsCount ?? 0, icon: "🐾", href: "/admin/continut", accent: "#10b981" },
+    { label: t.adminCoreApp.dashboardPage.statOrders, value: ordersCount ?? 0, icon: "🛒", href: "/admin/comenzi", accent: "#f59e0b" },
+    { label: t.adminCoreApp.dashboardPage.statResq, value: resqCount ?? 0, icon: "🚨", href: "/admin/continut", accent: "#ef4444" },
+    { label: t.adminCoreApp.dashboardPage.statForum, value: postsCount ?? 0, icon: "💬", href: "/admin/continut", accent: "#8b5cf6" },
+    { label: t.adminCoreApp.dashboardPage.statProducts, value: productsCount ?? 0, icon: "📦", href: "/admin/produse", accent: "#ec4899" },
   ];
 
   const roleLabels: Record<string, string> = {
-    user: "Utilizator", vet: "Veterinar", shop: "Magazin", shelter: "Centru", admin: "Admin",
+    user: t.adminCoreApp.dashboardPage.roleUser,
+    vet: t.adminCoreApp.dashboardPage.roleVet,
+    shop: t.adminCoreApp.dashboardPage.roleShop,
+    shelter: t.adminCoreApp.dashboardPage.roleShelter,
+    admin: t.adminCoreApp.dashboardPage.roleAdmin,
   };
 
   return (
     <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
       <div className="mb-6">
-        <h1 className="text-xl font-bold sm:text-2xl">Dashboard Admin</h1>
+        <h1 className="text-xl font-bold sm:text-2xl">{t.adminCoreApp.dashboardPage.title}</h1>
         <p className="mt-0.5 text-sm" style={{ color: "var(--muted)" }}>
-          {new Date().toLocaleDateString("ro-RO", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
+          {new Date().toLocaleDateString(t.adminCoreApp.common.dateLocale, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
         </p>
       </div>
 
@@ -68,8 +77,8 @@ export default async function AdminPage() {
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <div className="rounded-2xl border p-4 shadow-sm" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Comenzi recente</h2>
-            <Link href="/admin/comenzi" className="text-xs text-primary hover:underline">Vezi toate →</Link>
+            <h2 className="font-semibold">{t.adminCoreApp.dashboardPage.recentOrdersTitle}</h2>
+            <Link href="/admin/comenzi" className="text-xs text-primary hover:underline">{t.adminCoreApp.dashboardPage.viewAll}</Link>
           </div>
           {recentOrders && recentOrders.length > 0 ? (
             <ul className="flex flex-col divide-y" style={{ borderColor: "var(--card-border)" }}>
@@ -78,9 +87,9 @@ export default async function AdminPage() {
                 return (
                   <li key={o.id} className="flex items-center justify-between py-2.5 text-sm">
                     <div>
-                      <p className="font-medium">{buyer?.full_name ?? "Client"}</p>
+                      <p className="font-medium">{buyer?.full_name ?? t.adminCoreApp.dashboardPage.buyerFallback}</p>
                       <p className="text-xs" style={{ color: "var(--muted)" }}>
-                        {new Date(o.created_at).toLocaleDateString("ro-RO")} · {o.status}
+                        {new Date(o.created_at).toLocaleDateString(t.adminCoreApp.common.dateLocale)} · {o.status}
                       </p>
                     </div>
                     <span className="font-semibold text-primary">{(o.total_cents / 100).toFixed(2)} {o.currency}</span>
@@ -89,20 +98,20 @@ export default async function AdminPage() {
               })}
             </ul>
           ) : (
-            <p className="text-sm" style={{ color: "var(--muted)" }}>Nicio comandă încă.</p>
+            <p className="text-sm" style={{ color: "var(--muted)" }}>{t.adminCoreApp.dashboardPage.noOrders}</p>
           )}
         </div>
 
         <div className="rounded-2xl border p-4 shadow-sm" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Utilizatori noi</h2>
-            <Link href="/admin/utilizatori" className="text-xs text-primary hover:underline">Vezi toți →</Link>
+            <h2 className="font-semibold">{t.adminCoreApp.dashboardPage.newUsersTitle}</h2>
+            <Link href="/admin/utilizatori" className="text-xs text-primary hover:underline">{t.adminCoreApp.dashboardPage.viewAllUsers}</Link>
           </div>
           {recentUsers && recentUsers.length > 0 ? (
             <ul className="flex flex-col divide-y" style={{ borderColor: "var(--card-border)" }}>
               {recentUsers.map((u) => (
                 <li key={u.id} className="flex items-center justify-between py-2.5 text-sm">
-                  <p className="font-medium">{u.full_name || "(fără nume)"}</p>
+                  <p className="font-medium">{u.full_name || t.adminCoreApp.dashboardPage.noNameFallback}</p>
                   <span
                     className="rounded-full px-2 py-0.5 text-xs font-medium"
                     style={{ background: "var(--surface)", color: "var(--muted)" }}
@@ -113,22 +122,22 @@ export default async function AdminPage() {
               ))}
             </ul>
           ) : (
-            <p className="text-sm" style={{ color: "var(--muted)" }}>Niciun utilizator.</p>
+            <p className="text-sm" style={{ color: "var(--muted)" }}>{t.adminCoreApp.dashboardPage.noUsers}</p>
           )}
         </div>
       </div>
 
       {/* Quick links */}
       <div className="mt-6">
-        <h2 className="mb-3 font-semibold">Acțiuni rapide</h2>
+        <h2 className="mb-3 font-semibold">{t.adminCoreApp.dashboardPage.quickActionsTitle}</h2>
         <div className="flex flex-wrap gap-2">
           {[
-            { href: "/admin/utilizatori", label: "👥 Gestionare utilizatori" },
-            { href: "/admin/continut", label: "🛡️ Moderare conținut" },
-            { href: "/admin/produse", label: "📦 Gestionare produse" },
-            { href: "/admin/comenzi", label: "🛒 Vizualizare comenzi" },
-            { href: "/admin/setari", label: "⚙️ Setări platformă" },
-            { href: "/admin/plati", label: "💳 Plăți abonamente" },
+            { href: "/admin/utilizatori", label: t.adminCoreApp.dashboardPage.qaUsers },
+            { href: "/admin/continut", label: t.adminCoreApp.dashboardPage.qaContent },
+            { href: "/admin/produse", label: t.adminCoreApp.dashboardPage.qaProducts },
+            { href: "/admin/comenzi", label: t.adminCoreApp.dashboardPage.qaOrders },
+            { href: "/admin/setari", label: t.adminCoreApp.dashboardPage.qaSettings },
+            { href: "/admin/plati", label: t.adminCoreApp.dashboardPage.qaPayments },
           ].map((l) => (
             <Link
               key={l.href}

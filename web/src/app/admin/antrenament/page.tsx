@@ -1,9 +1,14 @@
+import { cookies } from "next/headers";
 import { requireAdminModule } from "@/lib/admin-access";
 import Breadcrumb from "@/components/Breadcrumb";
+import { getT, type Locale } from "@/lib/i18n";
 import { toggleTrainerVerified, deleteTrainer, updateTrainingPlanActive, deleteTrainingPlan } from "../actions";
 
 export default async function AdminAntrenamentPage() {
   const { supabase } = await requireAdminModule("antrenament");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const [{ data: trainers }, { data: plans }] = await Promise.all([
     supabase
@@ -18,52 +23,52 @@ export default async function AdminAntrenamentPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-      <Breadcrumb items={[{ href: "/", label: "Acasă" }, { href: "/profil", label: "Profil" }, { href: "/admin", label: "Panou Admin" }, { label: "Antrenament" }]} />
+      <Breadcrumb items={[{ href: "/", label: t.adminCoreApp.common.breadcrumbHome }, { href: "/profil", label: t.adminCoreApp.common.breadcrumbProfile }, { href: "/admin", label: t.adminCoreApp.common.breadcrumbPanel }, { label: t.adminCoreApp.antrenament.breadcrumbCurrent }]} />
       <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>
-        Training & Dresaj (admin)
+        {t.adminCoreApp.antrenament.title}
       </h1>
 
       <section className="mt-6">
         <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-          Antrenori ({trainers?.length ?? 0})
+          {t.adminCoreApp.antrenament.trainersHeading} ({trainers?.length ?? 0})
         </h2>
         {trainers && trainers.length > 0 ? (
           <div className="flex flex-col gap-2">
-            {trainers.map((t) => (
+            {trainers.map((tr) => (
               <div
-                key={t.id}
+                key={tr.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm shadow-sm"
                 style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
               >
                 <div className="min-w-0">
                   <p className="font-medium" style={{ color: "var(--foreground)" }}>
-                    {t.display_name} {t.is_verified && <span title="Verificat">✅</span>}
+                    {tr.display_name} {tr.is_verified && <span title={t.adminCoreApp.antrenament.verifiedTitle}>✅</span>}
                   </p>
                   <p className="text-xs" style={{ color: "var(--muted)" }}>
-                    {t.city ?? "Oraș nespecificat"} · ★ {t.rating} ({t.session_count} sesiuni) · {new Date(t.created_at).toLocaleDateString("ro-RO")}
+                    {tr.city ?? t.adminCoreApp.common.unspecifiedCity} · ★ {tr.rating} ({tr.session_count} {t.adminCoreApp.antrenament.sessionsWord}) · {new Date(tr.created_at).toLocaleDateString(t.adminCoreApp.common.dateLocale)}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <form action={toggleTrainerVerified.bind(null, t.id, !t.is_verified)}>
+                  <form action={toggleTrainerVerified.bind(null, tr.id, !tr.is_verified)}>
                     <button className="min-h-8 rounded-full border px-3 text-xs hover:border-green-400 hover:text-green-600" style={{ borderColor: "var(--card-border)" }}>
-                      {t.is_verified ? "Retrage verificarea" : "Verifică"}
+                      {tr.is_verified ? t.adminCoreApp.antrenament.unverifyBtn : t.adminCoreApp.antrenament.verifyBtn}
                     </button>
                   </form>
-                  <form action={deleteTrainer.bind(null, t.id)}>
-                    <button className="text-xs text-red-500 hover:underline">Șterge</button>
+                  <form action={deleteTrainer.bind(null, tr.id)}>
+                    <button className="text-xs text-red-500 hover:underline">{t.adminCoreApp.common.delete}</button>
                   </form>
                 </div>
               </div>
             ))}
           </div>
         ) : (
-          <p className="text-sm" style={{ color: "var(--muted)" }}>Niciun antrenor înregistrat.</p>
+          <p className="text-sm" style={{ color: "var(--muted)" }}>{t.adminCoreApp.antrenament.noTrainers}</p>
         )}
       </section>
 
       <section className="mt-8">
         <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-          Planuri de antrenament ({plans?.length ?? 0})
+          {t.adminCoreApp.antrenament.plansHeading} ({plans?.length ?? 0})
         </h2>
         {plans && plans.length > 0 ? (
           <div className="flex flex-col gap-2">
@@ -83,15 +88,15 @@ export default async function AdminAntrenamentPage() {
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-semibold" style={{ color: p.is_active ? "#16a34a" : "#6b7280" }}>
-                      {p.is_active ? "Activ" : "Inactiv"}
+                      {p.is_active ? t.adminCoreApp.antrenament.statusActive : t.adminCoreApp.antrenament.statusInactive}
                     </span>
                     <form action={updateTrainingPlanActive.bind(null, p.id, !p.is_active)}>
                       <button className="min-h-8 rounded-full border px-3 text-xs hover:border-green-400 hover:text-green-600" style={{ borderColor: "var(--card-border)" }}>
-                        {p.is_active ? "Dezactivează" : "Activează"}
+                        {p.is_active ? t.adminCoreApp.antrenament.deactivateBtn : t.adminCoreApp.common.activate}
                       </button>
                     </form>
                     <form action={deleteTrainingPlan.bind(null, p.id)}>
-                      <button className="text-xs text-red-500 hover:underline">Șterge</button>
+                      <button className="text-xs text-red-500 hover:underline">{t.adminCoreApp.common.delete}</button>
                     </form>
                   </div>
                 </div>
@@ -99,7 +104,7 @@ export default async function AdminAntrenamentPage() {
             })}
           </div>
         ) : (
-          <p className="text-sm" style={{ color: "var(--muted)" }}>Niciun plan de antrenament.</p>
+          <p className="text-sm" style={{ color: "var(--muted)" }}>{t.adminCoreApp.antrenament.noPlans}</p>
         )}
       </section>
     </main>

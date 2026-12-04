@@ -9,6 +9,10 @@ import { communityNs } from "./community";
 import { training } from "./training";
 import { nearby } from "./nearby";
 import { insurance } from "./insurance";
+import { account } from "./account";
+import { adminCore } from "./adminCore";
+import { adminOps } from "./adminOps";
+import { misc } from "./misc";
 
 export type { Locale } from "./types";
 export { LOCALES } from "./types";
@@ -28,7 +32,11 @@ export type Translations = typeof homepage.ro &
   typeof communityNs.ro &
   typeof training.ro &
   typeof nearby.ro &
-  typeof insurance.ro;
+  typeof insurance.ro &
+  typeof account.ro &
+  typeof adminCore.ro &
+  typeof adminOps.ro &
+  typeof misc.ro;
 
 // Each locale's merge is written out with direct (non-indexed) property
 // access (`homepage.ro`, not `homepage[locale]`). Indexing one of these
@@ -44,11 +52,11 @@ export type Translations = typeof homepage.ro &
 // agent that wrote it; going through `unknown` here just widens the literal
 // string types for this cast, it doesn't skip that parity guarantee.
 export const translations: Record<Locale, Translations> = {
-  ro: { ...homepage.ro, ...common.ro, ...adoption.ro, ...pets.ro, ...vets.ro, ...shop.ro, ...communityNs.ro, ...training.ro, ...nearby.ro, ...insurance.ro } as unknown as Translations,
-  en: { ...homepage.en, ...common.en, ...adoption.en, ...pets.en, ...vets.en, ...shop.en, ...communityNs.en, ...training.en, ...nearby.en, ...insurance.en } as unknown as Translations,
-  fr: { ...homepage.fr, ...common.fr, ...adoption.fr, ...pets.fr, ...vets.fr, ...shop.fr, ...communityNs.fr, ...training.fr, ...nearby.fr, ...insurance.fr } as unknown as Translations,
-  de: { ...homepage.de, ...common.de, ...adoption.de, ...pets.de, ...vets.de, ...shop.de, ...communityNs.de, ...training.de, ...nearby.de, ...insurance.de } as unknown as Translations,
-  it: { ...homepage.it, ...common.it, ...adoption.it, ...pets.it, ...vets.it, ...shop.it, ...communityNs.it, ...training.it, ...nearby.it, ...insurance.it } as unknown as Translations,
+  ro: { ...homepage.ro, ...common.ro, ...adoption.ro, ...pets.ro, ...vets.ro, ...shop.ro, ...communityNs.ro, ...training.ro, ...nearby.ro, ...insurance.ro, ...account.ro, ...adminCore.ro, ...adminOps.ro, ...misc.ro } as unknown as Translations,
+  en: { ...homepage.en, ...common.en, ...adoption.en, ...pets.en, ...vets.en, ...shop.en, ...communityNs.en, ...training.en, ...nearby.en, ...insurance.en, ...account.en, ...adminCore.en, ...adminOps.en, ...misc.en } as unknown as Translations,
+  fr: { ...homepage.fr, ...common.fr, ...adoption.fr, ...pets.fr, ...vets.fr, ...shop.fr, ...communityNs.fr, ...training.fr, ...nearby.fr, ...insurance.fr, ...account.fr, ...adminCore.fr, ...adminOps.fr, ...misc.fr } as unknown as Translations,
+  de: { ...homepage.de, ...common.de, ...adoption.de, ...pets.de, ...vets.de, ...shop.de, ...communityNs.de, ...training.de, ...nearby.de, ...insurance.de, ...account.de, ...adminCore.de, ...adminOps.de, ...misc.de } as unknown as Translations,
+  it: { ...homepage.it, ...common.it, ...adoption.it, ...pets.it, ...vets.it, ...shop.it, ...communityNs.it, ...training.it, ...nearby.it, ...insurance.it, ...account.it, ...adminCore.it, ...adminOps.it, ...misc.it } as unknown as Translations,
 };
 
 export function getT(locale: Locale): Translations {

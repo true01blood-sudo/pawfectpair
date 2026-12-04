@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 import { deleteAccount } from "./actions";
 
 export default function DeleteAccountClient() {
+  const locale = useLocale();
+  const t = getT(locale);
   const [confirmed, setConfirmed] = useState(false);
   const [pending, setPending] = useState(false);
 
@@ -16,11 +20,10 @@ export default function DeleteAccountClient() {
         <div className="text-center mb-8">
           <div className="text-5xl mb-4">⚠️</div>
           <h1 className="text-2xl font-bold mb-2" style={{ color: "var(--foreground)" }}>
-            Șterge contul
+            {t.accountApp.heading}
           </h1>
           <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
-            Ștergerea contului este permanentă și nu poate fi anulată. Toate datele tale —
-            animale, dosare medicale, asigurări, înregistrări de greutate — vor fi șterse definitiv.
+            {t.accountApp.warning}
           </p>
         </div>
 
@@ -32,13 +35,13 @@ export default function DeleteAccountClient() {
             color: "#b91c1c",
           }}
         >
-          <p className="font-semibold mb-1">Ce se va șterge:</p>
+          <p className="font-semibold mb-1">{t.accountApp.whatWillBeDeletedLabel}</p>
           <ul className="list-disc list-inside space-y-0.5 text-xs">
-            <li>Profilul și datele personale</li>
-            <li>Toate animalele înregistrate</li>
-            <li>Dosarele medicale și vaccinările</li>
-            <li>Istoricul de greutate</li>
-            <li>Polițele de asigurare</li>
+            <li>{t.accountApp.deleteItemProfile}</li>
+            <li>{t.accountApp.deleteItemPets}</li>
+            <li>{t.accountApp.deleteItemMedicalRecords}</li>
+            <li>{t.accountApp.deleteItemWeightHistory}</li>
+            <li>{t.accountApp.deleteItemInsurance}</li>
           </ul>
         </div>
 
@@ -51,7 +54,7 @@ export default function DeleteAccountClient() {
                 onChange={(e) => setConfirmed(e.target.checked)}
               />
               <span className="text-sm" style={{ color: "var(--foreground)" }}>
-                Înțeleg că această acțiune este permanentă și toate datele mele vor fi șterse definitiv.
+                {t.accountApp.confirmCheckboxLabel}
               </span>
             </label>
             <button
@@ -59,7 +62,7 @@ export default function DeleteAccountClient() {
               className="w-full rounded-full py-3 text-sm font-semibold opacity-40 cursor-not-allowed"
               style={{ background: "#ef4444", color: "#fff" }}
             >
-              Confirmă ștergerea contului
+              {t.accountApp.confirmButton}
             </button>
           </div>
         ) : (
@@ -75,7 +78,7 @@ export default function DeleteAccountClient() {
               className="w-full rounded-full py-3 text-sm font-semibold transition-colors"
               style={{ background: "#ef4444", color: "#fff", opacity: pending ? 0.7 : 1 }}
             >
-              {pending ? "Se șterge contul..." : "Confirmă ștergerea contului"}
+              {pending ? t.accountApp.deletingButton : t.accountApp.confirmButton}
             </button>
           </form>
         )}
@@ -85,7 +88,7 @@ export default function DeleteAccountClient() {
           className="mt-4 block text-center text-sm hover:underline"
           style={{ color: "var(--muted)" }}
         >
-          Anulează
+          {t.accountApp.cancelLink}
         </a>
       </div>
     </div>
