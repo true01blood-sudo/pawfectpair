@@ -2,7 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
+
+async function getTranslations() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  return getT(locale);
+}
 
 const VALID_SERVICES = [
   "dog_walking", "home_visits", "sitting_at_owner", "sitting_at_sitter",
@@ -38,9 +46,18 @@ export async function registerPensiune(formData: FormData) {
   const photo_url = String(formData.get("photo_url") ?? "").trim() || null;
   const photos = formData.getAll("photos").map(String).filter(Boolean).slice(0, 6);
 
-  if (!title || title.length < 3) throw new Error("Numele unității e obligatoriu (minim 3 caractere).");
-  if (!city) throw new Error("Orașul e obligatoriu.");
-  if (services.length === 0) throw new Error("Alege cel puțin un serviciu oferit.");
+  if (!title || title.length < 3) {
+    const t = await getTranslations();
+    throw new Error(t.boardingApp.errorTitleRequired);
+  }
+  if (!city) {
+    const t = await getTranslations();
+    throw new Error(t.boardingApp.errorCityRequired);
+  }
+  if (services.length === 0) {
+    const t = await getTranslations();
+    throw new Error(t.boardingApp.errorServiceRequired);
+  }
 
   // Trebuie promovat la rolul "pensiune" ÎNAINTE de insert: politica RLS de
   // INSERT pe petday_listings cere deja rolul 'pensiune'/'admin' — dacă am
@@ -85,7 +102,10 @@ export async function submitPensiuneReview(listingId: string, formData: FormData
 
   const rating = Number(formData.get("rating") ?? 0);
   const comment = String(formData.get("comment") ?? "").trim() || null;
-  if (rating < 1 || rating > 5) throw new Error("Alege o notă între 1 și 5 stele.");
+  if (rating < 1 || rating > 5) {
+    const t = await getTranslations();
+    throw new Error(t.boardingApp.errorRatingRequired);
+  }
 
   const { error } = await supabase
     .from("petday_reviews")
@@ -107,7 +127,10 @@ export async function createBooking(listingId: string, formData: FormData) {
   const ends_at = String(formData.get("ends_at") ?? "");
   const note = String(formData.get("note") ?? "").trim() || null;
 
-  if (!starts_at || !ends_at) throw new Error("Perioada este obligatorie.");
+  if (!starts_at || !ends_at) {
+    const t = await getTranslations();
+    throw new Error(t.boardingApp.errorPeriodRequired);
+  }
 
   const { error } = await supabase.from("petday_bookings").insert({
     listing_id: listingId,

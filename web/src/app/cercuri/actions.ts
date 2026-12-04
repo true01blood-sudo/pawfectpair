@@ -2,7 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
+
+async function getLocalT() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  return getT(locale);
+}
 
 export async function joinCircle(circleId: string) {
   const supabase = await createClient();
@@ -47,9 +55,18 @@ export async function createCircle(formData: FormData) {
   const species = String(formData.get("species") ?? "general");
   const city = String(formData.get("city") ?? "").trim() || null;
 
-  if (name.length < 3) throw new Error("Numele cercului trebuie să aibă cel puțin 3 caractere.");
-  if (!["club", "rescue", "events"].includes(type)) throw new Error("Tip invalid.");
-  if (!["general", "caine", "pisica", "altele"].includes(species)) throw new Error("Specie invalidă.");
+  if (name.length < 3) {
+    const t = await getLocalT();
+    throw new Error(t.circlesApp.errors.nameTooShort);
+  }
+  if (!["club", "rescue", "events"].includes(type)) {
+    const t = await getLocalT();
+    throw new Error(t.circlesApp.errors.invalidType);
+  }
+  if (!["general", "caine", "pisica", "altele"].includes(species)) {
+    const t = await getLocalT();
+    throw new Error(t.circlesApp.errors.invalidSpecies);
+  }
 
   const { data, error } = await supabase
     .from("circles")

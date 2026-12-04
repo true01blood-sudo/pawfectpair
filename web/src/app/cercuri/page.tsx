@@ -1,22 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
 import { joinCircle, leaveCircle } from "./actions";
+import { getT, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Cercuri — PetCare",
   description: "Cluburi, echipe rescue și organizatori de events pentru iubitorii de animale.",
 };
 
-const TYPE_LABELS: Record<string, string> = {
-  club: "Club",
-  rescue: "Rescue",
-  events: "Events",
-};
-
+// Codurile de tip/specie rămân neschimbate (folosite în query string și
+// filtrare Supabase); doar etichetele afișate sunt traduse mai jos prin `t`.
 const TYPE_COLORS: Record<string, { bg: string; text: string }> = {
   club: { bg: "color-mix(in srgb, var(--primary) 12%, transparent)", text: "var(--primary)" },
   rescue: { bg: "color-mix(in srgb, #ef4444 12%, transparent)", text: "#ef4444" },
@@ -30,18 +28,28 @@ const SPECIES_EMOJI: Record<string, string> = {
   altele: "🦜",
 };
 
-const TABS = [
-  { id: "", label: "Toate" },
-  { id: "club", label: "Cluburi" },
-  { id: "rescue", label: "Rescue" },
-  { id: "events", label: "Events" },
-];
-
 export default async function CercuriPage({
   searchParams,
 }: {
   searchParams: Promise<{ tip?: string; specie?: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const TYPE_LABELS: Record<string, string> = {
+    club: t.circlesApp.typeLabels.club,
+    rescue: t.circlesApp.typeLabels.rescue,
+    events: t.circlesApp.typeLabels.events,
+  };
+
+  const TABS = [
+    { id: "", label: t.circlesApp.tabs.all },
+    { id: "club", label: t.circlesApp.tabs.club },
+    { id: "rescue", label: t.circlesApp.tabs.rescue },
+    { id: "events", label: t.circlesApp.tabs.events },
+  ];
+
   const { tip, specie } = await searchParams;
   const supabase = await createClient();
   const user = await getUser();
@@ -83,10 +91,10 @@ export default async function CercuriPage({
         {/* Header */}
         <div className="mb-6">
           <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-            Cercuri
+            {t.circlesApp.list.title}
           </h1>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-            Cluburi de rasă, echipe rescue și comunități de pet owners din toată România.
+            {t.circlesApp.list.subtitle}
           </p>
         </div>
 
@@ -114,11 +122,11 @@ export default async function CercuriPage({
         {/* Species filter */}
         <div className="flex flex-wrap gap-2 mb-6">
           {[
-            { id: "", label: "Toate speciile", emoji: "🐾" },
-            { id: "caine", label: "Câini", emoji: "🐶" },
-            { id: "pisica", label: "Pisici", emoji: "🐱" },
-            { id: "general", label: "General", emoji: "🌐" },
-            { id: "altele", label: "Altele", emoji: "🦜" },
+            { id: "", label: t.circlesApp.speciesFilter.all, emoji: "🐾" },
+            { id: "caine", label: t.circlesApp.speciesFilter.dog, emoji: "🐶" },
+            { id: "pisica", label: t.circlesApp.speciesFilter.cat, emoji: "🐱" },
+            { id: "general", label: t.circlesApp.speciesFilter.general, emoji: "🌐" },
+            { id: "altele", label: t.circlesApp.speciesFilter.other, emoji: "🦜" },
           ].map((s) => (
             <Link
               key={s.id}
@@ -185,7 +193,7 @@ export default async function CercuriPage({
 
                     <div className="mt-3 flex items-center justify-between">
                       <span className="text-xs" style={{ color: "var(--muted)" }}>
-                        👥 {circle.member_count} membri
+                        👥 {circle.member_count} {t.circlesApp.list.membersSuffix}
                       </span>
                       {user ? (
                         <form action={(isJoined ? leaveCircle : joinCircle).bind(null, circle.id)}>
@@ -198,7 +206,7 @@ export default async function CercuriPage({
                                 : { background: "var(--primary)", color: "#fff" }
                             }
                           >
-                            {isJoined ? "Înscris ✓" : "Alătură-te"}
+                            {isJoined ? t.circlesApp.list.joined : t.circlesApp.list.join}
                           </button>
                         </form>
                       ) : (
@@ -207,7 +215,7 @@ export default async function CercuriPage({
                           className="rounded-full px-3 py-1.5 text-xs font-semibold"
                           style={{ background: "var(--primary)", color: "#fff" }}
                         >
-                          Alătură-te
+                          {t.circlesApp.list.join}
                         </Link>
                       )}
                     </div>
@@ -223,17 +231,17 @@ export default async function CercuriPage({
           >
             <div className="text-5xl mb-4">⭕</div>
             <h2 className="text-lg font-semibold mb-2" style={{ color: "var(--foreground)" }}>
-              Niciun cerc {tip ? `de tip "${TYPE_LABELS[tip]?.toLowerCase()}"` : ""} momentan
+              {tip ? t.circlesApp.list.noCirclesTitleOfType.replace("{type}", (TYPE_LABELS[tip] ?? tip).toLowerCase()) : t.circlesApp.list.noCirclesTitleAll}
             </h2>
             <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
-              Fii primul care creează un club, o echipă rescue sau organizează events.
+              {t.circlesApp.list.noCirclesSubtitle}
             </p>
             {user && (
               <Link
                 href="/cercuri/creeaza"
                 className="inline-flex rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
               >
-                + Creează un cerc
+                {t.circlesApp.list.createLinkEmpty}
               </Link>
             )}
           </div>
@@ -246,7 +254,7 @@ export default async function CercuriPage({
               href="/cercuri/creeaza"
               className="inline-flex items-center gap-2 rounded-full border-2 border-primary px-6 py-2.5 text-sm font-semibold text-primary hover:bg-primary hover:text-white transition-colors"
             >
-              + Creează un cerc nou
+              {t.circlesApp.list.createLinkMore}
             </Link>
           </div>
         )}

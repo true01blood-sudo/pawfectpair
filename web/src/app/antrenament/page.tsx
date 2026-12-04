@@ -1,22 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
 import { isBoosted } from "@/lib/boost";
+import { getT, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Training & Dresaj — PetCare",
   description: "Antrenori certificați pentru dresaj și sesiuni de training pentru câini și pisici.",
-};
-
-const SPECIALTY_LABELS: Record<string, string> = {
-  obedience: "Ascultare",
-  behavior: "Comportament",
-  agility: "Agility",
-  puppy: "Pui",
-  protection: "Protecție",
-  therapy: "Terapie",
 };
 
 const SPECIALTY_EMOJI: Record<string, string> = {
@@ -29,6 +22,11 @@ const SPECIALTY_EMOJI: Record<string, string> = {
 };
 
 export default async function AntrenamentPage() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  const SPECIALTY_LABELS: Record<string, string> = t.trainingApp.specialtyLabels;
+
   const supabase = await createClient();
   const user = await getUser();
 
@@ -51,18 +49,18 @@ export default async function AntrenamentPage() {
           {/* Header */}
           <div className="mb-6">
             <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-              Training & Dresaj
+              {t.trainingApp.pageTitle}
             </h1>
             <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-              Antrenori verificați, specializați pe comportament, ascultare și agility.
+              {t.trainingApp.pageSubtitle}
             </p>
           </div>
 
           {/* Quick Stats */}
           <div className="grid grid-cols-2 gap-3 mb-6">
             {[
-              { emoji: "🎓", label: "Antrenori", value: `${trainers?.length ?? 0}` },
-              { emoji: "⭐", label: "Experiență medie", value: `${avgExperience} ani` },
+              { emoji: "🎓", label: t.trainingApp.statLabelTrainers, value: `${trainers?.length ?? 0}` },
+              { emoji: "⭐", label: t.trainingApp.statLabelAvgExperience, value: `${avgExperience} ${t.trainingApp.yearPlural}` },
             ].map((stat) => (
               <div
                 key={stat.label}
@@ -88,7 +86,7 @@ export default async function AntrenamentPage() {
                 >
                   {isBoosted(trainer.boost_until) && (
                     <span className="mb-2 inline-block rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white">
-                      ⭐ Promovat
+                      ⭐ {t.trainingApp.promotedBadge}
                     </span>
                   )}
                   <div className="flex items-center gap-3 mb-3">
@@ -121,7 +119,7 @@ export default async function AntrenamentPage() {
                   </div>
 
                   <p className="text-xs mb-2" style={{ color: "var(--muted)" }}>
-                    {trainer.experience_years} {trainer.experience_years === 1 ? "an" : "ani"} experiență
+                    {trainer.experience_years} {trainer.experience_years === 1 ? t.trainingApp.yearSingular : t.trainingApp.yearPlural} {t.trainingApp.experienceSuffix}
                   </p>
 
                   {(trainer.specialties as string[]).length > 0 && (
@@ -146,7 +144,7 @@ export default async function AntrenamentPage() {
                       className="rounded-full px-4 py-1.5 text-xs font-semibold text-white"
                       style={{ background: "var(--primary)" }}
                     >
-                      {user ? "Vezi profilul →" : "Autentifică-te"}
+                      {user ? t.trainingApp.viewProfileCta : t.trainingApp.loginCta}
                     </span>
                   </div>
                 </Link>
@@ -159,10 +157,10 @@ export default async function AntrenamentPage() {
             >
               <div className="text-4xl mb-3">🎓</div>
               <p className="font-semibold" style={{ color: "var(--foreground)" }}>
-                Niciun trainer momentan
+                {t.trainingApp.emptyTitle}
               </p>
               <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
-                Revino în curând — traineri noi se adaugă constant.
+                {t.trainingApp.emptySubtitle}
               </p>
             </div>
           )}

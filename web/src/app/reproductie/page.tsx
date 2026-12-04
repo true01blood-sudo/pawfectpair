@@ -1,19 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
 import { StarsDisplay } from "@/components/Stars";
+import { getT, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Reproducție & Breeding — PetCare",
   description: "Marketplace reproducție responsabilă: parteneri verificați, pedigree și teste de sănătate.",
-};
-
-const GENDER_LABEL: Record<string, string> = {
-  mascul: "Mascul ♂",
-  femela: "Femelă ♀",
 };
 
 const GENDER_COLOR: Record<string, { bg: string; text: string }> = {
@@ -21,18 +18,27 @@ const GENDER_COLOR: Record<string, { bg: string; text: string }> = {
   femela: { bg: "color-mix(in srgb, #ec4899 12%, transparent)", text: "#db2777" },
 };
 
-const SPECIES_TABS = [
-  { id: "", label: "Toate", emoji: "🐾" },
-  { id: "caine", label: "Câini", emoji: "🐶" },
-  { id: "pisica", label: "Pisici", emoji: "🐱" },
-  { id: "altele", label: "Altele", emoji: "🦜" },
-];
-
 export default async function ReproductiePage({
   searchParams,
 }: {
   searchParams: Promise<{ specie?: string; rasa?: string; gen?: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const GENDER_LABEL: Record<string, string> = {
+    mascul: t.breedingApp.genderMale,
+    femela: t.breedingApp.genderFemale,
+  };
+
+  const SPECIES_TABS = [
+    { id: "", label: t.breedingApp.speciesAll, emoji: "🐾" },
+    { id: "caine", label: t.breedingApp.speciesDogs, emoji: "🐶" },
+    { id: "pisica", label: t.breedingApp.speciesCats, emoji: "🐱" },
+    { id: "altele", label: t.breedingApp.speciesOther, emoji: "🦜" },
+  ];
+
   const { specie, rasa, gen } = await searchParams;
   const supabase = await createClient();
 
@@ -80,10 +86,10 @@ export default async function ReproductiePage({
           <div className="mb-5 flex items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-                Caută partener de reproducție
+                {t.breedingApp.pageTitle}
               </h1>
               <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-                Parteneri verificați cu teste de sănătate și pedigree.
+                {t.breedingApp.pageSubtitle}
               </p>
             </div>
             {user && (
@@ -91,7 +97,7 @@ export default async function ReproductiePage({
                 href="/reproductie/adauga"
                 className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
               >
-                + Adaugă anunț
+                {t.breedingApp.addListingCta}
               </Link>
             )}
           </div>
@@ -125,7 +131,7 @@ export default async function ReproductiePage({
                 type="text"
                 name="rasa"
                 defaultValue={rasa ?? ""}
-                placeholder="Rasă..."
+                placeholder={t.breedingApp.breedSearchPlaceholder}
                 className="flex-1 rounded-full border px-4 py-2 text-sm outline-none focus:border-primary transition-colors"
                 style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", color: "var(--foreground)" }}
               />
@@ -133,16 +139,16 @@ export default async function ReproductiePage({
                 type="submit"
                 className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
               >
-                Caută
+                {t.breedingApp.searchCta}
               </button>
             </form>
 
             {/* Gender filter */}
             <div className="flex gap-1">
               {[
-                { id: "", label: "Ambele" },
-                { id: "mascul", label: "Mascul ♂" },
-                { id: "femela", label: "Femelă ♀" },
+                { id: "", label: t.breedingApp.genderAll },
+                { id: "mascul", label: t.breedingApp.genderMale },
+                { id: "femela", label: t.breedingApp.genderFemale },
               ].map((g) => (
                 <Link
                   key={g.id}
@@ -171,17 +177,17 @@ export default async function ReproductiePage({
             <span className="text-xl shrink-0">🏆</span>
             <div>
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Reproducție responsabilă
+                {t.breedingApp.bannerTitle}
               </p>
               <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-                Solicită întotdeauna teste de sănătate și pedigree înainte de a continua. PetCare verifică crescătorii la cerere.
+                {t.breedingApp.bannerBody}
               </p>
             </div>
           </div>
 
           {/* Results count */}
           <p className="text-xs mb-4" style={{ color: "var(--muted)" }}>
-            {listings?.length ?? 0} parteneri disponibili
+            {listings?.length ?? 0} {t.breedingApp.resultsCountSuffix}
           </p>
 
           {/* Listings grid */}
@@ -228,7 +234,7 @@ export default async function ReproductiePage({
                             className="rounded-full px-2 py-0.5 text-[10px] font-bold"
                             style={{ background: "rgba(255,255,255,0.9)", color: "#7c3aed" }}
                           >
-                            📜 Pedigree
+                            📜 {t.breedingApp.pedigreeBadge}
                           </span>
                         )}
                         {listing.is_champion && (
@@ -236,7 +242,7 @@ export default async function ReproductiePage({
                             className="rounded-full px-2 py-0.5 text-[10px] font-bold"
                             style={{ background: "rgba(255,255,255,0.9)", color: "#d97706" }}
                           >
-                            🏆 Show champion
+                            🏆 {t.breedingApp.showChampionBadge}
                           </span>
                         )}
                       </div>
@@ -246,7 +252,7 @@ export default async function ReproductiePage({
                           className="absolute top-2 right-2 rounded-full px-2 py-0.5 text-[10px] font-bold"
                           style={{ background: "rgba(255,255,255,0.9)", color: "#16a34a" }}
                         >
-                          ✓ {healthTests.length} teste
+                          ✓ {healthTests.length} {t.breedingApp.testsBadgeSuffix}
                         </span>
                       )}
                     </div>
@@ -258,7 +264,7 @@ export default async function ReproductiePage({
 
                       <div className="flex flex-wrap gap-2 text-xs mb-3" style={{ color: "var(--muted)" }}>
                         {listing.breed && <span>🏷️ {listing.breed}</span>}
-                        {listing.age_years && <span>· {listing.age_years} ani</span>}
+                        {listing.age_years && <span>· {listing.age_years} {t.breedingApp.yearsUnitPlural}</span>}
                         {listing.city && <span>· 📍 {listing.city}</span>}
                       </div>
 
@@ -294,7 +300,7 @@ export default async function ReproductiePage({
                         <div className="flex gap-1.5 mb-3">
                           {offspringPhotos.slice(0, 4).map((url, i) => (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img key={i} src={url} alt={`Pui ${i + 1}`} className="h-10 w-10 rounded-lg object-cover" />
+                            <img key={i} src={url} alt={`${t.breedingApp.offspringPhotoAlt} ${i + 1}`} className="h-10 w-10 rounded-lg object-cover" />
                           ))}
                           {offspringPhotos.length > 4 && (
                             <div
@@ -314,7 +320,7 @@ export default async function ReproductiePage({
                             <StarsDisplay rating={avgRating} count={ratings.length} />
                           ) : <span />}
                           {(listing.litters_count > 0 || listing.offspring_count > 0) && (
-                            <span>{listing.litters_count} litere · {listing.offspring_count} pui</span>
+                            <span>{listing.litters_count} {t.breedingApp.littersUnit} · {listing.offspring_count} {t.breedingApp.offspringUnit}</span>
                           )}
                         </div>
                       ) : null}
@@ -325,13 +331,13 @@ export default async function ReproductiePage({
                             {listing.price_info}
                           </span>
                         ) : (
-                          <span className="text-sm" style={{ color: "var(--muted)" }}>Preț la cerere</span>
+                          <span className="text-sm" style={{ color: "var(--muted)" }}>{t.breedingApp.priceOnRequest}</span>
                         )}
                         <span
                           className="rounded-full px-3 py-1.5 text-xs font-bold text-white"
                           style={{ background: "var(--primary)" }}
                         >
-                          Detalii →
+                          {t.breedingApp.detailsCta}
                         </span>
                       </div>
                     </div>
@@ -346,17 +352,17 @@ export default async function ReproductiePage({
             >
               <div className="text-5xl mb-4">🌸</div>
               <h2 className="text-lg font-semibold mb-2" style={{ color: "var(--foreground)" }}>
-                Niciun anunț{specie ? ` pentru ${SPECIES_TABS.find(s => s.id === specie)?.label}` : ""} momentan
+                {t.breedingApp.emptyTitleNone}{specie ? ` ${t.breedingApp.emptyTitleFor} ${SPECIES_TABS.find(s => s.id === specie)?.label}` : ""} {t.breedingApp.emptyTitleSuffix}
               </h2>
               <p className="text-sm mb-5" style={{ color: "var(--muted)" }}>
-                Fii primul care adaugă un anunț de reproducție responsabilă.
+                {t.breedingApp.emptySubtitle}
               </p>
               {user && (
                 <Link
                   href="/reproductie/adauga"
                   className="inline-flex rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
                 >
-                  + Adaugă primul anunț
+                  {t.breedingApp.addFirstListingCta}
                 </Link>
               )}
               {!user && (
@@ -364,7 +370,7 @@ export default async function ReproductiePage({
                   href="/login"
                   className="inline-flex rounded-full bg-primary px-6 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
                 >
-                  Autentifică-te pentru a adăuga
+                  {t.breedingApp.loginToAddCta}
                 </Link>
               )}
             </div>

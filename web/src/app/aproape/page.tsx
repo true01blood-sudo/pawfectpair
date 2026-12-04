@@ -1,15 +1,10 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { isBoosted } from "@/lib/boost";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
-
-const CATEGORY_META: Record<string, { emoji: string; label: string }> = {
-  pet_shop: { emoji: "🛍️", label: "Magazine" },
-  shelter: { emoji: "🏠", label: "Adăposturi & adopții" },
-  trainer: { emoji: "🎓", label: "Traineri" },
-  transport: { emoji: "🚚", label: "Transport animale" },
-};
+import { getT, type Locale } from "@/lib/i18n";
 
 const PAGE_SIZE = 60;
 
@@ -18,6 +13,17 @@ export default async function AproapePage({
 }: {
   searchParams: Promise<{ categorie?: string; oras?: string; pagina?: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const CATEGORY_META: Record<string, { emoji: string; label: string }> = {
+    pet_shop: { emoji: "🛍️", label: t.nearbyApp.categoryPetShop },
+    shelter: { emoji: "🏠", label: t.nearbyApp.categoryShelter },
+    trainer: { emoji: "🎓", label: t.nearbyApp.categoryTrainer },
+    transport: { emoji: "🚚", label: t.nearbyApp.categoryTransport },
+  };
+
   const { categorie, oras } = await searchParams;
   const page = Math.max(1, parseInt((await searchParams).pagina ?? "1", 10) || 1);
   const supabase = await createClient();
@@ -78,9 +84,9 @@ export default async function AproapePage({
     <>
       <AppShell>
         <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
-          <h1 className="text-xl font-bold" style={{ color: "var(--foreground)" }}>Aproape de tine</h1>
+          <h1 className="text-xl font-bold" style={{ color: "var(--foreground)" }}>{t.nearbyApp.title}</h1>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-            Magazine pentru animale, adăposturi/centre de adopție și traineri — din OpenStreetMap și Asociația Chinologică Română.
+            {t.nearbyApp.subtitle}
           </p>
 
           {/* Filtru categorie */}
@@ -92,7 +98,7 @@ export default async function AproapePage({
                 ? { borderColor: "var(--primary)", background: "var(--primary)", color: "white" }
                 : { borderColor: "var(--card-border)", color: "var(--muted)" }}
             >
-              Toate
+              {t.nearbyApp.categoryAll}
             </Link>
             {Object.entries(CATEGORY_META).map(([key, meta]) => (
               <Link
@@ -118,7 +124,7 @@ export default async function AproapePage({
                   ? { borderColor: "var(--primary)", color: "var(--primary)" }
                   : { borderColor: "var(--card-border)", color: "var(--muted)" }}
               >
-                Toate orașele
+                {t.nearbyApp.cityAll}
               </Link>
               {cities.slice(0, 20).map((c) => (
                 <Link
@@ -137,15 +143,15 @@ export default async function AproapePage({
 
           <div className="mt-6 mb-3">
             <h2 className="text-sm font-bold uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-              {totalCount} {totalCount === 1 ? "rezultat" : "rezultate"}
-              {totalPages > 1 && ` · pagina ${page} din ${totalPages}`}
+              {totalCount} {totalCount === 1 ? t.nearbyApp.resultSingular : t.nearbyApp.resultPlural}
+              {totalPages > 1 && ` · ${t.nearbyApp.pageLabel} ${page} ${t.nearbyApp.ofLabel} ${totalPages}`}
             </h2>
           </div>
 
           {(filtered ?? []).length === 0 ? (
             <div className="rounded-2xl border-2 border-dashed p-10 text-center" style={{ borderColor: "var(--card-border)" }}>
               <p className="text-3xl mb-2">🔍</p>
-              <p className="font-semibold" style={{ color: "var(--foreground)" }}>Niciun rezultat pentru acest filtru</p>
+              <p className="font-semibold" style={{ color: "var(--foreground)" }}>{t.nearbyApp.noResultsTitle}</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3">
@@ -162,12 +168,12 @@ export default async function AproapePage({
                       <div className="flex items-center gap-1 shrink-0">
                         {isBoosted(r.boost_until) && (
                           <span className="text-[10px] font-semibold rounded-full px-2 py-0.5 text-white" style={{ background: "var(--primary)" }}>
-                            ⭐ Promovat
+                            ⭐ {t.nearbyApp.promotedBadge}
                           </span>
                         )}
                         {r.verified && (
                           <span className="text-[10px] font-semibold rounded-full px-2 py-0.5" style={{ background: "var(--success-bg, #DCFCE7)", color: "var(--success, #16A34A)" }}>
-                            Verificat
+                            {t.nearbyApp.verifiedBadge}
                           </span>
                         )}
                       </div>
@@ -186,12 +192,12 @@ export default async function AproapePage({
                         <a href={`tel:${r.phone}`} className="hover:text-primary" style={{ color: "var(--primary)" }}>📞 {r.phone}</a>
                       )}
                       {r.website && (
-                        <a href={r.website} target="_blank" rel="noopener noreferrer" className="hover:text-primary" style={{ color: "var(--primary)" }}>🌐 Website</a>
+                        <a href={r.website} target="_blank" rel="noopener noreferrer" className="hover:text-primary" style={{ color: "var(--primary)" }}>🌐 {t.nearbyApp.websiteLabel}</a>
                       )}
                     </div>
                     {!r.user_id && user && (
                       <Link href={`/revendica/business/${r.id}`} className="mt-2 text-xs font-semibold hover:underline" style={{ color: "var(--muted)" }}>
-                        🏷️ E al tău? Revendică anunțul →
+                        🏷️ {t.nearbyApp.claimPrompt}
                       </Link>
                     )}
                   </div>
@@ -208,7 +214,7 @@ export default async function AproapePage({
                   className="flex min-h-9 items-center rounded-full border px-4 text-sm font-medium transition-colors"
                   style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                 >
-                  ← Pagina anterioară
+                  ← {t.nearbyApp.prevPage}
                 </Link>
               )}
               {page < totalPages && (
@@ -217,7 +223,7 @@ export default async function AproapePage({
                   className="flex min-h-9 items-center rounded-full border px-4 text-sm font-medium transition-colors"
                   style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                 >
-                  Pagina următoare →
+                  {t.nearbyApp.nextPage} →
                 </Link>
               )}
             </div>

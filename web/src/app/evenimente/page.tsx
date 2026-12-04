@@ -1,22 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
+import { getT, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Evenimente — PetCare",
   description: "Meetup-uri, competiții, expoziții și evenimente caritabile pentru iubitorii de animale.",
-};
-
-const TYPE_LABELS: Record<string, string> = {
-  meetup: "Meetup",
-  adoption: "Adopție",
-  competition: "Competiție",
-  training: "Training",
-  expo: "Expo",
-  charity: "Caritabil",
-  other: "Altele",
 };
 
 const TYPE_EMOJI: Record<string, string> = {
@@ -29,20 +21,34 @@ const TYPE_EMOJI: Record<string, string> = {
   other: "📌",
 };
 
-const TABS = [
-  { id: "", label: "Toate" },
-  { id: "meetup", label: "Meetup" },
-  { id: "adoption", label: "Adopție" },
-  { id: "competition", label: "Competiții" },
-  { id: "expo", label: "Expo" },
-  { id: "charity", label: "Caritabile" },
-];
-
 export default async function EvenimentePage({
   searchParams,
 }: {
   searchParams: Promise<{ tip?: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const TYPE_LABELS: Record<string, string> = {
+    meetup: t.eventsApp.typeLabels.meetup,
+    adoption: t.eventsApp.typeLabels.adoption,
+    competition: t.eventsApp.typeLabels.competition,
+    training: t.eventsApp.typeLabels.training,
+    expo: t.eventsApp.typeLabels.expo,
+    charity: t.eventsApp.typeLabels.charity,
+    other: t.eventsApp.typeLabels.other,
+  };
+
+  const TABS = [
+    { id: "", label: t.eventsApp.tabs.all },
+    { id: "meetup", label: t.eventsApp.tabs.meetup },
+    { id: "adoption", label: t.eventsApp.tabs.adoption },
+    { id: "competition", label: t.eventsApp.tabs.competition },
+    { id: "expo", label: t.eventsApp.tabs.expo },
+    { id: "charity", label: t.eventsApp.tabs.charity },
+  ];
+
   const { tip } = await searchParams;
   const supabase = await createClient();
   const user = await getUser();
@@ -77,16 +83,16 @@ export default async function EvenimentePage({
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-10">
           <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>Evenimente</h1>
+              <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>{t.eventsApp.list.title}</h1>
               <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-                Meetup-uri, competiții, expoziții și evenimente caritabile pentru comunitate.
+                {t.eventsApp.list.subtitle}
               </p>
             </div>
             <Link
               href={user ? "/evenimente/creeaza" : "/login"}
               className="inline-flex shrink-0 items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
             >
-              + Creează eveniment
+              {t.eventsApp.list.createLink}
             </Link>
           </div>
 
@@ -132,13 +138,13 @@ export default async function EvenimentePage({
                         </span>
                         <p className="font-bold text-sm mt-1 truncate" style={{ color: "var(--foreground)" }}>{e.title}</p>
                         <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-                          {new Date(e.starts_at).toLocaleDateString("ro-RO", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                          {new Date(e.starts_at).toLocaleDateString(t.eventsApp.list.dateLocale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                         </p>
                         <p className="text-xs" style={{ color: "var(--muted)" }}>📍 {e.location ?? e.city}</p>
                       </div>
                     </div>
                     <p className="mt-3 text-xs font-semibold" style={{ color: "var(--primary)" }}>
-                      {going}{e.max_participants ? `/${e.max_participants}` : ""} participan{going === 1 ? "t" : "ți"}
+                      {going}{e.max_participants ? `/${e.max_participants}` : ""} {going === 1 ? t.eventsApp.list.participantSingular : t.eventsApp.list.participantPlural}
                     </p>
                   </Link>
                 );
@@ -150,9 +156,9 @@ export default async function EvenimentePage({
               style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
             >
               <div className="text-4xl mb-3">📅</div>
-              <p className="font-semibold" style={{ color: "var(--foreground)" }}>Niciun eveniment programat</p>
+              <p className="font-semibold" style={{ color: "var(--foreground)" }}>{t.eventsApp.list.emptyTitle}</p>
               <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
-                Fii primul care creează un eveniment pentru comunitate.
+                {t.eventsApp.list.emptySubtitle}
               </p>
             </div>
           )}

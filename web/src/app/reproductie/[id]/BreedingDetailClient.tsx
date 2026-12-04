@@ -5,17 +5,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { StarsDisplay, StarsInput } from "@/components/Stars";
 import { submitBreedingReview } from "../actions";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 type Tab = "overview" | "pedigree" | "sanatate" | "premii" | "pui" | "recenzii";
-
-const TAB_LABELS: Record<Tab, string> = {
-  overview: "Prezentare",
-  pedigree: "Pedigree",
-  sanatate: "Sănătate",
-  premii: "Premii",
-  pui: "Pui",
-  recenzii: "Recenzii",
-};
 
 type Review = {
   user_id: string;
@@ -33,7 +26,7 @@ type Props = {
   isLoggedIn: boolean;
 };
 
-function GenderBadge({ gender }: { gender: string | null }) {
+function GenderBadge({ gender, maleLabel, femaleLabel }: { gender: string | null; maleLabel: string; femaleLabel: string }) {
   if (!gender) return null;
   const isMale = gender === "mascul";
   return (
@@ -44,12 +37,23 @@ function GenderBadge({ gender }: { gender: string | null }) {
         color: isMale ? "#2563eb" : "#db2777",
       }}
     >
-      {isMale ? "Mascul ♂" : "Femelă ♀"}
+      {isMale ? maleLabel : femaleLabel}
     </span>
   );
 }
 
 export default function BreedingDetailClient({ listing, owner, reviews, currentUserId, isLoggedIn }: Props) {
+  const locale = useLocale();
+  const t = getT(locale);
+  const TAB_LABELS: Record<Tab, string> = {
+    overview: t.breedingApp.tabLabels.overview,
+    pedigree: t.breedingApp.tabLabels.pedigree,
+    sanatate: t.breedingApp.tabLabels.health,
+    premii: t.breedingApp.tabLabels.awards,
+    pui: t.breedingApp.tabLabels.offspring,
+    recenzii: t.breedingApp.tabLabels.reviews,
+  };
+
   const [tab, setTab] = useState<Tab>("overview");
   const [inquirySent, setInquirySent] = useState(false);
   const [shared, setShared] = useState(false);
@@ -73,7 +77,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
   const offspringPhotos = (listing.offspring_photos as string[] | null) ?? [];
   const listingId = listing.id as string;
 
-  const ownerName = (owner?.full_name as string | null) ?? "Proprietar";
+  const ownerName = (owner?.full_name as string | null) ?? t.breedingApp.ownerFallbackName;
   const ownerVerified = (owner?.is_verified as boolean | null) ?? false;
 
   const gallery = [photoUrl, ...photos].filter(Boolean) as string[];
@@ -94,7 +98,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <polyline points="15 18 9 12 15 6"/>
           </svg>
-          Înapoi la listing
+          {t.breedingApp.backToListingLabel}
         </Link>
       </div>
 
@@ -117,7 +121,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
         <div className="absolute top-3 right-3 flex gap-2">
           <button
             type="button"
-            onClick={() => alert("Salvarea anunțurilor favorite vine într-o versiune viitoare.")}
+            onClick={() => alert(t.breedingApp.favoriteComingSoonAlert)}
             className="h-9 w-9 rounded-full bg-white/90 flex items-center justify-center shadow transition-colors hover:bg-white"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2">
@@ -139,7 +143,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
               }
             }}
             className="h-9 w-9 rounded-full bg-white/90 flex items-center justify-center shadow transition-colors hover:bg-white"
-            title={shared ? "Link copiat" : "Distribuie"}
+            title={shared ? t.breedingApp.linkCopiedTitle : t.breedingApp.shareTitle}
           >
             {shared ? (
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2.5">
@@ -179,17 +183,17 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
             )}
           </div>
           <div className="flex flex-wrap gap-2 items-center">
-            <GenderBadge gender={gender} />
+            <GenderBadge gender={gender} maleLabel={t.breedingApp.genderMale} femaleLabel={t.breedingApp.genderFemale} />
             {isChampion && (
               <span className="rounded-full px-2.5 py-0.5 text-[11px] font-bold" style={{ background: "color-mix(in srgb, #d97706 15%, transparent)", color: "#d97706" }}>
-                🏆 Show champion
+                🏆 {t.breedingApp.showChampionBadge}
               </span>
             )}
             {breed && (
               <span className="text-sm" style={{ color: "var(--muted)" }}>{breed}</span>
             )}
             {ageYears && (
-              <span className="text-sm" style={{ color: "var(--muted)" }}>· {ageYears} ani</span>
+              <span className="text-sm" style={{ color: "var(--muted)" }}>· {ageYears} {t.breedingApp.yearsUnitPlural}</span>
             )}
             {city && (
               <span className="text-sm" style={{ color: "var(--muted)" }}>· 📍 {city}</span>
@@ -217,14 +221,14 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
                 </svg>
               )}
             </div>
-            <p className="text-xs" style={{ color: "var(--muted)" }}>Crescător verificat</p>
+            <p className="text-xs" style={{ color: "var(--muted)" }}>{t.breedingApp.verifiedBreederLabel}</p>
           </div>
           <Link
             href={isLoggedIn ? "#contact" : "/login"}
             className="rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors hover:border-primary hover:text-primary"
             style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
           >
-            Contact
+            {t.breedingApp.contactCta}
           </Link>
         </div>
 
@@ -278,7 +282,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
                 style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
               >
                 <h3 className="font-bold text-sm mb-2" style={{ color: "var(--foreground)" }}>
-                  Despre {title}
+                  {t.breedingApp.aboutPrefix} {title}
                 </h3>
                 <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>{description}</p>
               </div>
@@ -287,7 +291,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
                 className="rounded-2xl border p-4 text-center"
                 style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
               >
-                <p className="text-sm" style={{ color: "var(--muted)" }}>Proprietarul nu a adăugat descriere.</p>
+                <p className="text-sm" style={{ color: "var(--muted)" }}>{t.breedingApp.noDescriptionText}</p>
               </div>
             )}
           </div>
@@ -298,12 +302,12 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
             className="rounded-2xl border p-4"
             style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
           >
-            <h3 className="font-bold text-sm mb-2" style={{ color: "var(--foreground)" }}>📜 Informații pedigree</h3>
+            <h3 className="font-bold text-sm mb-2" style={{ color: "var(--foreground)" }}>📜 {t.breedingApp.pedigreeSectionTitle}</h3>
             {pedigreeInfo ? (
               <p className="text-sm leading-relaxed whitespace-pre-line" style={{ color: "var(--foreground)" }}>{pedigreeInfo}</p>
             ) : (
               <p className="text-sm" style={{ color: "var(--muted)" }}>
-                Proprietarul nu a adăugat informații de pedigree. Solicită certificatul oficial înainte de a continua.
+                {t.breedingApp.noPedigreeText}
               </p>
             )}
           </div>
@@ -314,7 +318,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
             className="rounded-2xl border p-4 space-y-3"
             style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
           >
-            <h3 className="font-bold text-sm" style={{ color: "var(--foreground)" }}>Teste de sănătate</h3>
+            <h3 className="font-bold text-sm" style={{ color: "var(--foreground)" }}>{t.breedingApp.healthTestsSectionTitle}</h3>
             {healthTests.length > 0 ? (
               <div className="space-y-2">
                 {healthTests.map((test) => (
@@ -329,14 +333,14 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
                       className="text-xs font-semibold rounded-full px-2 py-0.5"
                       style={{ background: "color-mix(in srgb, #16a34a 12%, transparent)", color: "#16a34a" }}
                     >
-                      Clear
+                      {t.breedingApp.testClearBadge}
                     </span>
                   </div>
                 ))}
               </div>
             ) : (
               <p className="text-sm" style={{ color: "var(--muted)" }}>
-                Proprietarul nu a adăugat teste de sănătate. Solicită documentele înainte de a continua.
+                {t.breedingApp.noHealthTestsText}
               </p>
             )}
           </div>
@@ -350,7 +354,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
             {isChampion && (
               <div className="flex items-center gap-2 mb-3 rounded-xl p-3" style={{ background: "color-mix(in srgb, #d97706 10%, transparent)" }}>
                 <span className="text-2xl">🏆</span>
-                <span className="text-sm font-bold" style={{ color: "#d97706" }}>Câștigător de expoziții (show champion)</span>
+                <span className="text-sm font-bold" style={{ color: "#d97706" }}>{t.breedingApp.championBadgeText}</span>
               </div>
             )}
             {awards.length > 0 ? (
@@ -364,8 +368,8 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
             ) : !isChampion ? (
               <div className="text-center py-6">
                 <div className="text-4xl mb-3">🏆</div>
-                <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>Niciun premiu adăugat</p>
-                <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>Proprietarul nu a adăugat premii sau titluri.</p>
+                <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{t.breedingApp.noAwardsTitle}</p>
+                <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>{t.breedingApp.noAwardsText}</p>
               </div>
             ) : null}
           </div>
@@ -380,11 +384,11 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div className="rounded-xl p-3 text-center" style={{ background: "var(--surface)" }}>
                   <p className="text-xl font-bold" style={{ color: "var(--primary)" }}>{littersCount}</p>
-                  <p className="text-xs" style={{ color: "var(--muted)" }}>litere</p>
+                  <p className="text-xs" style={{ color: "var(--muted)" }}>{t.breedingApp.littersUnit}</p>
                 </div>
                 <div className="rounded-xl p-3 text-center" style={{ background: "var(--surface)" }}>
                   <p className="text-xl font-bold" style={{ color: "var(--primary)" }}>{offspringCount}</p>
-                  <p className="text-xs" style={{ color: "var(--muted)" }}>pui crescuți</p>
+                  <p className="text-xs" style={{ color: "var(--muted)" }}>{t.breedingApp.offspringGrownLabel}</p>
                 </div>
               </div>
             )}
@@ -392,15 +396,15 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
               <div className="grid grid-cols-3 gap-2">
                 {offspringPhotos.map((url, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={url} alt={`Pui ${i + 1}`} className="aspect-square rounded-xl object-cover" />
+                  <img key={i} src={url} alt={`${t.breedingApp.offspringPhotoAlt} ${i + 1}`} className="aspect-square rounded-xl object-cover" />
                 ))}
               </div>
             ) : (
               <div className="text-center py-6">
                 <div className="text-4xl mb-3">🐾</div>
-                <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>Niciun pui listat</p>
+                <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{t.breedingApp.noOffspringTitle}</p>
                 <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
-                  Proprietarul nu a adăugat poze cu puii din generații anterioare.
+                  {t.breedingApp.noOffspringText}
                 </p>
               </div>
             )}
@@ -413,7 +417,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
               reviews.map((r, i) => (
                 <div key={i} className="rounded-2xl border p-3 text-sm shadow-sm" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
                   <StarsDisplay rating={r.rating} />
-                  <p className="mt-1 font-medium" style={{ color: "var(--foreground)" }}>{r.profiles?.full_name ?? "Utilizator"}</p>
+                  <p className="mt-1 font-medium" style={{ color: "var(--foreground)" }}>{r.profiles?.full_name ?? t.breedingApp.reviewerFallbackName}</p>
                   {r.comment && <p className="mt-1" style={{ color: "var(--muted)" }}>{r.comment}</p>}
                 </div>
               ))
@@ -423,9 +427,9 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
                 style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
               >
                 <div className="text-4xl mb-3">⭐</div>
-                <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>Fără recenzii momentan</p>
+                <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{t.breedingApp.noReviewsTitle}</p>
                 <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
-                  Primele recenzii vor apărea după primele imperecheri confirmate.
+                  {t.breedingApp.noReviewsText}
                 </p>
               </div>
             )}
@@ -436,17 +440,17 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
                 className="flex flex-col gap-3 rounded-2xl border p-4"
                 style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
               >
-                <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>Lasă o recenzie</p>
+                <p className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{t.breedingApp.leaveReviewLabel}</p>
                 <StarsInput />
                 <textarea
                   name="comment"
-                  placeholder="Comentariu (opțional)"
+                  placeholder={t.breedingApp.commentPlaceholder}
                   rows={2}
                   className="rounded-xl border p-3 text-sm"
                   style={{ borderColor: "var(--card-border)", background: "var(--card-bg)", color: "var(--foreground)" }}
                 />
                 <button className="min-h-11 self-start rounded-full bg-primary px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90">
-                  Trimite recenzia
+                  {t.breedingApp.submitReviewCta}
                 </button>
               </form>
             )}
@@ -461,12 +465,12 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
         >
           {priceInfo && (
             <div className="flex items-center justify-between">
-              <span className="text-sm" style={{ color: "var(--muted)" }}>Preț serviciu</span>
+              <span className="text-sm" style={{ color: "var(--muted)" }}>{t.breedingApp.servicePriceLabel}</span>
               <span className="font-bold" style={{ color: "var(--foreground)" }}>{priceInfo}</span>
             </div>
           )}
           <p className="text-xs" style={{ color: "var(--muted)" }}>
-            💡 Verificați documentele de sănătate și pedigree-ul înainte de a confirma.
+            💡 {t.breedingApp.verifyDocsTip}
           </p>
           {isLoggedIn ? (
             <button
@@ -476,7 +480,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
               className="w-full rounded-full py-3 text-sm font-bold text-white transition-colors disabled:opacity-70"
               style={{ background: inquirySent ? "#16a34a" : "var(--primary)" }}
             >
-              {inquirySent ? "✓ Cerere trimisă! Proprietarul te va contacta." : "Trimite cerere de contact"}
+              {inquirySent ? `✓ ${t.breedingApp.inquirySentLabel}` : t.breedingApp.sendInquiryCta}
             </button>
           ) : (
             <Link
@@ -484,7 +488,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
               className="block w-full rounded-full py-3 text-center text-sm font-bold text-white"
               style={{ background: "var(--primary)" }}
             >
-              Autentifică-te pentru a contacta
+              {t.breedingApp.loginToContactCta}
             </Link>
           )}
         </div>
@@ -499,7 +503,7 @@ export default function BreedingDetailClient({ listing, owner, reviews, currentU
         >
           <span className="text-xl shrink-0">⚠️</span>
           <p className="text-xs leading-relaxed" style={{ color: "var(--foreground)" }}>
-            Reproducerea responsabilă înseamnă teste de sănătate, pedigree verificat și condiții bune pentru pui. PetCare nu garantează informațiile din anunțuri — verificați personal.
+            {t.breedingApp.responsibleBreedingNotice}
           </p>
         </div>
       </div>

@@ -2,7 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
+
+async function getTranslations() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  return getT(locale);
+}
 
 export async function addPolicy(formData: FormData) {
   const supabase = await createClient();
@@ -21,7 +29,8 @@ export async function addPolicy(formData: FormData) {
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
   if (!provider || !start_date || !end_date) {
-    throw new Error("Asigurătorul și datele de valabilitate sunt obligatorii.");
+    const t = await getTranslations();
+    throw new Error(t.insuranceApp.errorProviderDatesRequired);
   }
 
   const { data, error } = await supabase
@@ -57,7 +66,8 @@ export async function submitClaim(policyId: string, formData: FormData) {
   const claim_date = String(formData.get("claim_date") ?? "");
 
   if (!description || !claim_date) {
-    throw new Error("Descrierea și data daunei sunt obligatorii.");
+    const t = await getTranslations();
+    throw new Error(t.insuranceApp.errorClaimRequired);
   }
 
   const { error } = await supabase.from("insurance_claims").insert({

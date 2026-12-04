@@ -1,25 +1,31 @@
 import { notFound } from "next/navigation";
 import Image from "next/image";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { setRsvp } from "../actions";
 import BackLink from "@/components/BackLink";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
-
-const TYPE_LABELS: Record<string, string> = {
-  meetup: "Meetup", adoption: "Adopție", competition: "Competiție",
-  training: "Training", expo: "Expo", charity: "Caritabil", other: "Altele",
-};
-
-const AUDIENCE_LABELS: Record<string, string> = {
-  all: "Toate animalele", dogs: "🐶 Doar câini", cats: "🐱 Doar pisici", small_pets: "🐹 Animale mici",
-};
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function EventDetailPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const TYPE_LABELS: Record<string, string> = {
+    meetup: t.eventsApp.typeLabels.meetup, adoption: t.eventsApp.typeLabels.adoption, competition: t.eventsApp.typeLabels.competition,
+    training: t.eventsApp.typeLabels.training, expo: t.eventsApp.typeLabels.expo, charity: t.eventsApp.typeLabels.charity, other: t.eventsApp.typeLabels.other,
+  };
+
+  const AUDIENCE_LABELS: Record<string, string> = {
+    all: t.eventsApp.audienceLabels.all, dogs: t.eventsApp.audienceLabels.dogs, cats: t.eventsApp.audienceLabels.cats, small_pets: t.eventsApp.audienceLabels.small_pets,
+  };
+
   const { id } = await params;
   const supabase = await createClient();
 
@@ -48,7 +54,7 @@ export default async function EventDetailPage({
     <>
       <AppShell>
         <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-10">
-          <BackLink href="/evenimente" label="Evenimente" />
+          <BackLink href="/evenimente" label={t.eventsApp.detail.backLabel} />
 
           {event.photo_url && (
             <div className="relative mt-3 h-48 w-full overflow-hidden rounded-2xl">
@@ -62,16 +68,16 @@ export default async function EventDetailPage({
             </span>
             {isCancelled && (
               <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold" style={{ background: "color-mix(in srgb, #ef4444 12%, transparent)", color: "#ef4444" }}>
-                Anulat
+                {t.eventsApp.detail.cancelledBadge}
               </span>
             )}
           </div>
 
           <h1 className="text-2xl font-bold mt-2" style={{ color: "var(--foreground)" }}>{event.title}</h1>
           <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>
-            📅 {new Date(event.starts_at).toLocaleDateString("ro-RO", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
+            📅 {new Date(event.starts_at).toLocaleDateString(t.eventsApp.detail.dateLocale, { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
             {" → "}
-            {new Date(event.ends_at).toLocaleDateString("ro-RO", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
+            {new Date(event.ends_at).toLocaleDateString(t.eventsApp.detail.dateLocale, { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}
           </p>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>📍 {event.location ?? event.city}, {event.city}</p>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>🐾 {AUDIENCE_LABELS[event.audience] ?? event.audience}</p>
@@ -79,7 +85,7 @@ export default async function EventDetailPage({
             <a href={`tel:${event.contact_phone}`} className="text-sm font-medium text-primary hover:underline">{event.contact_phone}</a>
           )}
           <p className="mt-2 text-xs" style={{ color: "var(--muted)" }}>
-            Organizat de {organizer?.full_name ?? "un membru al comunității"}
+            {t.eventsApp.detail.organizerPrefix}{organizer?.full_name ?? t.eventsApp.detail.organizerFallback}
           </p>
 
           {event.description && <p className="mt-4 text-sm" style={{ color: "var(--foreground)" }}>{event.description}</p>}
@@ -89,13 +95,13 @@ export default async function EventDetailPage({
             style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
           >
             <h2 className="mb-3 font-semibold" style={{ color: "var(--foreground)" }}>
-              Participare {event.max_participants ? `(${going.length}/${event.max_participants})` : `(${going.length} confirma${going.length === 1 ? "t" : "ți"})`}
+              {t.eventsApp.detail.participationHeading} {event.max_participants ? `(${going.length}/${event.max_participants})` : `(${going.length} ${going.length === 1 ? t.eventsApp.detail.confirmedSingular : t.eventsApp.detail.confirmedPlural})`}
             </h2>
             {isCancelled ? (
-              <p className="text-sm" style={{ color: "var(--muted)" }}>Acest eveniment a fost anulat.</p>
+              <p className="text-sm" style={{ color: "var(--muted)" }}>{t.eventsApp.detail.cancelledMessage}</p>
             ) : !user ? (
               <p className="text-sm" style={{ color: "var(--muted)" }}>
-                <a href="/login" className="text-primary hover:underline">Autentifică-te</a> pentru a confirma participarea.
+                <a href="/login" className="text-primary hover:underline">{t.eventsApp.detail.loginLinkText}</a>{t.eventsApp.detail.loginSuffix}
               </p>
             ) : (
               <div className="flex flex-wrap gap-2">
@@ -104,7 +110,7 @@ export default async function EventDetailPage({
                     className="min-h-9 rounded-full px-4 text-xs font-semibold transition-opacity hover:opacity-90"
                     style={{ background: myRsvp?.status === "going" ? "var(--primary)" : "transparent", color: myRsvp?.status === "going" ? "#fff" : "var(--foreground)", border: "1px solid var(--card-border)" }}
                   >
-                    ✅ Particip
+                    {t.eventsApp.detail.goingButton}
                   </button>
                 </form>
                 <form action={setRsvp.bind(null, id, "maybe")}>
@@ -112,13 +118,13 @@ export default async function EventDetailPage({
                     className="min-h-9 rounded-full px-4 text-xs font-semibold transition-opacity hover:opacity-90"
                     style={{ background: myRsvp?.status === "maybe" ? "var(--primary)" : "transparent", color: myRsvp?.status === "maybe" ? "#fff" : "var(--foreground)", border: "1px solid var(--card-border)" }}
                   >
-                    🤔 Poate
+                    {t.eventsApp.detail.maybeButton}
                   </button>
                 </form>
                 {myRsvp && myRsvp.status !== "cancelled" && (
                   <form action={setRsvp.bind(null, id, "cancelled")}>
                     <button className="min-h-9 rounded-full px-4 text-xs font-medium hover:underline" style={{ color: "#ef4444" }}>
-                      Anulează participarea
+                      {t.eventsApp.detail.cancelRsvpButton}
                     </button>
                   </form>
                 )}
@@ -127,17 +133,17 @@ export default async function EventDetailPage({
 
             {going.length > 0 && (
               <div className="mt-4">
-                <p className="text-xs font-semibold mb-1" style={{ color: "var(--muted)" }}>Participă:</p>
+                <p className="text-xs font-semibold mb-1" style={{ color: "var(--muted)" }}>{t.eventsApp.detail.goingLabel}</p>
                 <p className="text-sm" style={{ color: "var(--foreground)" }}>
-                  {going.map((p) => (p.profiles as unknown as { full_name: string } | null)?.full_name ?? "Utilizator").join(", ")}
+                  {going.map((p) => (p.profiles as unknown as { full_name: string } | null)?.full_name ?? t.eventsApp.detail.defaultUser).join(", ")}
                 </p>
               </div>
             )}
             {maybe.length > 0 && (
               <div className="mt-2">
-                <p className="text-xs font-semibold mb-1" style={{ color: "var(--muted)" }}>Poate participă:</p>
+                <p className="text-xs font-semibold mb-1" style={{ color: "var(--muted)" }}>{t.eventsApp.detail.maybeLabel}</p>
                 <p className="text-sm" style={{ color: "var(--foreground)" }}>
-                  {maybe.map((p) => (p.profiles as unknown as { full_name: string } | null)?.full_name ?? "Utilizator").join(", ")}
+                  {maybe.map((p) => (p.profiles as unknown as { full_name: string } | null)?.full_name ?? t.eventsApp.detail.defaultUser).join(", ")}
                 </p>
               </div>
             )}

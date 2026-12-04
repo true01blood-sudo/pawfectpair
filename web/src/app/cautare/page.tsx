@@ -1,15 +1,21 @@
 import Link from "next/link";
 import Image from "next/image";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
 import { PetPlaceholder } from "@/components/PawPlaceholder";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function CautarePage({
   searchParams,
 }: {
   searchParams: Promise<{ q?: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
   const { q: rawQ } = await searchParams;
   const q = (rawQ ?? "").trim();
   const supabase = await createClient();
@@ -49,7 +55,7 @@ export default async function CautarePage({
                 type="text"
                 name="q"
                 defaultValue={q}
-                placeholder="Caută persoane, animale, servicii sau produse..."
+                placeholder={t.searchApp.searchPlaceholder}
                 className="flex-1 bg-transparent text-sm outline-none"
                 style={{ color: "var(--foreground)" }}
                 autoFocus
@@ -59,19 +65,19 @@ export default async function CautarePage({
 
           {!hasQuery ? (
             <p className="text-sm" style={{ color: "var(--muted)" }}>
-              Scrie cel puțin 2 caractere pentru a căuta.
+              {t.searchApp.minCharsHint}
             </p>
           ) : totalResults === 0 ? (
             <div className="rounded-2xl border-2 border-dashed p-10 text-center" style={{ borderColor: "var(--card-border)" }}>
               <p className="text-3xl mb-2">🔍</p>
               <p className="font-semibold" style={{ color: "var(--foreground)" }}>
-                Niciun rezultat pentru &quot;{q}&quot;
+                {t.searchApp.noResultsText} &quot;{q}&quot;
               </p>
             </div>
           ) : (
             <div className="space-y-6">
               {people && people.length > 0 && (
-                <ResultSection title="Persoane">
+                <ResultSection title={t.searchApp.sectionPeople}>
                   {people.map((p) => (
                     <div key={p.id} className="flex items-center gap-3 rounded-xl p-2">
                       {p.avatar_url ? (
@@ -88,7 +94,7 @@ export default async function CautarePage({
               )}
 
               {pets && pets.length > 0 && (
-                <ResultSection title="Animale">
+                <ResultSection title={t.searchApp.sectionPets}>
                   {pets.map((pet) => (
                     <Link key={pet.id} href={`/animale/${pet.id}`} className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-primary/5">
                       {pet.photo_url ? (
@@ -106,7 +112,7 @@ export default async function CautarePage({
               )}
 
               {vets && vets.length > 0 && (
-                <ResultSection title="Servicii — veterinari">
+                <ResultSection title={t.searchApp.sectionServicesVets}>
                   {vets.map((v) => (
                     <Link key={v.id} href={`/veterinari/${v.id}`} className="flex flex-col rounded-xl p-2 transition-colors hover:bg-primary/5">
                       <span className="text-sm font-medium" style={{ color: "var(--foreground)" }}>{v.clinic_name}</span>
@@ -119,7 +125,7 @@ export default async function CautarePage({
               )}
 
               {products && products.length > 0 && (
-                <ResultSection title="Produse">
+                <ResultSection title={t.searchApp.sectionProducts}>
                   {products.map((prod) => (
                     <Link key={prod.id} href={`/magazin/${prod.id}`} className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-primary/5">
                       {prod.photo_url ? (

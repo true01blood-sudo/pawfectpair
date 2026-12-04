@@ -1,23 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
 import { ANDROID_APP_URL } from "@/lib/appLinks";
+import { getT, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Explorare — PetCare",
   description: "Descoperă veterinari, magazine, antrenori, parcuri și servicii pet-friendly din zona ta.",
 };
-
-const CATEGORY_TABS = [
-  { key: "all", label: "Toate", emoji: "🗺️" },
-  { key: "vet", label: "Veterinari", emoji: "🏥" },
-  { key: "shop", label: "Magazine", emoji: "🛍️" },
-  { key: "trainer", label: "Antrenori", emoji: "🎓" },
-  { key: "park", label: "Parcuri", emoji: "🌳" },
-  { key: "hotel", label: "Hotel & Pensiune", emoji: "🏨" },
-];
 
 // Static demo locations — in production these come from DB with lat/lng
 const DEMO_SERVICES = [
@@ -58,16 +51,29 @@ const DEMO_SERVICES = [
   },
 ];
 
-const SERVICE_LABELS: Record<string, string> = {
-  dog_walking: "Plimbare", home_visits: "Vizite acasă", sitting_at_owner: "Sitting la tine",
-  sitting_at_sitter: "Sitting la sitter", daycare: "Day care", boarding: "Pensiune", transport: "Transport",
-};
-
 export default async function ExplorePage({
   searchParams,
 }: {
   searchParams: Promise<{ tip?: string; oras?: string; q?: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const CATEGORY_TABS = [
+    { key: "all", label: t.exploreApp.categoryAll, emoji: "🗺️" },
+    { key: "vet", label: t.exploreApp.categoryVets, emoji: "🏥" },
+    { key: "shop", label: t.exploreApp.categoryShops, emoji: "🛍️" },
+    { key: "trainer", label: t.exploreApp.categoryTrainers, emoji: "🎓" },
+    { key: "park", label: t.exploreApp.categoryParks, emoji: "🌳" },
+    { key: "hotel", label: t.exploreApp.categoryHotels, emoji: "🏨" },
+  ];
+
+  const SERVICE_LABELS: Record<string, string> = {
+    dog_walking: t.exploreApp.serviceLabelDogWalking, home_visits: t.exploreApp.serviceLabelHomeVisits, sitting_at_owner: t.exploreApp.serviceLabelSittingAtOwner,
+    sitting_at_sitter: t.exploreApp.serviceLabelSittingAtSitter, daycare: t.exploreApp.serviceLabelDaycare, boarding: t.exploreApp.serviceLabelBoarding, transport: t.exploreApp.serviceLabelTransport,
+  };
+
   const { tip, oras, q } = await searchParams;
   const activeType = tip ?? "all";
 
@@ -151,10 +157,10 @@ export default async function ExplorePage({
         {/* Header */}
         <div className="mb-5">
           <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-            Explorare
+            {t.exploreApp.heading}
           </h1>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-            Veterinari, magazine, antrenori, parcuri și servicii pet-friendly.
+            {t.exploreApp.subtitle}
           </p>
         </div>
 
@@ -166,7 +172,7 @@ export default async function ExplorePage({
               type="text"
               name="q"
               defaultValue={q ?? ""}
-              placeholder="Caută servicii, clinici, magazine..."
+              placeholder={t.exploreApp.searchPlaceholder}
               className="w-full rounded-full border pl-9 pr-4 py-2.5 text-sm outline-none focus:border-primary transition-colors"
               style={{
                 background: "var(--card-bg)",
@@ -181,7 +187,7 @@ export default async function ExplorePage({
             type="submit"
             className="rounded-full bg-primary px-4 py-2.5 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
           >
-            Caută
+            {t.exploreApp.searchButton}
           </button>
         </form>
 
@@ -192,8 +198,8 @@ export default async function ExplorePage({
         >
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <div className="text-5xl mb-1">🗺️</div>
-            <p className="font-bold text-sm" style={{ color: "#0369a1" }}>Hartă interactivă</p>
-            <p className="text-xs" style={{ color: "#0284c7" }}>Disponibilă în aplicația mobilă</p>
+            <p className="font-bold text-sm" style={{ color: "#0369a1" }}>{t.exploreApp.mapTitle}</p>
+            <p className="text-xs" style={{ color: "#0284c7" }}>{t.exploreApp.mapSubtitle}</p>
           </div>
           {/* Decorative pins */}
           <div className="absolute top-6 left-16 text-xl">📍</div>
@@ -223,7 +229,7 @@ export default async function ExplorePage({
 
         {/* Results count */}
         <p className="text-xs mb-4" style={{ color: "var(--muted)" }}>
-          {filtered.length} rezultate{activeType !== "all" ? ` pentru „${CATEGORY_TABS.find(c => c.key === activeType)?.label}"` : ""}
+          {filtered.length} {t.exploreApp.resultsLabel}{activeType !== "all" ? ` ${t.exploreApp.forCategoryPrefix} „${CATEGORY_TABS.find(c => c.key === activeType)?.label}"` : ""}
         </p>
 
         {/* Service cards */}
@@ -274,7 +280,7 @@ export default async function ExplorePage({
                       color: svc.openNow ? "#16a34a" : "#6b7280",
                     }}
                   >
-                    {svc.openNow ? "Deschis" : "Închis"}
+                    {svc.openNow ? t.exploreApp.statusOpen : t.exploreApp.statusClosed}
                   </span>
                 </div>
 
@@ -303,7 +309,7 @@ export default async function ExplorePage({
                       className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-medium transition-colors hover:border-primary hover:text-primary"
                       style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
                     >
-                      📞 Sună
+                      📞 {t.exploreApp.callAction}
                     </a>
                   )}
                   {svc.type === "vet" && (
@@ -312,7 +318,7 @@ export default async function ExplorePage({
                       className="flex-1 flex items-center justify-center rounded-xl border py-2 text-xs font-medium transition-colors hover:border-primary hover:text-primary"
                       style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
                     >
-                      Detalii →
+                      {t.exploreApp.detailsLink}
                     </Link>
                   )}
                   {svc.type === "trainer" && (
@@ -321,7 +327,7 @@ export default async function ExplorePage({
                       className="flex-1 flex items-center justify-center rounded-xl border py-2 text-xs font-medium transition-colors hover:border-primary hover:text-primary"
                       style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
                     >
-                      Vezi profil →
+                      {t.exploreApp.viewProfileLink}
                     </Link>
                   )}
                 </div>
@@ -335,10 +341,10 @@ export default async function ExplorePage({
           >
             <div className="text-5xl mb-4">🔍</div>
             <p className="font-semibold" style={{ color: "var(--foreground)" }}>
-              Niciun rezultat găsit
+              {t.exploreApp.noResultsTitle}
             </p>
             <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
-              Încearcă o altă categorie sau caută un alt nume.
+              {t.exploreApp.noResultsSubtitle}
             </p>
           </div>
         )}
@@ -354,10 +360,10 @@ export default async function ExplorePage({
           <span className="text-3xl shrink-0">📱</span>
           <div className="flex-1">
             <p className="font-bold text-sm" style={{ color: "var(--foreground)" }}>
-              Descoperă pe hartă în aplicația mobilă
+              {t.exploreApp.ctaTitle}
             </p>
             <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-              Hartă interactivă, filtrare pe rază, direcții GPS.
+              {t.exploreApp.ctaSubtitle}
             </p>
           </div>
           <Link
@@ -366,7 +372,7 @@ export default async function ExplorePage({
             rel="noopener noreferrer"
             className="shrink-0 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-white"
           >
-            Descarcă →
+            {t.exploreApp.ctaButton}
           </Link>
         </div>
       </main>

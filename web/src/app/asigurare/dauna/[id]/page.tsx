@@ -1,5 +1,7 @@
+import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
 import BackLink from "@/components/BackLink";
@@ -11,6 +13,9 @@ export default async function DepuneDaunaPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -35,9 +40,9 @@ export default async function DepuneDaunaPage({
     <>
       <AppShell>
         <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
-          <BackLink href={`/asigurare/${id}`} label="Detalii poliță" />
+          <BackLink href={`/asigurare/${id}`} label={t.insuranceApp.backToDetailsLabel} />
           <h1 className="text-xl font-bold sm:text-2xl mt-2" style={{ color: "var(--foreground)" }}>
-            Depune daună
+            {t.insuranceApp.claimTitle}
           </h1>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
             {policy.provider}{pet ? ` · ${pet.name}` : ""}
@@ -46,13 +51,13 @@ export default async function DepuneDaunaPage({
           <form action={submitClaim.bind(null, id)} className="mt-6 flex flex-col gap-4">
             <div>
               <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>
-                Descriere <span className="text-red-500">*</span>
+                {t.insuranceApp.descriptionLabel} <span className="text-red-500">*</span>
               </label>
               <textarea
                 name="description"
                 required
                 rows={4}
-                placeholder="Ce s-a întâmplat, ce cheltuieli vrei să recuperezi..."
+                placeholder={t.insuranceApp.descriptionPlaceholder}
                 className="w-full rounded-xl border p-4 text-sm resize-none"
                 style={inputStyle}
               />
@@ -61,7 +66,7 @@ export default async function DepuneDaunaPage({
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>
-                  Sumă (RON) <span className="text-red-500">*</span>
+                  {t.insuranceApp.amountLabel} <span className="text-red-500">*</span>
                 </label>
                 <input
                   name="amount"
@@ -76,7 +81,7 @@ export default async function DepuneDaunaPage({
               </div>
               <div>
                 <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>
-                  Data daunei <span className="text-red-500">*</span>
+                  {t.insuranceApp.claimDateLabel} <span className="text-red-500">*</span>
                 </label>
                 <input name="claim_date" type="date" required className="w-full min-h-11 rounded-xl border px-4 text-sm" style={inputStyle} />
               </div>
@@ -87,7 +92,7 @@ export default async function DepuneDaunaPage({
               className="self-start rounded-full px-6 py-2.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
               style={{ background: "var(--primary)" }}
             >
-              Trimite dosarul
+              {t.insuranceApp.submitClaimButton}
             </button>
           </form>
         </main>

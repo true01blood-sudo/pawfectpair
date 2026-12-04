@@ -2,11 +2,17 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 export type ClaimListingType = "vet" | "business";
 
 export async function submitClaim(type: ClaimListingType, listingId: string, formData: FormData) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -16,7 +22,7 @@ export async function submitClaim(type: ClaimListingType, listingId: string, for
   const proof_url = String(formData.get("proof_url") ?? "").trim() || null;
 
   if (contact_phone.length < 6) {
-    throw new Error("Numărul de telefon este obligatoriu.");
+    throw new Error(t.claimApp.phoneRequiredError);
   }
 
   const table = type === "vet" ? "vets" : "business_listings";
@@ -26,8 +32,8 @@ export async function submitClaim(type: ClaimListingType, listingId: string, for
     .eq("id", listingId)
     .maybeSingle();
 
-  if (!listing) throw new Error("Anunțul nu a fost găsit.");
-  if (listing.user_id) throw new Error("Acest anunț este deja revendicat de altcineva.");
+  if (!listing) throw new Error(t.claimApp.listingNotFoundError);
+  if (listing.user_id) throw new Error(t.claimApp.alreadyClaimedError);
 
   const { error } = await supabase.from("listing_claims").insert({
     listing_type: type === "vet" ? "vet" : "business_listing",
@@ -41,7 +47,7 @@ export async function submitClaim(type: ClaimListingType, listingId: string, for
 
   if (error) {
     if (error.code === "23505") {
-      throw new Error("Ai deja o cerere în așteptare pentru acest anunț.");
+      throw new Error(t.claimApp.pendingRequestError);
     }
     throw new Error(error.message);
   }

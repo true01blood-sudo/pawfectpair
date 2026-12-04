@@ -1,25 +1,31 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
-
-const TYPE_LABELS: Record<string, { label: string; emoji: string }> = {
-  vet: { label: "Cabinet veterinar", emoji: "🏥" },
-  business: { label: "Magazin / Centru / Trainer", emoji: "🏷️" },
-};
-
-const STATUS_LABELS: Record<string, { label: string; bg: string; color: string }> = {
-  pending: { label: "În așteptare", bg: "#fef9c3", color: "#ca8a04" },
-  approved: { label: "Aprobată", bg: "#dcfce7", color: "#16a34a" },
-  rejected: { label: "Respinsă", bg: "#fee2e2", color: "#ef4444" },
-};
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function RevendicaPage({
   searchParams,
 }: {
   searchParams: Promise<{ tip?: string; q?: string; trimis?: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const TYPE_LABELS: Record<string, { label: string; emoji: string }> = {
+    vet: { label: t.claimApp.typeVetLabel, emoji: "🏥" },
+    business: { label: t.claimApp.typeBusinessLabel, emoji: "🏷️" },
+  };
+
+  const STATUS_LABELS: Record<string, { label: string; bg: string; color: string }> = {
+    pending: { label: t.claimApp.statusPending, bg: "#fef9c3", color: "#ca8a04" },
+    approved: { label: t.claimApp.statusApproved, bg: "#dcfce7", color: "#16a34a" },
+    rejected: { label: t.claimApp.statusRejected, bg: "#fee2e2", color: "#ef4444" },
+  };
+
   const { tip, q, trimis } = await searchParams;
   const type = tip === "business" ? "business" : "vet";
   const query = (q ?? "").trim();
@@ -75,41 +81,39 @@ export default async function RevendicaPage({
       <AppShell>
         <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
           <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>
-            Revendică un anunț
+            {t.claimApp.title}
           </h1>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-            Cabinetul, magazinul, centrul sau anunțul tău de trainer apare deja pe platformă dintr-o sursă publică
-            (OpenStreetMap / Asociația Chinologică)? Îl poți revendica — îl vei putea edita și gestiona după ce
-            cererea e verificată de echipa noastră.
+            {t.claimApp.subtitle}
           </p>
 
           {trimis === "1" && (
             <div className="mt-4 rounded-2xl border p-4 text-sm" style={{ borderColor: "#16a34a", background: "#f0fdf4", color: "#16a34a" }}>
-              Cererea a fost trimisă. O verificăm manual și îți vom actualiza statusul mai jos.
+              {t.claimApp.submittedBanner}
             </div>
           )}
 
           <form className="mt-6 flex flex-col gap-3 sm:flex-row" method="GET">
             <select name="tip" defaultValue={type} className="min-h-11 rounded-xl border px-3 text-sm" style={inputStyle}>
-              <option value="vet">🏥 Cabinet veterinar</option>
-              <option value="business">🏷️ Magazin / Centru / Trainer</option>
+              <option value="vet">🏥 {t.claimApp.typeVetLabel}</option>
+              <option value="business">🏷️ {t.claimApp.typeBusinessLabel}</option>
             </select>
             <input
               name="q"
               defaultValue={query}
-              placeholder="Numele cabinetului / magazinului..."
+              placeholder={t.claimApp.searchPlaceholder}
               className="min-h-11 flex-1 rounded-xl border px-4 text-sm"
               style={inputStyle}
             />
             <button type="submit" className="min-h-11 rounded-full px-6 text-sm font-semibold text-white" style={{ background: "var(--primary)" }}>
-              Caută
+              {t.claimApp.searchButton}
             </button>
           </form>
 
           {query.length >= 2 && (
             <section className="mt-5">
               <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-                {results.length} rezultat{results.length === 1 ? "" : "e"} nerevendicat{results.length === 1 ? "" : "e"}
+                {results.length} {results.length === 1 ? t.claimApp.resultUnclaimedSingular : t.claimApp.resultUnclaimedPlural}
               </h2>
               {results.length > 0 ? (
                 <div className="flex flex-col gap-2">
@@ -123,16 +127,16 @@ export default async function RevendicaPage({
                       <div className="min-w-0">
                         <p className="font-semibold" style={{ color: "var(--foreground)" }}>{r.name}</p>
                         <p className="mt-0.5 text-xs" style={{ color: "var(--muted)" }}>
-                          {[r.address, r.city].filter(Boolean).join(", ") || "Fără adresă"}
+                          {[r.address, r.city].filter(Boolean).join(", ") || t.claimApp.noAddressLabel}
                         </p>
                       </div>
-                      <span style={{ color: "var(--primary)" }}>Revendică →</span>
+                      <span style={{ color: "var(--primary)" }}>{t.claimApp.claimCta}</span>
                     </Link>
                   ))}
                 </div>
               ) : (
                 <p className="rounded-2xl border border-dashed p-6 text-center text-sm" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
-                  Niciun anunț nerevendicat găsit pentru „{query}”. Verifică denumirea sau alege celălalt tip.
+                  {t.claimApp.noResultsPrefix}{query}{t.claimApp.noResultsSuffix}
                 </p>
               )}
             </section>
@@ -140,15 +144,15 @@ export default async function RevendicaPage({
 
           <section className="mt-8">
             <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-              Cererile mele
+              {t.claimApp.myRequestsTitle}
             </h2>
             {(myClaims ?? []).length > 0 ? (
               <div className="flex flex-col gap-2">
                 {(myClaims ?? []).map((c) => {
                   const badge = STATUS_LABELS[c.status] ?? STATUS_LABELS.pending;
                   const name = c.listing_type === "vet"
-                    ? vetNameById.get(c.vet_id as string) ?? "Cabinet"
-                    : businessNameById.get(c.business_listing_id as string) ?? "Anunț";
+                    ? vetNameById.get(c.vet_id as string) ?? t.claimApp.vetFallbackName
+                    : businessNameById.get(c.business_listing_id as string) ?? t.claimApp.businessFallbackName;
                   const meta = c.listing_type === "vet" ? TYPE_LABELS.vet : TYPE_LABELS.business;
                   return (
                     <div
@@ -159,7 +163,7 @@ export default async function RevendicaPage({
                       <div className="min-w-0">
                         <p className="font-semibold" style={{ color: "var(--foreground)" }}>{meta.emoji} {name}</p>
                         <p className="mt-0.5 text-xs" style={{ color: "var(--muted)" }}>
-                          Trimisă {new Date(c.created_at).toLocaleDateString("ro-RO")}
+                          {t.claimApp.submittedPrefix} {new Date(c.created_at).toLocaleDateString("ro-RO")}
                           {c.admin_note ? ` · ${c.admin_note}` : ""}
                         </p>
                       </div>
@@ -172,7 +176,7 @@ export default async function RevendicaPage({
               </div>
             ) : (
               <p className="rounded-2xl border border-dashed p-6 text-center text-sm" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
-                Nu ai trimis încă nicio cerere de revendicare.
+                {t.claimApp.noRequestsYet}
               </p>
             )}
           </section>

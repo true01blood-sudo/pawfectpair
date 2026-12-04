@@ -2,7 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 export async function addTask(formData: FormData) {
   const supabase = await createClient();
@@ -18,7 +20,10 @@ export async function addTask(formData: FormData) {
   const due_at_raw = String(formData.get("due_at") ?? "").trim();
 
   if (!pet_id || !title || !due_at_raw) {
-    throw new Error("Animalul, titlul și data sunt obligatorii.");
+    const cookieStore = await cookies();
+    const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+    const t = getT(locale);
+    throw new Error(t.plannerApp.errorFieldsRequired);
   }
 
   const { error } = await supabase.from("planner_tasks").insert({

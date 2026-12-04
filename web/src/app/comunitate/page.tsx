@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import { swipePet } from "./actions";
@@ -8,12 +9,16 @@ import { PetPlaceholder } from "@/components/PawPlaceholder";
 import { SPECIES_OPTIONS } from "@/lib/species";
 import PageBanner from "@/components/PageBanner";
 import AppShell from "@/components/AppShell";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function ComunitatePage({
   searchParams,
 }: {
   searchParams: Promise<{ pet?: string; specie?: string; sex?: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -29,11 +34,11 @@ export default async function ComunitatePage({
       <AppShell>
         <main
         className="mx-auto w-full max-w-xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
-          <PageBanner src="/images/pexels-comunitate.jpg" alt="Câine și pisică prieteni" title="Comunitate" subtitle="PetMatch — găsește companioni pentru animalul tău" />
+          <PageBanner src="/images/pexels-comunitate.jpg" alt={t.communityPagesApp.petMatch.bannerAlt} title={t.communityPagesApp.petMatch.noPetsTitle} subtitle={t.communityPagesApp.petMatch.noPetsSubtitle} />
           <p className="mt-4 text-sm text-muted">
-            Adaugă mai întâi un animal în{" "}
-            <Link href="/profil" className="text-primary underline">profilul tău</Link>{" "}
-            pentru a începe să faci PetMatch.
+            {t.communityPagesApp.petMatch.noPetsPrefix}
+            <Link href="/profil" className="text-primary underline">{t.communityPagesApp.petMatch.noPetsLinkText}</Link>
+            {t.communityPagesApp.petMatch.noPetsSuffix}
           </p>
         </main>
       </AppShell>
@@ -86,10 +91,10 @@ export default async function ComunitatePage({
       <AppShell>
         <main
         className="mx-auto w-full max-w-xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
-        <PageBanner src="/images/pexels-comunitate.jpg" alt="Câine și pisică prieteni" title="PetMatch" subtitle="Descoperă companioni pentru animalul tău" />
+        <PageBanner src="/images/pexels-comunitate.jpg" alt={t.communityPagesApp.petMatch.bannerAlt} title={t.communityPagesApp.petMatch.title} subtitle={t.communityPagesApp.petMatch.subtitle} />
         <div className="flex items-center justify-end">
           <Link href="/comunitate/mesaje" className="text-sm text-primary">
-            Mesaje →
+            {t.communityPagesApp.petMatch.messagesLink}
           </Link>
         </div>
 
@@ -112,25 +117,25 @@ export default async function ComunitatePage({
         <form method="get" className="mt-4 flex flex-wrap gap-2">
           <input type="hidden" name="pet" value={activePetId} />
           <select name="specie" defaultValue={specie ?? ""} className="min-h-11 rounded-full border px-4 text-sm">
-            <option value="">Orice specie</option>
+            <option value="">{t.communityPagesApp.petMatch.anySpecies}</option>
             {SPECIES_OPTIONS.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>
           <select name="sex" defaultValue={sex ?? ""} className="min-h-11 rounded-full border px-4 text-sm">
-            <option value="">Orice sex</option>
-            <option value="male">Mascul</option>
-            <option value="female">Femelă</option>
+            <option value="">{t.communityPagesApp.petMatch.anySex}</option>
+            <option value="male">{t.communityPagesApp.petMatch.male}</option>
+            <option value="female">{t.communityPagesApp.petMatch.female}</option>
           </select>
           <button className="min-h-11 rounded-full bg-primary px-4 text-sm font-semibold text-white">
-            Filtrează
+            {t.communityPagesApp.petMatch.filterButton}
           </button>
         </form>
 
         {recentMatch && (
           <div className="mt-4 rounded-2xl bg-primary/10 p-4 text-center text-sm text-primary">
-            🎉 Ai un match nou! Vezi-l în{" "}
-            <Link href="/comunitate/mesaje" className="underline">Mesaje</Link>.
+            {t.communityPagesApp.petMatch.newMatchPrefix}
+            <Link href="/comunitate/mesaje" className="underline">{t.communityPagesApp.petMatch.newMatchLinkText}</Link>.
           </div>
         )}
 
@@ -147,26 +152,25 @@ export default async function ComunitatePage({
               <p className="mt-3 text-lg font-semibold">{candidate.name}</p>
               <p className="text-sm text-muted">
                 {candidate.breed || candidate.species}
-                {candidate.sex === "male" ? " · mascul" : candidate.sex === "female" ? " · femelă" : ""}
+                {candidate.sex === "male" ? t.communityPagesApp.petMatch.sexSuffixMale : candidate.sex === "female" ? t.communityPagesApp.petMatch.sexSuffixFemale : ""}
               </p>
 
               <div className="mt-4 flex gap-3">
                 <form action={swipePet.bind(null, activePetId, candidate.id, false)} className="flex-1">
                   <button className="min-h-11 w-full rounded-full border font-semibold">
-                    ✕ Nu, mulțumesc
+                    {t.communityPagesApp.petMatch.passButton}
                   </button>
                 </form>
                 <form action={swipePet.bind(null, activePetId, candidate.id, true)} className="flex-1">
                   <button className="min-h-11 w-full rounded-full bg-primary font-semibold text-white">
-                    ❤️ Îmi place
+                    {t.communityPagesApp.petMatch.likeButton}
                   </button>
                 </form>
               </div>
             </div>
           ) : (
             <p className="rounded-2xl border border-dashed border-card-border p-8 text-center text-sm text-muted">
-              Nu mai sunt animale noi de descoperit pentru acest filtru. Încearcă alte criterii sau revino mai
-              târziu!
+              {t.communityPagesApp.petMatch.emptyState}
             </p>
           )}
         </div>

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
 import BreedingDetailClient from "./BreedingDetailClient";
+import { getT, type Locale } from "@/lib/i18n";
 
 export async function generateMetadata({
   params,
@@ -12,6 +14,9 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const { data } = await supabase
     .from("breeding_listings")
@@ -19,7 +24,7 @@ export async function generateMetadata({
     .eq("id", id)
     .single();
   return {
-    title: data ? `${data.title} — PetCare Reproducție` : "Partener reproducție — PetCare",
+    title: data ? `${data.title} ${t.breedingApp.metaTitleSuffix}` : t.breedingApp.metaTitleFallback,
   };
 }
 

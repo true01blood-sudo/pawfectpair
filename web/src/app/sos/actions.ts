@@ -1,14 +1,20 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-
-const TYPE_LABELS: Record<string, string> = {
-  medical: "urgență medicală",
-  danger: "animal în pericol / blocat",
-};
+import { getT, type Locale } from "@/lib/i18n";
 
 export async function logSosEvent(formData: FormData) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
+  const TYPE_LABELS: Record<string, string> = {
+    medical: t.sosApp.typeLabelMedical,
+    danger: t.sosApp.typeLabelDanger,
+  };
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -19,7 +25,7 @@ export async function logSosEvent(formData: FormData) {
   const type = String(formData.get("type") ?? "medical");
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
-  if (!pet_id) throw new Error("Selectează animalul.");
+  if (!pet_id) throw new Error(t.sosApp.selectPetError);
 
   await supabase.from("sos_events").insert({ pet_id, owner_id: user.id, type, notes });
 
@@ -36,8 +42,8 @@ export async function logSosEvent(formData: FormData) {
     const { data: vets } = await supabase.from("vets").select("user_id").eq("country", "RO");
 
     if (vets && vets.length > 0) {
-      const petLabel = pet?.name ? `${pet.name}${pet.species ? ` (${pet.species})` : ""}` : "un animal";
-      const title = `🆘 Urgență: ${petLabel}`;
+      const petLabel = pet?.name ? `${pet.name}${pet.species ? ` (${pet.species})` : ""}` : t.sosApp.unknownPetFallback;
+      const title = `${t.sosApp.notificationTitlePrefix} ${petLabel}`;
       const body = `${TYPE_LABELS[type] ?? type}${notes ? ` — ${notes}` : ""}`;
 
       await Promise.all(

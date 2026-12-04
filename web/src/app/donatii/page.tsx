@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
 
@@ -9,6 +11,9 @@ export const metadata: Metadata = {
 };
 
 export default async function DonatiiPage() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
 
   const { data: donationPartners } = await supabase
@@ -25,12 +30,10 @@ export default async function DonatiiPage() {
           <div className="text-center">
             <p className="text-4xl mb-3">💛</p>
             <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-              Susține Pet Care Services
+              {t.donationsApp.pageTitle}
             </h1>
             <p className="mt-2 text-sm" style={{ color: "var(--muted)" }}>
-              Pet Care Services este construit și întreținut independent, cu drag pentru fiecare lăbuță. Dacă
-              aplicația te ajută pe tine și pe animalul tău, poți susține dezvoltarea ei printr-una din variantele de
-              mai jos — complet opțional, fără niciun beneficiu suplimentar în schimb, doar recunoștința noastră.
+              {t.donationsApp.introText}
             </p>
           </div>
 
@@ -59,7 +62,7 @@ export default async function DonatiiPage() {
             </div>
           ) : (
             <p className="mt-8 rounded-2xl border border-dashed p-6 text-center text-sm" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
-              Nicio variantă de susținere disponibilă momentan.
+              {t.donationsApp.emptyText}
             </p>
           )}
         </main>

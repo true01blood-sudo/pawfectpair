@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 type Policy = {
   id: string;
@@ -35,20 +37,6 @@ type Props = {
 
 type Tab = "acoperire" | "deductibil" | "excluderi" | "daune";
 
-const POLICY_TYPE_LABELS: Record<string, string> = {
-  accident: "Accident",
-  illness: "Boală",
-  comprehensive: "Comprehensive",
-  liability: "Răspundere civilă",
-};
-
-const CLAIM_STATUS_LABELS: Record<string, string> = {
-  submitted: "Depus",
-  approved: "Aprobat",
-  rejected: "Respins",
-  paid: "Plătit",
-};
-
 const CLAIM_STATUS_COLOR: Record<string, { bg: string; text: string }> = {
   submitted: { bg: "color-mix(in srgb, #f59e0b 12%, transparent)", text: "#d97706" },
   approved: { bg: "color-mix(in srgb, #16a34a 12%, transparent)", text: "#16a34a" },
@@ -56,68 +44,14 @@ const CLAIM_STATUS_COLOR: Record<string, { bg: string; text: string }> = {
   paid: { bg: "color-mix(in srgb, var(--primary) 12%, transparent)", text: "var(--primary)" },
 };
 
-const COVERAGE_BY_TYPE: Record<string, string[]> = {
-  accident: [
-    "Accidente rutiere și traumatisme",
-    "Intervenții chirurgicale de urgență",
-    "Fracturi și luxații",
-    "Intoxicații accidentale",
-    "Mușcături și răniri de la alte animale",
-  ],
-  illness: [
-    "Consultații veterinare",
-    "Analize de laborator",
-    "Tratamente medicamentoase",
-    "Boli cronice diagnosticate",
-    "Hospitalizare veterinară",
-    "Chirurgie electivă",
-  ],
-  comprehensive: [
-    "Toate tipurile de accidente",
-    "Consultații și tratamente boli",
-    "Intervenții chirurgicale",
-    "Analize și imagistică",
-    "Internare și monitorizare",
-    "Medicație cronică",
-    "Terapii alternative aprobate",
-    "Transport de urgență",
-  ],
-  liability: [
-    "Daune produse altor persoane",
-    "Daune materiale cauzate de animal",
-    "Cheltuieli de judecată",
-    "Mușcături și răniri ale terților",
-  ],
-};
-
-const EXCLUSIONS_BY_TYPE: Record<string, string[]> = {
-  accident: [
-    "Boli preexistente",
-    "Îngrijire preventivă (vaccinuri, deparazitare)",
-    "Sterilizare și operații elective",
-    "Hrănire și suplimente",
-  ],
-  illness: [
-    "Afecțiuni congenitale",
-    "Boli dentare (neacoperite standard)",
-    "Sarcină și naștere",
-    "Hrănire terapeutică",
-  ],
-  comprehensive: [
-    "Afecțiuni congenitale diagnosticate înainte de poliță",
-    "Cosmetică (tunsoare, toaletare)",
-    "Sarcină electivă",
-    "Vitamine și suplimente alimentare",
-    "Cheltuieli de transport non-urgentă",
-  ],
-  liability: [
-    "Daune intenționate",
-    "Evenimente din teritorii neacoperite",
-    "Animale neînregistrate legal",
-  ],
-};
-
 export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaims }: Props) {
+  const locale = useLocale();
+  const t = getT(locale);
+  const POLICY_TYPE_LABELS: Record<string, string> = t.insuranceApp.policyTypes;
+  const CLAIM_STATUS_LABELS: Record<string, string> = t.insuranceApp.claimStatuses;
+  const COVERAGE_BY_TYPE: Record<string, readonly string[]> = t.insuranceApp.coverageItems;
+  const EXCLUSIONS_BY_TYPE: Record<string, readonly string[]> = t.insuranceApp.exclusionItems;
+
   const policy = rawPolicy as unknown as Policy;
   const claims = rawClaims as unknown as Claim[];
   const [activeTab, setActiveTab] = useState<Tab>("acoperire");
@@ -135,10 +69,10 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
   const totalClaimed = claims.filter((c) => c.status === "paid").reduce((s, c) => s + (c.amount_cents ?? 0), 0) / 100;
 
   const TABS: { id: Tab; label: string; emoji: string }[] = [
-    { id: "acoperire", label: "Acoperire", emoji: "🛡️" },
-    { id: "deductibil", label: "Deductibil", emoji: "💰" },
-    { id: "excluderi", label: "Excluderi", emoji: "⛔" },
-    { id: "daune", label: `Daune (${claims.length})`, emoji: "📋" },
+    { id: "acoperire", label: t.insuranceApp.tabs.coverage, emoji: "🛡️" },
+    { id: "deductibil", label: t.insuranceApp.tabs.deductible, emoji: "💰" },
+    { id: "excluderi", label: t.insuranceApp.tabs.exclusions, emoji: "⛔" },
+    { id: "daune", label: `${t.insuranceApp.tabs.claims} (${claims.length})`, emoji: "📋" },
   ];
 
   return (
@@ -149,7 +83,7 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
         className="inline-flex items-center gap-1.5 text-sm font-medium mb-4"
         style={{ color: "var(--primary)" }}
       >
-        ← Înapoi la asigurări
+        {t.insuranceApp.backToInsurance}
       </Link>
 
       {/* Hero card */}
@@ -174,22 +108,22 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
             )}
           </div>
           <div className="text-right">
-            <p className="text-xs text-white/70">Primă anuală</p>
+            <p className="text-xs text-white/70">{t.insuranceApp.heroPremiumLabel}</p>
             <p className="text-xl font-bold text-white">{premium.toFixed(0)} RON</p>
             <span
               className="rounded-full px-2.5 py-0.5 text-[10px] font-bold"
               style={{ background: isActive ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.2)", color: "#fff" }}
             >
-              {isActive ? "✓ Activ" : policy.status === "expired" ? "Expirat" : "Anulat"}
+              {isActive ? t.insuranceApp.heroStatusActive : policy.status === "expired" ? t.insuranceApp.heroStatusExpired : t.insuranceApp.heroStatusCancelled}
             </span>
           </div>
         </div>
 
         <div className="grid grid-cols-3 gap-2 mt-4">
           {[
-            { label: "Nr. poliță", value: policy.policy_number ?? "—" },
-            { label: "Valabil de la", value: startsAt ? startsAt.toLocaleDateString("ro-RO") : "—" },
-            { label: daysLeft && daysLeft > 0 ? `Expiră în ${daysLeft}z` : "Expiră la", value: expiresAt ? expiresAt.toLocaleDateString("ro-RO") : "—" },
+            { label: t.insuranceApp.numberLabel, value: policy.policy_number ?? "—" },
+            { label: t.insuranceApp.validFromLabel, value: startsAt ? startsAt.toLocaleDateString("ro-RO") : "—" },
+            { label: daysLeft && daysLeft > 0 ? t.insuranceApp.expiresInShort.replace("{days}", String(daysLeft)) : t.insuranceApp.expiresAtLabel, value: expiresAt ? expiresAt.toLocaleDateString("ro-RO") : "—" },
           ].map((item) => (
             <div
               key={item.label}
@@ -230,11 +164,11 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
           <div>
             <div className="flex items-center justify-between mb-4">
               <p className="font-bold text-sm" style={{ color: "var(--foreground)" }}>
-                Ce este acoperit
+                {t.insuranceApp.whatCoveredTitle}
               </p>
               {coverage && (
                 <div className="text-right">
-                  <p className="text-xs" style={{ color: "var(--muted)" }}>Limită maximă</p>
+                  <p className="text-xs" style={{ color: "var(--muted)" }}>{t.insuranceApp.maxLimitLabel}</p>
                   <p className="font-bold text-sm" style={{ color: "var(--primary)" }}>
                     {coverage.toLocaleString("ro-RO")} RON
                   </p>
@@ -260,7 +194,7 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
                 style={{ background: "var(--surface)" }}
               >
                 <div className="flex justify-between text-xs mb-1">
-                  <span style={{ color: "var(--muted)" }}>Utilizat din limită</span>
+                  <span style={{ color: "var(--muted)" }}>{t.insuranceApp.usedOfLimitLabel}</span>
                   <span className="font-bold" style={{ color: "var(--primary)" }}>
                     {totalClaimed.toFixed(0)} / {coverage.toLocaleString("ro-RO")} RON
                   </span>
@@ -282,7 +216,7 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
         {activeTab === "deductibil" && (
           <div>
             <p className="font-bold text-sm mb-4" style={{ color: "var(--foreground)" }}>
-              Franciză și deductibil
+              {t.insuranceApp.deductibleTitle}
             </p>
 
             {deductible !== null ? (
@@ -297,7 +231,7 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
                   {deductible.toFixed(0)} RON
                 </p>
                 <p className="text-xs" style={{ color: "var(--muted)" }}>
-                  Suma pe care o plătești pentru fiecare daună
+                  {t.insuranceApp.deductibleDesc}
                 </p>
               </div>
             ) : (
@@ -306,15 +240,15 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
                 style={{ background: "var(--surface)" }}
               >
                 <p className="text-2xl font-bold mb-1" style={{ color: "var(--foreground)" }}>0 RON</p>
-                <p className="text-xs" style={{ color: "var(--muted)" }}>Fără franciză — toate daunele sunt acoperite integral</p>
+                <p className="text-xs" style={{ color: "var(--muted)" }}>{t.insuranceApp.noDeductibleText}</p>
               </div>
             )}
 
             <div className="space-y-3">
               {[
-                { title: "Cum funcționează franciza", desc: "La fiecare daună aprobată, suma francizei este dedusă din despăgubire. Restul îl primești direct în cont." },
-                { title: "Limita de despăgubire", desc: coverage ? `${coverage.toLocaleString("ro-RO")} RON/an. Suma maximă pe care asigurătorul o va plăti în total pe an.` : "Fără limită anuală specificată." },
-                { title: "Prima anuală", desc: `${premium.toFixed(0)} RON/an. Plătești această sumă indiferent de numărul de daune depuse.` },
+                { title: t.insuranceApp.howDeductibleWorksTitle, desc: t.insuranceApp.howDeductibleWorksDesc },
+                { title: t.insuranceApp.coverageLimitTitle, desc: coverage ? t.insuranceApp.coverageLimitDescWithValue.replace("{value}", coverage.toLocaleString("ro-RO")) : t.insuranceApp.coverageLimitDescNone },
+                { title: t.insuranceApp.annualPremiumInfoTitle, desc: t.insuranceApp.annualPremiumInfoDesc.replace("{value}", premium.toFixed(0)) },
               ].map((info) => (
                 <div
                   key={info.title}
@@ -332,10 +266,10 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
         {activeTab === "excluderi" && (
           <div>
             <p className="font-bold text-sm mb-1" style={{ color: "var(--foreground)" }}>
-              Ce nu este acoperit
+              {t.insuranceApp.whatNotCoveredTitle}
             </p>
             <p className="text-xs mb-4" style={{ color: "var(--muted)" }}>
-              Citește cu atenție excluderile înainte de a depune o daună.
+              {t.insuranceApp.readExclusionsNote}
             </p>
             <div className="space-y-2">
               {exclusionItems.map((item) => (
@@ -359,7 +293,7 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
             >
               <span className="text-base shrink-0">⚠️</span>
               <p className="text-xs" style={{ color: "#92400e" }}>
-                Această listă este orientativă. Consultați termenii și condițiile complete ale poliței pentru detalii exhaustive.
+                {t.insuranceApp.exclusionsDisclaimer}
               </p>
             </div>
           </div>
@@ -369,14 +303,14 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
           <div>
             <div className="flex items-center justify-between mb-4">
               <p className="font-bold text-sm" style={{ color: "var(--foreground)" }}>
-                Istoricul daunelor
+                {t.insuranceApp.claimsHistoryTitle}
               </p>
               <Link
                 href={`/asigurare/dauna/${policy.id}`}
                 className="rounded-full px-3 py-1.5 text-xs font-bold text-white"
                 style={{ background: "var(--primary)" }}
               >
-                + Daună nouă
+                {t.insuranceApp.newClaimCta}
               </Link>
             </div>
 
@@ -384,10 +318,10 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
               <div className="text-center py-8">
                 <p className="text-3xl mb-2">📋</p>
                 <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                  Nicio daună depusă
+                  {t.insuranceApp.noClaimsTitle}
                 </p>
                 <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
-                  Depune prima ta daună dacă ai o cheltuială acoperită.
+                  {t.insuranceApp.noClaimsSubtitle}
                 </p>
               </div>
             ) : (
@@ -443,7 +377,7 @@ export default function PolicyDetailClient({ policy: rawPolicy, claims: rawClaim
           className="mt-4 rounded-2xl border p-4"
           style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
         >
-          <p className="text-xs font-semibold mb-1" style={{ color: "var(--muted)" }}>Note personale</p>
+          <p className="text-xs font-semibold mb-1" style={{ color: "var(--muted)" }}>{t.insuranceApp.personalNotesLabel}</p>
           <p className="text-sm whitespace-pre-line" style={{ color: "var(--foreground)" }}>{policy.notes}</p>
         </div>
       )}

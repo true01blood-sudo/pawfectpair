@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
 import { StarsDisplay } from "@/components/Stars";
@@ -11,16 +13,16 @@ export const metadata: Metadata = {
   description: "Pensiuni, pet-sitteri și centre de cazare pentru câini și pisici, cu recenzii reale.",
 };
 
-const PRICE_UNIT_LABELS: Record<string, string> = {
-  day: "/zi", night: "/noapte", hour: "/oră", visit: "/vizită", walk: "/plimbare",
-};
-
 export default async function PensiuniPage({
   searchParams,
 }: {
   searchParams: Promise<{ oras?: string }>;
 }) {
   const { oras } = await searchParams;
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  const PRICE_UNIT_LABELS: Record<string, string> = t.boardingApp.priceUnitSuffix;
   const supabase = await createClient();
   const user = await getUser();
 
@@ -50,16 +52,16 @@ export default async function PensiuniPage({
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-10">
           <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>Pensiuni & Cazare</h1>
+              <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>{t.boardingApp.pageTitle}</h1>
               <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-                Unități de cazare și pet-sitteri verificați, cu recenzii reale.
+                {t.boardingApp.pageSubtitle}
               </p>
             </div>
             <Link
               href={user ? "/pensiuni/adauga" : "/login"}
               className="inline-flex shrink-0 items-center rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
             >
-              + Adaugă pensiunea ta
+              {t.boardingApp.addListingCta}
             </Link>
           </div>
 
@@ -77,7 +79,7 @@ export default async function PensiuniPage({
                   >
                     {isBoosted(l.boost_until) && (
                       <span className="mb-2 inline-block rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-white">
-                        ⭐ Promovat
+                        {t.boardingApp.promotedBadge}
                       </span>
                     )}
                     <div className="flex gap-3">
@@ -92,18 +94,18 @@ export default async function PensiuniPage({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1">
                           <p className="font-bold text-sm truncate" style={{ color: "var(--foreground)" }}>{l.title}</p>
-                          {l.verified && <span title="Verificat">✅</span>}
+                          {l.verified && <span title={t.boardingApp.verifiedTitle}>✅</span>}
                         </div>
                         <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>📍 {l.city}</p>
                         {ratings && ratings.length > 0 ? (
                           <div className="mt-1"><StarsDisplay rating={avg} count={ratings.length} /></div>
                         ) : (
-                          <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>Fără recenzii</p>
+                          <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>{t.boardingApp.noReviewsText}</p>
                         )}
                       </div>
                     </div>
                     <p className="mt-3 text-sm font-bold" style={{ color: "var(--primary)" }}>
-                      {l.price_from ? `De la ${l.price_from} RON${PRICE_UNIT_LABELS[l.price_unit] ?? ""}` : "Preț la cerere"}
+                      {l.price_from ? t.boardingApp.priceFromTemplate.replace("{price}", String(l.price_from)).replace("{unit}", PRICE_UNIT_LABELS[l.price_unit] ?? "") : t.boardingApp.priceOnRequest}
                     </p>
                   </Link>
                 );
@@ -115,9 +117,9 @@ export default async function PensiuniPage({
               style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}
             >
               <div className="text-4xl mb-3">🏠</div>
-              <p className="font-semibold" style={{ color: "var(--foreground)" }}>Nicio pensiune momentan</p>
+              <p className="font-semibold" style={{ color: "var(--foreground)" }}>{t.boardingApp.emptyTitle}</p>
               <p className="text-sm mt-1" style={{ color: "var(--muted)" }}>
-                Fii primul care adaugă o unitate de cazare.
+                {t.boardingApp.emptySubtitle}
               </p>
             </div>
           )}

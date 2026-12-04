@@ -2,10 +2,18 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 const VALID_TYPES = ["meetup", "adoption", "competition", "training", "expo", "charity", "other"];
 const VALID_AUDIENCE = ["all", "dogs", "cats", "small_pets"];
+
+async function getLocalT() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  return getT(locale);
+}
 
 export async function createEvent(formData: FormData) {
   const supabase = await createClient();
@@ -26,11 +34,26 @@ export async function createEvent(formData: FormData) {
   const contact_phone = String(formData.get("contact_phone") ?? "").trim() || null;
   const photo_url = String(formData.get("photo_url") ?? "").trim() || null;
 
-  if (!title || title.length < 3) throw new Error("Titlul evenimentului e obligatoriu (minim 3 caractere).");
-  if (!city) throw new Error("Orașul e obligatoriu.");
-  if (!starts_at || !ends_at) throw new Error("Perioada evenimentului e obligatorie.");
-  if (!VALID_TYPES.includes(event_type)) throw new Error("Tip de eveniment invalid.");
-  if (!VALID_AUDIENCE.includes(audience)) throw new Error("Audiență invalidă.");
+  if (!title || title.length < 3) {
+    const t = await getLocalT();
+    throw new Error(t.eventsApp.errors.titleRequired);
+  }
+  if (!city) {
+    const t = await getLocalT();
+    throw new Error(t.eventsApp.errors.cityRequired);
+  }
+  if (!starts_at || !ends_at) {
+    const t = await getLocalT();
+    throw new Error(t.eventsApp.errors.periodRequired);
+  }
+  if (!VALID_TYPES.includes(event_type)) {
+    const t = await getLocalT();
+    throw new Error(t.eventsApp.errors.invalidType);
+  }
+  if (!VALID_AUDIENCE.includes(audience)) {
+    const t = await getLocalT();
+    throw new Error(t.eventsApp.errors.invalidAudience);
+  }
 
   const { data, error } = await supabase
     .from("pet_events")

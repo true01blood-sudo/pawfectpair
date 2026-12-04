@@ -1,8 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { getStripeClient, PREMIUM_YEARLY_PRICE_DATA, StripeNotConfiguredError } from "@/lib/stripe";
+import { getT, type Locale } from "@/lib/i18n";
 
 const SITE_URL = "https://pawfectpair.app";
 
@@ -39,7 +41,12 @@ export async function startPremiumCheckout() {
     metadata: { user_id: user.id, kind: "user_premium" },
   });
 
-  if (!session.url) throw new Error("Stripe nu a întors un URL de checkout.");
+  if (!session.url) {
+    const cookieStore = await cookies();
+    const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+    const t = getT(locale);
+    throw new Error(t.plansApp.errorNoCheckoutUrl);
+  }
   redirect(session.url);
 }
 

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
 import { ANDROID_APP_URL } from "@/lib/appLinks";
+import { getT, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "PetGuardian — GPS & Siguranță",
@@ -12,6 +14,10 @@ export const metadata: Metadata = {
 };
 
 export default async function GpsPage() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -55,10 +61,10 @@ export default async function GpsPage() {
         <div className="mb-6 flex items-start justify-between">
           <div>
             <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-              PetGuardian
+              {t.gpsApp.title}
             </h1>
             <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-              Localizare GPS, alerte pierdere și siguranța animalelor tale.
+              {t.gpsApp.subtitle}
             </p>
           </div>
           <Link
@@ -66,14 +72,14 @@ export default async function GpsPage() {
             className="flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold"
             style={{ background: "#ef4444", color: "#fff" }}
           >
-            🚨 SOS
+            {t.gpsApp.sosButton}
           </Link>
         </div>
 
         {/* Pet GPS cards */}
         <section className="mb-8">
           <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-            Animalele tale
+            {t.gpsApp.yourPetsTitle}
           </h2>
 
           {pets && pets.length > 0 ? (
@@ -108,7 +114,7 @@ export default async function GpsPage() {
                             style={{ background: isOnline ? "#16a34a" : loc ? "#f59e0b" : "#9ca3af" }}
                           />
                           <span className="text-xs" style={{ color: "var(--muted)" }}>
-                            {isOnline ? "Online" : loc ? "Ultima locație" : "Fără GPS"}
+                            {isOnline ? t.gpsApp.statusOnline : loc ? t.gpsApp.statusLastLocation : t.gpsApp.statusNoGps}
                           </span>
                         </div>
                         {loc ? (
@@ -118,7 +124,7 @@ export default async function GpsPage() {
                           </p>
                         ) : (
                           <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-                            Instalează aplicația mobilă pentru GPS activ
+                            {t.gpsApp.noGpsHint}
                           </p>
                         )}
                       </div>
@@ -128,7 +134,7 @@ export default async function GpsPage() {
                           className="rounded-full border px-3 py-1.5 text-xs font-medium transition-colors hover:border-primary hover:text-primary"
                           style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                         >
-                          Hartă
+                          {t.gpsApp.mapButton}
                         </a>
                       </div>
                     </div>
@@ -140,14 +146,14 @@ export default async function GpsPage() {
                         className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-medium transition-colors hover:border-primary hover:text-primary"
                         style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
                       >
-                        📍 Istoric traseu
+                        {t.gpsApp.trackHistoryButton}
                       </a>
                       <Link
                         href={`/resq/nou?pet=${pet.id}`}
                         className="flex-1 flex items-center justify-center gap-1.5 rounded-xl border py-2 text-xs font-medium transition-colors hover:border-red-300 hover:text-red-500"
                         style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
                       >
-                        🚨 Alertă pierdut
+                        {t.gpsApp.lostAlertButton}
                       </Link>
                     </div>
                   </div>
@@ -161,10 +167,10 @@ export default async function GpsPage() {
             >
               <div className="text-4xl mb-3">🐾</div>
               <p className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>
-                Niciun animal înregistrat
+                {t.gpsApp.noPetsTitle}
               </p>
               <Link href="/animale/adauga" className="mt-3 inline-flex rounded-full bg-primary px-5 py-2 text-xs font-bold text-white">
-                + Adaugă animal
+                {t.gpsApp.addPetButton}
               </Link>
             </div>
           )}
@@ -178,8 +184,8 @@ export default async function GpsPage() {
           >
             <div className="absolute inset-0 flex flex-col items-center justify-center">
               <div className="text-5xl mb-2">🗺️</div>
-              <p className="font-bold text-sm" style={{ color: "#0369a1" }}>Hartă GPS interactivă</p>
-              <p className="text-xs" style={{ color: "#0284c7" }}>Disponibilă în aplicația mobilă</p>
+              <p className="font-bold text-sm" style={{ color: "#0369a1" }}>{t.gpsApp.mapInteractiveTitle}</p>
+              <p className="text-xs" style={{ color: "#0284c7" }}>{t.gpsApp.mapInteractiveSubtitle}</p>
               <Link
                 href={ANDROID_APP_URL}
                 target="_blank"
@@ -187,7 +193,7 @@ export default async function GpsPage() {
                 className="mt-3 rounded-full px-4 py-1.5 text-xs font-bold"
                 style={{ background: "#0284c7", color: "#fff" }}
               >
-                Descarcă aplicația →
+                {t.gpsApp.downloadAppButton}
               </Link>
             </div>
             {/* Decorative map dots */}
@@ -201,10 +207,10 @@ export default async function GpsPage() {
         <section>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-bold uppercase tracking-widest" style={{ color: "var(--muted)" }}>
-              Alerte animale pierdute
+              {t.gpsApp.lostAlertsTitle}
             </h2>
             <Link href="/resq?tip=lost" className="text-xs font-medium text-primary hover:underline">
-              Vezi toate →
+              {t.gpsApp.viewAllLink}
             </Link>
           </div>
 
@@ -231,7 +237,7 @@ export default async function GpsPage() {
                             className="rounded-full px-2 py-0.5 text-[10px] font-bold"
                             style={{ background: "#fee2e2", color: "#ef4444" }}
                           >
-                            PIERDUT
+                            {t.gpsApp.lostBadge}
                           </span>
                         </div>
                         <p className="font-semibold text-sm mt-1" style={{ color: "var(--foreground)" }}>
@@ -239,7 +245,7 @@ export default async function GpsPage() {
                         </p>
                         {alert.last_seen_location && (
                           <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-                            📍 Ultima vedere: {alert.last_seen_location}
+                            {t.gpsApp.lastSeenPrefix} {alert.last_seen_location}
                           </p>
                         )}
                         {alert.contact_phone && (
@@ -260,10 +266,10 @@ export default async function GpsPage() {
             >
               <div className="text-3xl mb-2">✅</div>
               <p className="text-sm font-semibold" style={{ color: "var(--foreground)" }}>
-                Nicio alertă activă în zona ta
+                {t.gpsApp.noActiveAlertsTitle}
               </p>
               <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
-                Comunitatea e în siguranță!
+                {t.gpsApp.noActiveAlertsSubtitle}
               </p>
             </div>
           )}

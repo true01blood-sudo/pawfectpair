@@ -1,15 +1,20 @@
 import { notFound, redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { sendMessage } from "../../actions";
 import BackLink from "@/components/BackLink";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function ChatPage({
   params,
 }: {
   params: Promise<{ matchId: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const { matchId } = await params;
   const supabase = await createClient();
   const user = await getUser();
@@ -37,9 +42,9 @@ export default async function ChatPage({
     <>
       <AppShell>
         <main className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
-          <BackLink href="/comunitate/mesaje" label="Mesaje" />
+          <BackLink href="/comunitate/mesaje" label={t.communityPagesApp.chat.backLabel} />
           <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>
-            Chat cu stăpânul lui {otherPetName}
+            {t.communityPagesApp.chat.titleTemplate.replace("{name}", otherPetName ?? "")}
           </h1>
 
           <div className="mt-4 flex-1 space-y-2 overflow-y-auto">
@@ -63,7 +68,7 @@ export default async function ChatPage({
               })
             ) : (
               <p className="text-center text-sm" style={{ color: "var(--muted)" }}>
-                Aveți un match! Trimiteți primul mesaj.
+                {t.communityPagesApp.chat.emptyState}
               </p>
             )}
           </div>
@@ -71,13 +76,13 @@ export default async function ChatPage({
           <form action={sendMessage.bind(null, matchId)} className="mt-4 flex gap-2">
             <input
               name="body"
-              placeholder="Scrie un mesaj..."
+              placeholder={t.communityPagesApp.chat.inputPlaceholder}
               required
               className="min-h-11 flex-1 rounded-full border px-4 text-sm bg-transparent"
               style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
             />
             <button className="min-h-11 rounded-full bg-primary px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90">
-              Trimite
+              {t.communityPagesApp.chat.sendButton}
             </button>
           </form>
         </main>

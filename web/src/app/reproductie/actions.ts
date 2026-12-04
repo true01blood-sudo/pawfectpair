@@ -2,12 +2,18 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 const VALID_SPECIES = ["caine", "pisica", "altele"];
 const VALID_GENDER = ["mascul", "femela"];
 
 export async function createBreedingListing(formData: FormData) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -33,9 +39,9 @@ export async function createBreedingListing(formData: FormData) {
   const litters_count = formData.get("litters_count") ? Number(formData.get("litters_count")) : 0;
   const offspring_count = formData.get("offspring_count") ? Number(formData.get("offspring_count")) : 0;
 
-  if (!title || title.length < 3) throw new Error("Titlul anunțului e obligatoriu (minim 3 caractere).");
-  if (!VALID_SPECIES.includes(species)) throw new Error("Specie invalidă.");
-  if (gender && !VALID_GENDER.includes(gender)) throw new Error("Gen invalid.");
+  if (!title || title.length < 3) throw new Error(t.breedingApp.errorTitleRequired);
+  if (!VALID_SPECIES.includes(species)) throw new Error(t.breedingApp.errorInvalidSpecies);
+  if (gender && !VALID_GENDER.includes(gender)) throw new Error(t.breedingApp.errorInvalidGender);
 
   const { data, error } = await supabase
     .from("breeding_listings")
@@ -67,6 +73,10 @@ export async function createBreedingListing(formData: FormData) {
 }
 
 export async function submitBreedingReview(listingId: string, formData: FormData) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -75,7 +85,7 @@ export async function submitBreedingReview(listingId: string, formData: FormData
 
   const rating = Number(formData.get("rating") ?? 0);
   const comment = String(formData.get("comment") ?? "").trim() || null;
-  if (rating < 1 || rating > 5) throw new Error("Alege o notă între 1 și 5 stele.");
+  if (rating < 1 || rating > 5) throw new Error(t.breedingApp.errorRatingRange);
 
   const { error } = await supabase
     .from("breeding_reviews")

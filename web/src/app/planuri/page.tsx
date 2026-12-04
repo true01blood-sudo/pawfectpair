@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
 import { startPremiumCheckout, openBillingPortal } from "./actions";
@@ -20,19 +22,17 @@ export const metadata = {
   description: "Planuri gratuite și Premium pentru useri, listări gratuite și Pro pentru furnizori (veterinari, pensiuni, traineri).",
 };
 
-const USER_FREE_MODULES = ["🆘 SOS", "🏠 Adopții", "🛍️ Magazin", "🩺 PetWell", "❤️ PetMatch"];
-const USER_PREMIUM_MODULES = [
-  "📅 Planner", "📡 GPS & Siguranță", "📚 PetEdu", "🎪 Evenimente", "👥 Comunitate",
-  "🏡 Pensiuni", "🎓 Antrenament", "🔍 PetResQ", "🛡️ Asigurare", "🌸 Reproducere",
-  "✈️ Pașaport", "📊 Analiză", "🌷 Memorial",
-];
-
 export default async function PlanuriPage({
   searchParams,
 }: {
   searchParams: Promise<{ checkout?: string; eroare?: string }>;
 }) {
   const { checkout, eroare } = await searchParams;
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  const USER_FREE_MODULES: readonly string[] = t.plansApp.freeModules;
+  const USER_PREMIUM_MODULES: readonly string[] = t.plansApp.premiumModules;
   const supabase = await createClient();
   const user = await getUser();
 
@@ -49,45 +49,45 @@ export default async function PlanuriPage({
     <>
       <AppShell>
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
-          <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>Planuri</h1>
+          <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>{t.plansApp.pageTitle}</h1>
           <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-            Un plan simplu pentru stăpâni, unul simplu pentru furnizori de servicii.
+            {t.plansApp.pageSubtitle}
           </p>
 
           {checkout === "succes" && (
             <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--success, #16A34A)", background: "var(--success-bg, #DCFCE7)" }}>
-              <p className="font-semibold" style={{ color: "var(--success, #16A34A)" }}>✅ Abonare reușită — bine ai venit la Pet Care+!</p>
+              <p className="font-semibold" style={{ color: "var(--success, #16A34A)" }}>{t.plansApp.checkoutSuccessMessage}</p>
             </div>
           )}
           {checkout === "anulat" && (
             <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
-              <p className="text-sm" style={{ color: "var(--muted)" }}>Plata a fost anulată — nu s-a reținut nimic.</p>
+              <p className="text-sm" style={{ color: "var(--muted)" }}>{t.plansApp.checkoutCancelledMessage}</p>
             </div>
           )}
           {eroare === "stripe_neconfigurat" && (
             <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--danger, #DC2626)", background: "var(--danger-bg, #FEE2E2)" }}>
-              <p className="text-sm" style={{ color: "var(--danger, #DC2626)" }}>Plata online nu e disponibilă momentan. Încearcă mai târziu.</p>
+              <p className="text-sm" style={{ color: "var(--danger, #DC2626)" }}>{t.plansApp.stripeErrorMessage}</p>
             </div>
           )}
 
           {isPromoActive && (
             <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--primary)", background: "color-mix(in srgb, var(--primary) 8%, var(--card-bg))" }}>
-              <p className="font-semibold" style={{ color: "var(--foreground)" }}>🎉 Lansare — Pet Care+ gratuit</p>
+              <p className="font-semibold" style={{ color: "var(--foreground)" }}>{t.plansApp.promoTitle}</p>
               <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-                Oricine își creează cont până la <strong>30 decembrie 2026</strong> primește automat planul Pet Care+ gratuit,
-                valabil până cel târziu <strong>1 iunie 2027</strong>. Niciun card necesar.
+                {t.plansApp.promoTextBefore} <strong>{t.plansApp.promoDate1}</strong> {t.plansApp.promoTextMiddle}{" "}
+                <strong>{t.plansApp.promoDate2}</strong>. {t.plansApp.promoTextAfter}
               </p>
             </div>
           )}
 
           {user && profile && (
             <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
-              <p className="text-sm" style={{ color: "var(--muted)" }}>Planul tău curent</p>
+              <p className="text-sm" style={{ color: "var(--muted)" }}>{t.plansApp.currentPlanLabel}</p>
               <p className="mt-1 text-lg font-bold" style={{ color: "var(--foreground)" }}>
-                {premium ? "💎 Pet Care+" : "🆓 Gratuit"}
+                {premium ? t.plansApp.planPremiumLabel : t.plansApp.planFreeLabel}
                 {premium && profile.plan_expires_at && (
                   <span className="ml-2 text-sm font-normal" style={{ color: "var(--muted)" }}>
-                    activ până la {new Date(profile.plan_expires_at).toLocaleDateString("ro-RO")}
+                    {t.plansApp.activeUntilLabel.replace("{date}", new Date(profile.plan_expires_at).toLocaleDateString("ro-RO"))}
                   </span>
                 )}
               </p>
@@ -95,22 +95,22 @@ export default async function PlanuriPage({
           )}
 
           {/* Planuri useri */}
-          <h2 className="mt-8 text-lg font-bold" style={{ color: "var(--foreground)" }}>Pentru stăpâni</h2>
+          <h2 className="mt-8 text-lg font-bold" style={{ color: "var(--foreground)" }}>{t.plansApp.forOwnersHeading}</h2>
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border p-5" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
-              <p className="font-semibold" style={{ color: "var(--foreground)" }}>Gratuit</p>
+              <p className="font-semibold" style={{ color: "var(--foreground)" }}>{t.plansApp.freePlanName}</p>
               <p className="mt-1 text-2xl font-bold" style={{ color: "var(--foreground)" }}>0€</p>
               <ul className="mt-3 space-y-1.5 text-sm" style={{ color: "var(--muted)" }}>
                 {USER_FREE_MODULES.map((m) => <li key={m}>{m}</li>)}
               </ul>
             </div>
             <div className="rounded-2xl border-2 p-5" style={{ borderColor: "var(--primary)", background: "var(--card-bg)" }}>
-              <p className="font-semibold" style={{ color: "var(--primary)" }}>Pet Care+</p>
-              <p className="mt-1 text-2xl font-bold" style={{ color: "var(--foreground)" }}>19,99€<span className="text-sm font-normal" style={{ color: "var(--muted)" }}>/an</span></p>
-              <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>Include tot ce e în Gratuit, plus:</p>
+              <p className="font-semibold" style={{ color: "var(--primary)" }}>{t.plansApp.premiumPlanName}</p>
+              <p className="mt-1 text-2xl font-bold" style={{ color: "var(--foreground)" }}>19,99€<span className="text-sm font-normal" style={{ color: "var(--muted)" }}>{t.plansApp.perYearSuffix}</span></p>
+              <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{t.plansApp.includesFreeText}</p>
               <ul className="mt-3 space-y-1.5 text-sm" style={{ color: "var(--muted)" }}>
                 {USER_PREMIUM_MODULES.map((m) => <li key={m}>{m}</li>)}
-                <li>⭐ Prioritate la rezervări și notificări</li>
+                <li>{t.plansApp.priorityBookingText}</li>
               </ul>
               {!user ? (
                 <Link
@@ -118,7 +118,7 @@ export default async function PlanuriPage({
                   className="mt-4 block w-full rounded-full px-5 py-2.5 text-center text-sm font-semibold"
                   style={{ background: "var(--primary)", color: "white" }}
                 >
-                  Conectează-te ca să te abonezi
+                  {t.plansApp.loginToSubscribeCta}
                 </Link>
               ) : premium ? (
                 <form action={openBillingPortal}>
@@ -127,7 +127,7 @@ export default async function PlanuriPage({
                     className="mt-4 w-full rounded-full border px-5 py-2.5 text-sm font-semibold"
                     style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                   >
-                    Gestionează abonamentul
+                    {t.plansApp.manageSubscriptionCta}
                   </button>
                 </form>
               ) : (
@@ -137,7 +137,7 @@ export default async function PlanuriPage({
                     className="mt-4 w-full rounded-full px-5 py-2.5 text-sm font-semibold"
                     style={{ background: "var(--primary)", color: "white" }}
                   >
-                    Abonează-te — 19,99€/an
+                    {t.plansApp.subscribeCta}
                   </button>
                 </form>
               )}
@@ -145,41 +145,41 @@ export default async function PlanuriPage({
           </div>
 
           {/* Planuri furnizori */}
-          <h2 className="mt-10 text-lg font-bold" style={{ color: "var(--foreground)" }}>Pentru furnizori de servicii</h2>
-          <p className="text-sm" style={{ color: "var(--muted)" }}>Veterinari, pensiuni, traineri, magazine — listare gratuită, vizibilitate suplimentară cu Pro.</p>
+          <h2 className="mt-10 text-lg font-bold" style={{ color: "var(--foreground)" }}>{t.plansApp.forProvidersHeading}</h2>
+          <p className="text-sm" style={{ color: "var(--muted)" }}>{t.plansApp.forProvidersSubtitle}</p>
           <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="rounded-2xl border p-5" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
-              <p className="font-semibold" style={{ color: "var(--foreground)" }}>Listare de bază</p>
+              <p className="font-semibold" style={{ color: "var(--foreground)" }}>{t.plansApp.basicListingName}</p>
               <p className="mt-1 text-2xl font-bold" style={{ color: "var(--foreground)" }}>0€</p>
               <ul className="mt-3 space-y-1.5 text-sm" style={{ color: "var(--muted)" }}>
-                <li>Nume, adresă, telefon, categorie</li>
-                <li>Apare în căutare și pe hartă</li>
+                <li>{t.plansApp.basicFeature1}</li>
+                <li>{t.plansApp.basicFeature2}</li>
               </ul>
             </div>
             <div className="rounded-2xl border-2 p-5" style={{ borderColor: "var(--primary)", background: "var(--card-bg)" }}>
-              <p className="font-semibold" style={{ color: "var(--primary)" }}>Pro</p>
-              <p className="mt-1 text-2xl font-bold" style={{ color: "var(--foreground)" }}>de la 9,99€<span className="text-sm font-normal" style={{ color: "var(--muted)" }}>/lună</span></p>
-              <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>24,99€/lună pentru clinici/pensiuni cu mai mulți angajați</p>
+              <p className="font-semibold" style={{ color: "var(--primary)" }}>{t.plansApp.proPlanName}</p>
+              <p className="mt-1 text-2xl font-bold" style={{ color: "var(--foreground)" }}>{t.plansApp.proPriceFrom}<span className="text-sm font-normal" style={{ color: "var(--muted)" }}>{t.plansApp.perMonthSuffix}</span></p>
+              <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{t.plansApp.proPriceNote}</p>
               <ul className="mt-3 space-y-1.5 text-sm" style={{ color: "var(--muted)" }}>
-                <li>✅ Badge &quot;Verificat&quot;</li>
-                <li>📈 Prioritate în căutare și pe hartă</li>
-                <li>📅 Acceptă rezervări prin aplicație</li>
-                <li>📊 Statistici (vizualizări, apeluri, cereri)</li>
-                <li>💬 Răspunde la recenzii</li>
+                <li>{t.plansApp.proFeatureVerifiedBadge}</li>
+                <li>{t.plansApp.proFeaturePriority}</li>
+                <li>{t.plansApp.proFeatureBookings}</li>
+                <li>{t.plansApp.proFeatureStats}</li>
+                <li>{t.plansApp.proFeatureReviews}</li>
               </ul>
               <button
                 disabled
                 className="mt-4 w-full rounded-full px-5 py-2.5 text-sm font-semibold opacity-50"
                 style={{ background: "var(--primary)", color: "white" }}
-                title="Necesită mai întâi revendicarea listării firmei tale (în curând)"
+                title={t.plansApp.proComingSoonTitle}
               >
-                Devino furnizor Pro (în curând)
+                {t.plansApp.proComingSoonCta}
               </button>
             </div>
           </div>
 
           <p className="mt-6 text-xs" style={{ color: "var(--muted)" }}>
-            Din 1 iunie 2027, toți utilizatorii și furnizorii vor alege explicit unul dintre planuri.
+            {t.plansApp.futureNoticeText}
           </p>
         </main>
       </AppShell>

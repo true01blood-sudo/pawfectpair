@@ -1,24 +1,29 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { PetPlaceholder } from "@/components/PawPlaceholder";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
+import { getT, type Locale } from "@/lib/i18n";
 
-function relativeTime(iso: string): string {
+function relativeTime(iso: string, t: ReturnType<typeof getT>): string {
   const diffMs = Date.now() - new Date(iso).getTime();
   const diffMin = Math.floor(diffMs / 60000);
-  if (diffMin < 1) return "acum";
-  if (diffMin < 60) return `${diffMin} min`;
+  if (diffMin < 1) return t.communityPagesApp.messages.justNow;
+  if (diffMin < 60) return t.communityPagesApp.messages.minutesAgo.replace("{min}", String(diffMin));
   const diffH = Math.floor(diffMin / 60);
-  if (diffH < 24) return `${diffH} h`;
+  if (diffH < 24) return t.communityPagesApp.messages.hoursAgo.replace("{h}", String(diffH));
   const diffD = Math.floor(diffH / 24);
-  if (diffD === 1) return "ieri";
-  if (diffD < 7) return `${diffD} zile`;
-  return new Date(iso).toLocaleDateString("ro-RO", { day: "numeric", month: "short" });
+  if (diffD === 1) return t.communityPagesApp.messages.yesterday;
+  if (diffD < 7) return t.communityPagesApp.messages.daysAgo.replace("{d}", String(diffD));
+  return new Date(iso).toLocaleDateString(t.communityPagesApp.messages.dateLocale, { day: "numeric", month: "short" });
 }
 
 export default async function MesajePage() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -44,7 +49,7 @@ export default async function MesajePage() {
 
       return {
         matchId: m.id as string,
-        petName: otherPet?.name ?? "Utilizator",
+        petName: otherPet?.name ?? t.communityPagesApp.messages.defaultUser,
         petPhoto: otherPet?.photo_url ?? null,
         lastBody: lastMsg?.body ?? null,
         lastAt: lastMsg?.created_at ?? null,
@@ -62,7 +67,7 @@ export default async function MesajePage() {
     <>
       <AppShell>
         <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
-          <h1 className="text-xl font-bold mb-4" style={{ color: "var(--foreground)" }}>Mesaje</h1>
+          <h1 className="text-xl font-bold mb-4" style={{ color: "var(--foreground)" }}>{t.communityPagesApp.messages.title}</h1>
 
           {conversations.length > 0 ? (
             <div className="space-y-2">
@@ -83,11 +88,11 @@ export default async function MesajePage() {
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-sm font-semibold truncate" style={{ color: "var(--foreground)" }}>{c.petName}</p>
                       {c.lastAt && (
-                        <span className="text-xs shrink-0" style={{ color: "var(--muted)" }}>{relativeTime(c.lastAt)}</span>
+                        <span className="text-xs shrink-0" style={{ color: "var(--muted)" }}>{relativeTime(c.lastAt, t)}</span>
                       )}
                     </div>
                     <p className="text-sm truncate mt-0.5" style={{ color: "var(--muted)" }}>
-                      {c.lastBody ?? "Aveți un match! Trimiteți primul mesaj."}
+                      {c.lastBody ?? t.communityPagesApp.messages.newMatchPlaceholder}
                     </p>
                   </div>
                 </Link>
@@ -95,7 +100,7 @@ export default async function MesajePage() {
             </div>
           ) : (
             <p className="rounded-2xl border border-dashed p-8 text-center text-sm" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
-              Nicio conversație încă. Fă un match în PetMatch din Comunitate ca să începi să discuți.
+              {t.communityPagesApp.messages.emptyState}
             </p>
           )}
         </main>

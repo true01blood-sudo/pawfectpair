@@ -1,20 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
 
 export const metadata: Metadata = {
   title: "Asigurare animale — PetCare",
   description: "Gestionează polițele de asigurare ale animalelor tale și dosarele de daune.",
-};
-
-const POLICY_TYPE_LABELS: Record<string, string> = {
-  accident: "Accident",
-  illness: "Boală",
-  comprehensive: "Comprehensive",
-  liability: "Răspundere civilă",
 };
 
 const POLICY_TYPE_COLORS: Record<string, { bg: string; text: string }> = {
@@ -37,14 +32,13 @@ const CLAIM_STATUS_COLORS: Record<string, { bg: string; text: string }> = {
   paid: { bg: "color-mix(in srgb, var(--primary) 12%, transparent)", text: "var(--primary)" },
 };
 
-const CLAIM_STATUS_LABELS: Record<string, string> = {
-  submitted: "Depus",
-  approved: "Aprobat",
-  rejected: "Respins",
-  paid: "Plătit",
-};
-
 export default async function AsigurarePage() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  const POLICY_TYPE_LABELS: Record<string, string> = t.insuranceApp.policyTypes;
+  const CLAIM_STATUS_LABELS: Record<string, string> = t.insuranceApp.claimStatuses;
+
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
@@ -79,17 +73,17 @@ export default async function AsigurarePage() {
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>
-              Asigurare animale
+              {t.insuranceApp.pageTitle}
             </h1>
             <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-              Polițele tale, dosare daune și comparator asigurători.
+              {t.insuranceApp.pageSubtitle}
             </p>
           </div>
           <Link
             href="/asigurare/adauga"
             className="shrink-0 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary-dark transition-colors"
           >
-            + Adaugă poliță
+            {t.insuranceApp.addPolicyCta}
           </Link>
         </div>
 
@@ -101,7 +95,7 @@ export default async function AsigurarePage() {
               style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
             >
               <div className="text-xl font-bold" style={{ color: "var(--primary)" }}>{activePolicies.length}</div>
-              <div className="text-[11px]" style={{ color: "var(--muted)" }}>Polițe active</div>
+              <div className="text-[11px]" style={{ color: "var(--muted)" }}>{t.insuranceApp.statActivePolicies}</div>
             </div>
             <div
               className="rounded-2xl border p-3 text-center"
@@ -110,7 +104,7 @@ export default async function AsigurarePage() {
               <div className="text-xl font-bold" style={{ color: "var(--primary)" }}>
                 {(claims ?? []).filter((c) => c.status === "paid").length}
               </div>
-              <div className="text-[11px]" style={{ color: "var(--muted)" }}>Daune plătite</div>
+              <div className="text-[11px]" style={{ color: "var(--muted)" }}>{t.insuranceApp.statPaidClaims}</div>
             </div>
             <div
               className="rounded-2xl border p-3 text-center"
@@ -119,7 +113,7 @@ export default async function AsigurarePage() {
               <div className="text-xl font-bold" style={{ color: "var(--primary)" }}>
                 {(activePolicies.reduce((s, p) => s + (p.premium_cents ?? 0), 0) / 100).toFixed(0)} RON
               </div>
-              <div className="text-[11px]" style={{ color: "var(--muted)" }}>Prime/an total</div>
+              <div className="text-[11px]" style={{ color: "var(--muted)" }}>{t.insuranceApp.statTotalPremiums}</div>
             </div>
           </div>
         )}
@@ -127,7 +121,7 @@ export default async function AsigurarePage() {
         {/* Policies */}
         <section className="mb-8">
           <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-            Polițele mele
+            {t.insuranceApp.myPoliciesHeading}
           </h2>
 
           {policies && policies.length > 0 ? (
@@ -163,7 +157,7 @@ export default async function AsigurarePage() {
                             className="rounded-full px-2 py-0.5 text-[10px] font-bold"
                             style={{ background: statusColor.bg, color: statusColor.text }}
                           >
-                            {policy.status === "active" ? "Activ" : policy.status === "expired" ? "Expirat" : "Anulat"}
+                            {policy.status === "active" ? t.insuranceApp.statusActive : policy.status === "expired" ? t.insuranceApp.statusExpired : t.insuranceApp.statusCancelled}
                           </span>
                         </div>
                         {pet && (
@@ -183,12 +177,12 @@ export default async function AsigurarePage() {
                         </p>
                         {daysLeft !== null && daysLeft > 0 && daysLeft < 60 && (
                           <p className="text-[10px] mt-0.5" style={{ color: "#f59e0b" }}>
-                            ⚠️ Expiră în {daysLeft} zile
+                            {t.insuranceApp.expiresInDays.replace("{days}", String(daysLeft))}
                           </p>
                         )}
                         {expiresAt && (
                           <p className="text-[10px]" style={{ color: "var(--muted)" }}>
-                            Până: {expiresAt.toLocaleDateString("ro-RO")}
+                            {t.insuranceApp.untilLabel} {expiresAt.toLocaleDateString("ro-RO")}
                           </p>
                         )}
                       </div>
@@ -196,7 +190,7 @@ export default async function AsigurarePage() {
 
                     {policy.policy_number && (
                       <p className="text-xs" style={{ color: "var(--muted)" }}>
-                        Nr. poliță: {policy.policy_number}
+                        {t.insuranceApp.policyNumberPrefix} {policy.policy_number}
                       </p>
                     )}
 
@@ -206,14 +200,14 @@ export default async function AsigurarePage() {
                         className="flex-1 flex items-center justify-center rounded-xl border py-2 text-xs font-medium transition-colors hover:border-primary hover:text-primary"
                         style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
                       >
-                        🔍 Detalii poliță
+                        {t.insuranceApp.detailsLink}
                       </Link>
                       <Link
                         href={`/asigurare/dauna/${policy.id}`}
                         className="flex-1 flex items-center justify-center rounded-xl border py-2 text-xs font-medium transition-colors hover:border-primary hover:text-primary"
                         style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
                       >
-                        📋 Depune daună
+                        {t.insuranceApp.claimLink}
                       </Link>
                     </div>
                   </div>
@@ -227,16 +221,16 @@ export default async function AsigurarePage() {
             >
               <div className="text-4xl mb-3">🛡️</div>
               <p className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>
-                Nicio poliță adăugată
+                {t.insuranceApp.emptyTitle}
               </p>
               <p className="text-xs mt-1 mb-4" style={{ color: "var(--muted)" }}>
-                Adaugă polița existentă sau compară ofertele de mai jos.
+                {t.insuranceApp.emptySubtitle}
               </p>
               <Link
                 href="/asigurare/adauga"
                 className="inline-flex rounded-full bg-primary px-5 py-2 text-xs font-bold text-white"
               >
-                + Adaugă poliță
+                {t.insuranceApp.addPolicyCta}
               </Link>
             </div>
           )}
@@ -246,7 +240,7 @@ export default async function AsigurarePage() {
         {claims && claims.length > 0 && (
           <section className="mb-8">
             <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-              Dosare daune recente
+              {t.insuranceApp.recentClaimsHeading}
             </h2>
             <div className="space-y-2">
               {claims.map((claim) => {
@@ -285,7 +279,7 @@ export default async function AsigurarePage() {
         {insurancePartners && insurancePartners.length > 0 && (
           <section>
             <h2 className="text-sm font-bold uppercase tracking-widest mb-3" style={{ color: "var(--muted)" }}>
-              Nu ai încă o asigurare? Obține o ofertă
+              {t.insuranceApp.partnersHeading}
             </h2>
             <div className="flex flex-col gap-2">
               {insurancePartners.map((p) => (
@@ -310,8 +304,7 @@ export default async function AsigurarePage() {
               ))}
             </div>
             <p className="mt-3 text-[10px]" style={{ color: "var(--muted)" }}>
-              Oferte de la parteneri externi, independenți de Pet Care Services. Condițiile și prețurile finale se
-              stabilesc direct cu asigurătorul.
+              {t.insuranceApp.partnersFootnote}
             </p>
           </section>
         )}

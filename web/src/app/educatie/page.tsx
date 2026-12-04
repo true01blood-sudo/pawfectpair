@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import BottomNav from "@/components/BottomNav";
 import AppShell from "@/components/AppShell";
+import { getT, type Locale } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "Educație & Dresaj",
   description: "Sfaturi, traineri certificați și cursuri pentru îngrijirea și dresajul animalelor de companie.",
-};
-
-const speciesLabels: Record<string, string> = {
-  general: "General",
-  caine: "Câini",
-  pisica: "Pisici",
-  altele: "Altele",
 };
 
 const trainingCategories = ["dresaj", "alimentație", "exerciții"];
@@ -23,6 +18,12 @@ export default async function EducatiePage({
 }: {
   searchParams: Promise<{ specie?: string; categorie?: string }>;
 }) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
+  const speciesLabels: Record<string, string> = t.educationApp.speciesLabels;
+  const categoryLabels: Record<string, string> = t.educationApp.categoryLabels;
+
   const { specie, categorie } = await searchParams;
   const supabase = await createClient();
 
@@ -44,8 +45,8 @@ export default async function EducatiePage({
       <AppShell>
         <main
         className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 md:pb-8">
-        <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>Sfaturi pentru animalul tău</h1>
-        <p className="text-sm" style={{ color: "var(--muted)" }}>Îngrijire, dresaj, exerciții și alimentație corectă.</p>
+        <h1 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--foreground)" }}>{t.educationApp.pageTitle}</h1>
+        <p className="text-sm" style={{ color: "var(--muted)" }}>{t.educationApp.pageSubtitle}</p>
 
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
@@ -53,7 +54,7 @@ export default async function EducatiePage({
             className="flex min-h-11 items-center rounded-full border px-4 text-sm"
             style={!specie ? { borderColor: "var(--primary)", background: "var(--primary)", color: "white" } : { borderColor: "var(--card-border)", color: "var(--muted)" }}
           >
-            Toate speciile
+            {t.educationApp.allSpeciesLabel}
           </Link>
           {["caine", "pisica", "altele"].map((s) => (
             <Link
@@ -73,7 +74,7 @@ export default async function EducatiePage({
             className="flex min-h-11 items-center rounded-full border px-4 text-sm"
             style={!categorie ? { borderColor: "var(--primary)", background: "var(--primary)", color: "white" } : { borderColor: "var(--card-border)", color: "var(--muted)" }}
           >
-            Toate categoriile
+            {t.educationApp.allCategoriesLabel}
           </Link>
           {trainingCategories.map((c) => (
             <Link
@@ -82,7 +83,7 @@ export default async function EducatiePage({
               className="flex min-h-11 items-center rounded-full border px-4 text-sm capitalize"
               style={categorie === c ? { borderColor: "var(--primary)", background: "var(--primary)", color: "white" } : { borderColor: "var(--card-border)", color: "var(--muted)" }}
             >
-              {c}
+              {categoryLabels[c] ?? c}
             </Link>
           ))}
         </div>
@@ -102,7 +103,7 @@ export default async function EducatiePage({
           </ul>
         ) : (
           <p className="mt-6 rounded-2xl border border-dashed p-8 text-center text-sm" style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}>
-            Niciun articol momentan pentru acest filtru.
+            {t.educationApp.noArticlesText}
           </p>
         )}
 
@@ -118,9 +119,9 @@ export default async function EducatiePage({
               </svg>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-semibold" style={{ color: "var(--foreground)" }}>Traineri certificați & cursuri de dresaj</p>
+              <p className="font-semibold" style={{ color: "var(--foreground)" }}>{t.educationApp.trainingPromoTitle}</p>
               <p className="text-sm mt-0.5" style={{ color: "var(--muted)" }}>
-                Vezi antrenori verificați, planuri de training și programează ședințe.
+                {t.educationApp.trainingPromoSubtitle}
               </p>
             </div>
             <Link
@@ -128,7 +129,7 @@ export default async function EducatiePage({
               className="shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
               style={{ background: "var(--primary)" }}
             >
-              Vezi antrenori →
+              {t.educationApp.trainingPromoCta}
             </Link>
           </div>
         </section>

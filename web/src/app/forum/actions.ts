@@ -2,7 +2,15 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
+
+async function getLocalT() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  return getT(locale);
+}
 
 export async function createPost(formData: FormData) {
   const supabase = await createClient();
@@ -15,7 +23,10 @@ export async function createPost(formData: FormData) {
   const body = String(formData.get("body") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim() || null;
 
-  if (!title || !body) throw new Error("Titlul și conținutul sunt obligatorii.");
+  if (!title || !body) {
+    const t = await getLocalT();
+    throw new Error(t.forumApp.errors.titleBodyRequired);
+  }
 
   const { data, error } = await supabase
     .from("forum_posts")
