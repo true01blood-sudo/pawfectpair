@@ -66,7 +66,10 @@ export function useAuth() {
     const { error } = await supabase.auth.signUp({
       email: input.email,
       password: input.password,
-      options: { data: { full_name: input.full_name } },
+      options: {
+        data: { full_name: input.full_name },
+        emailRedirectTo: 'pawfectpair://auth/callback',
+      },
     });
     if (error) throw error;
   }, []);
