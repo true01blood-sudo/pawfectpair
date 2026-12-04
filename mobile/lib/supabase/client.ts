@@ -29,6 +29,12 @@ export const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKe
     persistSession: true,
     detectSessionInUrl: false, // false pe mobil
     storageKey: 'pawfectpair_auth',
+    // fără asta, flowType implicit întoarce token-urile în #hash
+    // (access_token/refresh_token), dar useAuth.ts.signInWithOAuth caută
+    // un `?code=` în query string pentru exchangeCodeForSession() —
+    // nepotrivirea asta e motivul exact pentru care Google OAuth pica
+    // mereu cu "Autentificarea nu s-a finalizat corect."
+    flowType: 'pkce',
   },
   realtime: {
     params: { eventsPerSecond: 10 },

@@ -93,7 +93,15 @@ export function useAuth() {
 
       const { queryParams } = Linking.parse(result.url);
       const code = typeof queryParams?.code === 'string' ? queryParams.code : undefined;
-      if (!code) throw new Error('Autentificarea nu s-a finalizat corect.');
+      if (!code) {
+        // Expune eroarea reală întoarsă de Supabase/provider (ex: provider
+        // dezactivat, scope invalid) în loc de mesajul generic — altfel
+        // cauza exactă e invizibilă în Alert-ul din login.tsx.
+        const providerError = queryParams?.error_description ?? queryParams?.error;
+        throw new Error(
+          typeof providerError === 'string' ? providerError : 'Autentificarea nu s-a finalizat corect.'
+        );
+      }
 
       const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
       if (exchangeError) throw exchangeError;

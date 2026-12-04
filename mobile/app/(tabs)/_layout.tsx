@@ -1,12 +1,11 @@
 /**
- * Layout grupa (tabs) — 5 tab-uri conform structurii documentului:
- * Acasă | Explorează | Îngrijire | Cercuri | Animalele mele
+ * Layout grupa (tabs) — 6 tab-uri conform structurii documentului:
+ * Acasă | Explorează | Îngrijire | Cercuri | Animalele mele | Cont
  *
  * Tab-uri ascunse (accesibile prin router.push, fără href în tab bar):
  *   - petmatch  (accesibil din Acasă și profil animal)
  *   - module    (accesibil din Explorează)
  *   - comunitate (chat-ul existent, accesibil din Cercuri)
- *   - profil    (setări utilizator, accesibil din Animalele mele)
  *   - harta     (wrapat în Explorează)
  */
 import React from 'react';
@@ -90,10 +89,13 @@ export default function TabsLayout() {
         }}
       />
 
-      {/* ── Profil — ascuns din tab bar, accesibil prin setări ── */}
+      {/* ── Tab 6: Account (profil + setări) ── */}
       <Tabs.Screen
         name="profil"
-        options={{ href: null }}
+        options={{
+          title: 'Account',
+          tabBarIcon: ({ color, size }) => <Ionicons name="settings-outline" color={color} size={size} />,
+        }}
       />
 
       {/* ── Ascunse din tab bar (accesibile prin router.push) ── */}

@@ -23,6 +23,8 @@ export default function AuthCallbackScreen() {
     type?: string;
     access_token?: string;
     refresh_token?: string;
+    error?: string;
+    error_description?: string;
   }>();
   const [error, setError] = useState<string | null>(null);
 
@@ -44,6 +46,11 @@ export default function AuthCallbackScreen() {
             type: params.type as 'signup' | 'email' | 'email_change' | 'magiclink' | 'invite',
           });
           if (err) throw err;
+        } else if (params.error) {
+          // Surfacing Supabase's/provider's own error here (în loc de un
+          // mesaj generic) — altfel cauza reală (ex: redirect_uri_mismatch,
+          // provider dezactivat) rămâne invizibilă la fiecare eșec viitor.
+          throw new Error(params.error_description ?? params.error);
         } else {
           throw new Error('Link de confirmare incomplet sau expirat.');
         }
