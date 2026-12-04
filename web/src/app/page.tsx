@@ -214,26 +214,26 @@ export default async function Home() {
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-100 text-xl">🐶</div>
                         <div>
-                          <p className="font-semibold text-dark">Max — Labrador, 2 ani</p>
-                          <p className="text-xs text-muted">Ultima vizită: acum 3 luni</p>
+                          <p className="font-semibold text-dark">{t.demo.maxLabel}</p>
+                          <p className="text-xs text-muted">{t.demo.maxLastVisit}</p>
                         </div>
-                        <span className="ml-auto rounded-full bg-orange-50 px-2 py-0.5 text-xs font-bold text-primary">Reminder</span>
+                        <span className="ml-auto rounded-full bg-orange-50 px-2 py-0.5 text-xs font-bold text-primary">{t.demo.reminderBadge}</span>
                       </div>
                       <div className="mt-3 rounded-xl bg-orange-50 px-3 py-2.5 text-sm text-dark">
-                        💉 Antirabic scadent în <strong>12 zile</strong>
+                        💉 {t.demo.rabiesDue} <strong>{t.demo.rabiesDueDays}</strong>
                       </div>
                     </div>
                     <div className="rounded-3xl border p-5 shadow-sm" style={{ background: "var(--card-bg)" }}>
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-purple-100 text-xl">🐱</div>
                         <div>
-                          <p className="font-semibold text-dark">Luna — Pisică, 1 an</p>
-                          <p className="text-xs text-muted">GPS activ · acasă</p>
+                          <p className="font-semibold text-dark">{t.demo.lunaLabel}</p>
+                          <p className="text-xs text-muted">{t.demo.lunaGps}</p>
                         </div>
                         <span className="ml-auto h-2.5 w-2.5 rounded-full bg-green-500"></span>
                       </div>
                     </div>
-                    <p className="text-center text-xs text-muted">Creează un cont gratuit pentru profilul animalului tău</p>
+                    <p className="text-center text-xs text-muted">{t.demo.createFreeAccountCta}</p>
                   </div>
               </div>
             </div>
@@ -333,15 +333,15 @@ export default async function Home() {
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-orange-100 text-2xl">🐶</div>
                   <div>
                     <p className="font-bold text-dark">Max</p>
-                    <p className="text-sm" style={{ color: "var(--muted)" }}>Labrador Retriever · 2 ani</p>
+                    <p className="text-sm" style={{ color: "var(--muted)" }}>{t.demo.maxBreed}</p>
                   </div>
-                  <span className="ml-auto rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">Sănătos</span>
+                  <span className="ml-auto rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">{t.demo.healthyBadge}</span>
                 </div>
                 <div className="mt-4 space-y-3">
                   {[
-                    { emoji: "💉", title: "Antirabic", sub: "Urmează în 12 zile", badge: "Reminder", badgeColor: "bg-primary text-white" },
-                    { emoji: "⚖️", title: "Greutate: 28 kg", sub: "+0.5 kg față de luna trecută", badge: "↑ normal", badgeColor: "text-muted" },
-                    { emoji: "🩺", title: "Control anual", sub: "Vineri, 14:00 — Dr. Ionescu", badge: "Confirmat", badgeColor: "bg-green-50 text-green-700" },
+                    { emoji: "💉", ...t.demo.rows[0], badgeColor: "bg-primary text-white" },
+                    { emoji: "⚖️", ...t.demo.rows[1], badgeColor: "text-muted" },
+                    { emoji: "🩺", ...t.demo.rows[2], badgeColor: "bg-green-50 text-green-700" },
                   ].map((row) => (
                     <div key={row.title} className="flex items-center justify-between rounded-xl px-4 py-3" style={{ background: "var(--surface)" }}>
                       <div className="flex items-center gap-3">
@@ -356,8 +356,8 @@ export default async function Home() {
                   ))}
                 </div>
                 <div className="mt-4 flex gap-2">
-                  <Link href="/programari" className="flex-1 rounded-xl border py-2.5 text-center text-xs font-semibold text-dark hover:bg-surface transition-colors" style={{ borderColor: "var(--card-border)" }}>+ Programare</Link>
-                  <Link href="/animale" className="flex-1 rounded-xl border py-2.5 text-center text-xs font-semibold text-dark hover:bg-surface transition-colors" style={{ borderColor: "var(--card-border)" }}>Fișă completă</Link>
+                  <Link href="/programari" className="flex-1 rounded-xl border py-2.5 text-center text-xs font-semibold text-dark hover:bg-surface transition-colors" style={{ borderColor: "var(--card-border)" }}>{t.demo.addAppointment}</Link>
+                  <Link href="/animale" className="flex-1 rounded-xl border py-2.5 text-center text-xs font-semibold text-dark hover:bg-surface transition-colors" style={{ borderColor: "var(--card-border)" }}>{t.demo.fullRecord}</Link>
                 </div>
               </div>
             </div>

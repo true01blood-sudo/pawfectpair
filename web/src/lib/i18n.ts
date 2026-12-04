@@ -92,6 +92,19 @@ export const translations = {
       googlePlay: "Google Play",
       webAccount: "Sau creează cont pe web →",
     },
+    demo: {
+      maxLabel: "Max — Labrador, 2 ani", maxLastVisit: "Ultima vizită: acum 3 luni",
+      reminderBadge: "Reminder", rabiesDue: "Antirabic scadent în", rabiesDueDays: "12 zile",
+      lunaLabel: "Luna — Pisică, 1 an", lunaGps: "GPS activ · acasă",
+      createFreeAccountCta: "Creează un cont gratuit pentru profilul animalului tău",
+      maxBreed: "Labrador Retriever · 2 ani", healthyBadge: "Sănătos",
+      rows: [
+        { title: "Antirabic", sub: "Urmează în 12 zile", badge: "Reminder" },
+        { title: "Greutate: 28 kg", sub: "+0.5 kg față de luna trecută", badge: "↑ normal" },
+        { title: "Control anual", sub: "Vineri, 14:00 — Dr. Ionescu", badge: "Confirmat" },
+      ],
+      addAppointment: "+ Programare", fullRecord: "Fișă completă",
+    },
   },
 
   en: {
@@ -184,6 +197,19 @@ export const translations = {
       subtitle: "Available on Android. iOS — coming soon.",
       googlePlay: "Google Play",
       webAccount: "Or create a web account →",
+    },
+    demo: {
+      maxLabel: "Max — Labrador, 2 years", maxLastVisit: "Last visit: 3 months ago",
+      reminderBadge: "Reminder", rabiesDue: "Rabies booster due in", rabiesDueDays: "12 days",
+      lunaLabel: "Luna — Cat, 1 year", lunaGps: "GPS active · home",
+      createFreeAccountCta: "Create a free account for your pet's profile",
+      maxBreed: "Labrador Retriever · 2 years", healthyBadge: "Healthy",
+      rows: [
+        { title: "Rabies", sub: "Due in 12 days", badge: "Reminder" },
+        { title: "Weight: 28 kg", sub: "+0.5 kg from last month", badge: "↑ normal" },
+        { title: "Annual check-up", sub: "Friday, 2:00 PM — Dr. Ionescu", badge: "Confirmed" },
+      ],
+      addAppointment: "+ Appointment", fullRecord: "Full record",
     },
   },
 
@@ -278,6 +304,19 @@ export const translations = {
       googlePlay: "Google Play",
       webAccount: "Ou créez un compte web →",
     },
+    demo: {
+      maxLabel: "Max — Labrador, 2 ans", maxLastVisit: "Dernière visite : il y a 3 mois",
+      reminderBadge: "Rappel", rabiesDue: "Rappel antirabique dans", rabiesDueDays: "12 jours",
+      lunaLabel: "Luna — Chat, 1 an", lunaGps: "GPS actif · à la maison",
+      createFreeAccountCta: "Créez un compte gratuit pour le profil de votre animal",
+      maxBreed: "Labrador Retriever · 2 ans", healthyBadge: "En bonne santé",
+      rows: [
+        { title: "Antirabique", sub: "Dans 12 jours", badge: "Rappel" },
+        { title: "Poids : 28 kg", sub: "+0,5 kg par rapport au mois dernier", badge: "↑ normal" },
+        { title: "Contrôle annuel", sub: "Vendredi, 14h00 — Dr Ionescu", badge: "Confirmé" },
+      ],
+      addAppointment: "+ Rendez-vous", fullRecord: "Dossier complet",
+    },
   },
 
   de: {
@@ -371,6 +410,19 @@ export const translations = {
       googlePlay: "Google Play",
       webAccount: "Oder Webkonto erstellen →",
     },
+    demo: {
+      maxLabel: "Max — Labrador, 2 Jahre", maxLastVisit: "Letzter Besuch: vor 3 Monaten",
+      reminderBadge: "Erinnerung", rabiesDue: "Tollwutimpfung fällig in", rabiesDueDays: "12 Tagen",
+      lunaLabel: "Luna — Katze, 1 Jahr", lunaGps: "GPS aktiv · zu Hause",
+      createFreeAccountCta: "Erstelle ein kostenloses Konto für das Profil deines Haustiers",
+      maxBreed: "Labrador Retriever · 2 Jahre", healthyBadge: "Gesund",
+      rows: [
+        { title: "Tollwut", sub: "Fällig in 12 Tagen", badge: "Erinnerung" },
+        { title: "Gewicht: 28 kg", sub: "+0,5 kg seit letztem Monat", badge: "↑ normal" },
+        { title: "Jährliche Kontrolle", sub: "Freitag, 14:00 — Dr. Ionescu", badge: "Bestätigt" },
+      ],
+      addAppointment: "+ Termin", fullRecord: "Komplette Akte",
+    },
   },
   it: {
     nav: {
@@ -439,6 +491,19 @@ export const translations = {
       subtitle: "Disponibile su Android. iOS — prossimamente.",
       googlePlay: "Google Play",
       webAccount: "O crea un account web →",
+    },
+    demo: {
+      maxLabel: "Max — Labrador, 2 anni", maxLastVisit: "Ultima visita: 3 mesi fa",
+      reminderBadge: "Promemoria", rabiesDue: "Richiamo antirabbico tra", rabiesDueDays: "12 giorni",
+      lunaLabel: "Luna — Gatto, 1 anno", lunaGps: "GPS attivo · a casa",
+      createFreeAccountCta: "Crea un account gratuito per il profilo del tuo animale",
+      maxBreed: "Labrador Retriever · 2 anni", healthyBadge: "In salute",
+      rows: [
+        { title: "Antirabbica", sub: "Tra 12 giorni", badge: "Promemoria" },
+        { title: "Peso: 28 kg", sub: "+0,5 kg rispetto al mese scorso", badge: "↑ normale" },
+        { title: "Controllo annuale", sub: "Venerdì, 14:00 — Dott. Ionescu", badge: "Confermato" },
+      ],
+      addAppointment: "+ Appuntamento", fullRecord: "Scheda completa",
     },
   },
 } as const;
