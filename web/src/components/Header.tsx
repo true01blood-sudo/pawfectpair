@@ -3,12 +3,13 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { MenuIcon, CloseIcon } from "@/components/icons";
 import { useTheme } from "@/components/ThemeProvider";
 import { useCart } from "@/components/CartContext";
 import InstallAppButton from "@/components/InstallAppButton";
-import type { Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT, type Locale } from "@/lib/i18n";
 
 function CartIcon() {
   return (
@@ -28,7 +29,6 @@ const LOCALES: { code: Locale; label: string }[] = [
 ];
 
 export function LanguageSwitcher() {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState<Locale>("ro");
 
@@ -39,9 +39,11 @@ export function LanguageSwitcher() {
 
   function setLocale(code: Locale) {
     document.cookie = `locale=${code}; path=/; max-age=31536000; SameSite=Lax`;
-    setCurrent(code);
     setOpen(false);
-    router.refresh();
+    // router.refresh() doar re-randeaza componentele server — orice
+    // client component montat deja (InstallAppButton, Header insusi)
+    // ramanea cu locale-ul vechi din useLocale() pana la un reload complet.
+    window.location.reload();
   }
 
   return (
@@ -78,14 +80,14 @@ export function LanguageSwitcher() {
 }
 
 const navLinks = [
-  { href: "/adoptii", label: "Adopții" },
-  { href: "/veterinari", label: "Veterinari" },
-  { href: "/magazin", label: "Magazin" },
-  { href: "/comunitate", label: "Comunitate" },
-  { href: "/forum", label: "Forum" },
-  { href: "/planuri", label: "Planuri" },
-  { href: "/resq", label: "PetResQ" },
-  { href: "/sos", label: "SOS", danger: true },
+  { href: "/adoptii", labelKey: "navAdoption" as const },
+  { href: "/veterinari", labelKey: "navVets" as const },
+  { href: "/magazin", labelKey: "navShop" as const },
+  { href: "/comunitate", labelKey: "navCommunity" as const },
+  { href: "/forum", labelKey: "navForum" as const },
+  { href: "/planuri", labelKey: "navPlans" as const },
+  { href: "/resq", labelKey: "navResQ" as const },
+  { href: "/sos", labelKey: "navSos" as const, danger: true },
 ];
 
 function SunIcon() {
@@ -117,6 +119,8 @@ export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean })
   const pathname = usePathname();
   const { theme, toggle } = useTheme();
   const { count } = useCart();
+  const locale = useLocale();
+  const t = getT(locale);
 
   if (pathname === "/login") return null;
 
@@ -135,7 +139,7 @@ export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean })
   }
 
   const accountHref = isLoggedIn ? "/profil" : "/login";
-  const accountLabel = isLoggedIn ? "Profilul meu" : "Cont";
+  const accountLabel = isLoggedIn ? t.siteHeader.accountProfile : t.siteHeader.accountCta;
 
   return (
     <header className="sticky top-0 z-20" style={{ background: "var(--header-bg)" }}>
@@ -160,7 +164,7 @@ export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean })
               className={`text-sm font-medium hover:text-primary transition-colors ${l.danger ? "text-red-500 font-bold" : ""}`}
               style={!l.danger ? { color: "var(--header-text)", opacity: 0.75 } : undefined}
             >
-              {l.label}
+              {t.siteHeader[l.labelKey]}
             </Link>
           ))}
 
@@ -170,7 +174,7 @@ export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean })
 
           <button
             type="button"
-            aria-label={theme === "dark" ? "Activează modul luminos" : "Activează modul întunecat"}
+            aria-label={theme === "dark" ? t.siteHeader.themeLight : t.siteHeader.themeDark}
             onClick={toggle}
             className="flex h-9 w-9 items-center justify-center rounded-full border hover:text-primary hover:border-primary/40 transition-colors"
             style={{ borderColor: "var(--card-border)", color: "var(--header-text)" }}
@@ -180,7 +184,7 @@ export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean })
 
           <Link
             href="/magazin/cos"
-            aria-label="Coș de cumpărături"
+            aria-label={t.siteHeader.cartAriaLabel}
             className="relative flex h-9 w-9 items-center justify-center rounded-full border hover:text-primary hover:border-primary/40 transition-colors"
             style={{ borderColor: "var(--card-border)", color: "var(--header-text)" }}
           >
@@ -202,7 +206,7 @@ export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean })
         <div className="flex items-center gap-2 md:hidden">
           <Link
             href="/magazin/cos"
-            aria-label="Coș de cumpărături"
+            aria-label={t.siteHeader.cartAriaLabel}
             className="relative flex h-9 w-9 items-center justify-center rounded-full border transition-colors"
             style={{ borderColor: "var(--card-border)", color: "var(--header-text)" }}
           >
@@ -215,7 +219,7 @@ export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean })
           </Link>
           <button
             type="button"
-            aria-label={theme === "dark" ? "Activează modul luminos" : "Activează modul întunecat"}
+            aria-label={theme === "dark" ? t.siteHeader.themeLight : t.siteHeader.themeDark}
             onClick={toggle}
             className="flex h-9 w-9 items-center justify-center rounded-full border transition-colors"
             style={{ borderColor: "var(--card-border)", color: "var(--header-text)" }}
@@ -224,7 +228,7 @@ export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean })
           </button>
           <button
             type="button"
-            aria-label={open ? "Închide meniul" : "Deschide meniul"}
+            aria-label={open ? t.siteHeader.menuClose : t.siteHeader.menuOpen}
             onClick={() => setOpen((v) => !v)}
             className="flex h-11 w-11 items-center justify-center"
             style={{ color: "var(--header-text)" }}
@@ -244,7 +248,7 @@ export default function Header({ isLoggedIn = false }: { isLoggedIn?: boolean })
               className={`flex min-h-11 items-center rounded-lg px-2 text-sm font-medium ${l.danger ? "text-red-500 font-bold" : ""}`}
               style={!l.danger ? { color: "var(--header-text)" } : undefined}
             >
-              {l.label}
+              {t.siteHeader[l.labelKey]}
             </Link>
           ))}
           <div className="mt-2 flex items-center gap-2">

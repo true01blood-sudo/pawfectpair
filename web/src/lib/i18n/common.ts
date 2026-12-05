@@ -35,6 +35,19 @@ export const common = {
     installApp: {
       buttonLabel: "Instalează aplicația",
     },
+    siteHeader: {
+      navAdoption: "Adopții", navVets: "Veterinari", navShop: "Magazin", navCommunity: "Comunitate",
+      navForum: "Forum", navPlans: "Planuri", navResQ: "PetResQ", navSos: "SOS",
+      themeLight: "Activează modul luminos", themeDark: "Activează modul întunecat",
+      cartAriaLabel: "Coș de cumpărături",
+      menuOpen: "Deschide meniul", menuClose: "Închide meniul",
+      accountCta: "Cont", accountProfile: "Profilul meu",
+    },
+    siteFooter: {
+      tagline: "Cu drag pentru fiecare lăbuță.",
+      terms: "Termeni și condiții", privacy: "Confidențialitate", gdpr: "GDPR",
+      contact: "Contact", donate: "💛 Susține-ne",
+    },
   },
 
   en: {
@@ -72,6 +85,19 @@ export const common = {
     },
     installApp: {
       buttonLabel: "Install app",
+    },
+    siteHeader: {
+      navAdoption: "Adoptions", navVets: "Vets", navShop: "Shop", navCommunity: "Community",
+      navForum: "Forum", navPlans: "Plans", navResQ: "PetResQ", navSos: "SOS",
+      themeLight: "Switch to light mode", themeDark: "Switch to dark mode",
+      cartAriaLabel: "Shopping cart",
+      menuOpen: "Open menu", menuClose: "Close menu",
+      accountCta: "Account", accountProfile: "My profile",
+    },
+    siteFooter: {
+      tagline: "Made with love for every paw.",
+      terms: "Terms & conditions", privacy: "Privacy", gdpr: "GDPR",
+      contact: "Contact", donate: "💛 Support us",
     },
   },
 
@@ -111,6 +137,19 @@ export const common = {
     installApp: {
       buttonLabel: "Installer l'application",
     },
+    siteHeader: {
+      navAdoption: "Adoptions", navVets: "Vétérinaires", navShop: "Boutique", navCommunity: "Communauté",
+      navForum: "Forum", navPlans: "Forfaits", navResQ: "PetResQ", navSos: "SOS",
+      themeLight: "Activer le mode clair", themeDark: "Activer le mode sombre",
+      cartAriaLabel: "Panier",
+      menuOpen: "Ouvrir le menu", menuClose: "Fermer le menu",
+      accountCta: "Compte", accountProfile: "Mon profil",
+    },
+    siteFooter: {
+      tagline: "Avec amour pour chaque patte.",
+      terms: "Conditions générales", privacy: "Confidentialité", gdpr: "RGPD",
+      contact: "Contact", donate: "💛 Soutenez-nous",
+    },
   },
 
   de: {
@@ -149,6 +188,19 @@ export const common = {
     installApp: {
       buttonLabel: "App installieren",
     },
+    siteHeader: {
+      navAdoption: "Adoptionen", navVets: "Tierärzte", navShop: "Shop", navCommunity: "Community",
+      navForum: "Forum", navPlans: "Pläne", navResQ: "PetResQ", navSos: "SOS",
+      themeLight: "Hellen Modus aktivieren", themeDark: "Dunklen Modus aktivieren",
+      cartAriaLabel: "Warenkorb",
+      menuOpen: "Menü öffnen", menuClose: "Menü schließen",
+      accountCta: "Konto", accountProfile: "Mein Profil",
+    },
+    siteFooter: {
+      tagline: "Mit Liebe für jede Pfote.",
+      terms: "AGB", privacy: "Datenschutz", gdpr: "DSGVO",
+      contact: "Kontakt", donate: "💛 Unterstütze uns",
+    },
   },
 
   it: {
@@ -186,6 +238,19 @@ export const common = {
     },
     installApp: {
       buttonLabel: "Installa l'app",
+    },
+    siteHeader: {
+      navAdoption: "Adozioni", navVets: "Veterinari", navShop: "Negozio", navCommunity: "Comunità",
+      navForum: "Forum", navPlans: "Piani", navResQ: "PetResQ", navSos: "SOS",
+      themeLight: "Attiva modalità chiara", themeDark: "Attiva modalità scura",
+      cartAriaLabel: "Carrello",
+      menuOpen: "Apri il menu", menuClose: "Chiudi il menu",
+      accountCta: "Account", accountProfile: "Il mio profilo",
+    },
+    siteFooter: {
+      tagline: "Con affetto per ogni zampa.",
+      terms: "Termini e condizioni", privacy: "Privacy", gdpr: "GDPR",
+      contact: "Contatti", donate: "💛 Sostienici",
     },
   },
 } as const;
