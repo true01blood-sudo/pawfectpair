@@ -5,13 +5,15 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../components/theme-provider';
 import { Button, Input, Card } from '../../components/ui';
 import { useAuth } from '../../hooks/useAuth';
 import { ResetPasswordSchema, type ResetPasswordForm } from '@pawfectpair/shared';
 
 export default function ResetPasswordScreen() {
-  const t = useAppTheme();
+  const theme = useAppTheme();
+  const t = useTranslation().t;
   const router = useRouter();
   const { resetPassword } = useAuth();
   const [form, setForm] = useState<ResetPasswordForm>({ email: '' });
@@ -30,29 +32,29 @@ export default function ResetPasswordScreen() {
     setBusy(true);
     try {
       await resetPassword(parsed.data);
-      Alert.alert('Email trimis', 'Verifică emailul pentru instrucțiuni de resetare a parolei.');
+      Alert.alert(t('auth.emailSent', 'Email trimis'), t('auth.resetEmailSentBody', 'Verifică emailul pentru instrucțiuni de resetare a parolei.'));
       router.back();
     } catch (e: any) {
-      Alert.alert('Eroare', e?.message ?? 'Încearcă din nou');
+      Alert.alert(t('app.error', 'Eroare'), e?.message ?? t('auth.tryAgain', 'Încearcă din nou'));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.background }} edges={['top', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }} edges={['top', 'bottom']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ padding: t.spacing.lg }}>
+        <ScrollView contentContainerStyle={{ padding: theme.spacing.lg }}>
           <View style={{ alignItems: 'center', marginBottom: 16, gap: 6 }}>
             <Text style={{ fontSize: 48 }}>🔑</Text>
-            <Text style={{ color: t.colors.text, fontSize: 22, fontWeight: 'bold' }}>Resetare parolă</Text>
-            <Text style={{ color: t.colors.textMuted, textAlign: 'center' }}>
-              Introdu adresa de email și îți vom trimite un link de resetare.
+            <Text style={{ color: theme.colors.text, fontSize: 22, fontWeight: 'bold' }}>{t('auth.resetPasswordTitle', 'Resetare parolă')}</Text>
+            <Text style={{ color: theme.colors.textMuted, textAlign: 'center' }}>
+              {t('auth.resetPasswordDesc', 'Introdu adresa de email și îți vom trimite un link de resetare.')}
             </Text>
           </View>
           <Card>
-            <Input label="Email" value={form.email} onChangeText={(v) => setForm({ ...form, email: v })} error={errors.email} placeholder="ion@example.com" keyboardType="email-address" autoCapitalize="none" />
-            <Button title="Trimite link" onPress={handleSubmit} loading={busy} fullWidth size="lg" />
+            <Input label={t('auth.email', 'Email')} value={form.email} onChangeText={(v) => setForm({ ...form, email: v })} error={errors.email} placeholder={t('auth.emailPlaceholder', 'ion@example.com')} keyboardType="email-address" autoCapitalize="none" />
+            <Button title={t('auth.sendResetLink', 'Trimite link')} onPress={handleSubmit} loading={busy} fullWidth size="lg" />
           </Card>
         </ScrollView>
       </KeyboardAvoidingView>

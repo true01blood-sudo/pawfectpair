@@ -12,11 +12,13 @@ import React from 'react';
 import { Redirect, Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../store/auth.store';
 import { useAppTheme } from '../../components/theme-provider';
 
 export default function TabsLayout() {
-  const t = useAppTheme();
+  const t = useTranslation().t;
+  const theme = useAppTheme();
   const insets = useSafeAreaInsets();
   const session = useAuthStore((s) => s.session);
   const loading = useAuthStore((s) => s.loading);
@@ -30,11 +32,11 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: t.colors.primary,
-        tabBarInactiveTintColor: t.colors.textMuted,
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: theme.colors.textMuted,
         tabBarStyle: {
-          backgroundColor: t.colors.surface,
-          borderTopColor: t.colors.border,
+          backgroundColor: theme.colors.surface,
+          borderTopColor: theme.colors.border,
           borderTopWidth: 1,
           paddingBottom: bottomPad,
           paddingTop: 8,
@@ -52,7 +54,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: t('nav.home', 'Acasă'),
           tabBarIcon: ({ color, size }) => <Ionicons name="home-outline" color={color} size={size} />,
         }}
       />
@@ -60,7 +62,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="explorare"
         options={{
-          title: 'Explore',
+          title: t('nav.explore', 'Explorează'),
           tabBarIcon: ({ color, size }) => <Ionicons name="search-outline" color={color} size={size} />,
         }}
       />
@@ -68,7 +70,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="ingrijire"
         options={{
-          title: 'Care',
+          title: t('nav.care', 'Îngrijire'),
           tabBarIcon: ({ color, size }) => <Ionicons name="heart-outline" color={color} size={size} />,
         }}
       />
@@ -76,7 +78,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="cercuri"
         options={{
-          title: 'Circles',
+          title: t('nav.circles', 'Cercuri'),
           tabBarIcon: ({ color, size }) => <Ionicons name="people-outline" color={color} size={size} />,
         }}
       />
@@ -84,7 +86,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="animale_mele"
         options={{
-          title: 'My Pets',
+          title: t('nav.myPets', 'Animalele mele'),
           tabBarIcon: ({ color, size }) => <Ionicons name="paw-outline" color={color} size={size} />,
         }}
       />
@@ -93,7 +95,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="profil"
         options={{
-          title: 'Account',
+          title: t('nav.account', 'Cont'),
           tabBarIcon: ({ color, size }) => <Ionicons name="settings-outline" color={color} size={size} />,
         }}
       />

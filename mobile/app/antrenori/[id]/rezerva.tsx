@@ -10,6 +10,7 @@ import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { toDateInput } from '@pawfectpair/shared';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../../components/theme-provider';
 import { Button, Input } from '../../../components/ui';
 import { useTrainerDetail, useRequestTrainerBooking } from '../../../hooks/useVetDetail';
@@ -18,6 +19,7 @@ import { useMyPets } from '../../../hooks';
 export default function TrainerBookingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useAppTheme();
+  const t = useTranslation().t;
   const router = useRouter();
   const s = theme.colors;
   const sp = theme.spacing;
@@ -51,7 +53,7 @@ export default function TrainerBookingScreen() {
       { trainer_id: id!, pet_id: petId, requested_at: requestedAtIso!, notes: notes.trim() || null },
       {
         onSuccess: () => setDone(true),
-        onError: (e: Error) => Alert.alert('Nu am putut trimite cererea', e.message || 'Încearcă din nou.'),
+        onError: (e: Error) => Alert.alert(t('trainerBooking.sendErrorTitle', 'Nu am putut trimite cererea'), e.message || t('app.retry', 'Încearcă din nou.')),
       }
     );
   }
@@ -59,16 +61,16 @@ export default function TrainerBookingScreen() {
   if (done) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: s.background }} edges={['bottom']}>
-        <Stack.Screen options={{ title: 'Trimis', headerLeft: () => null }} />
+        <Stack.Screen options={{ title: t('trainerBooking.sentTitle', 'Trimis'), headerLeft: () => null }} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: sp.xl, gap: sp.md }}>
           <Text style={{ fontSize: 56 }}>📨</Text>
           <Text style={{ color: s.text, fontSize: 18, fontFamily: theme.typography.fontFamilyBold, textAlign: 'center' }}>
-            Cerere trimisă!
+            {t('trainerBooking.sentHeading', 'Cerere trimisă!')}
           </Text>
           <Text style={{ color: s.textMuted, fontSize: 14, textAlign: 'center' }}>
-            {trainerQ.data?.display_name} va confirma sesiunea cu {selectedPet?.name} în curând.
+            {t('trainerBooking.sentBody', '{{name}} va confirma sesiunea cu {{pet}} în curând.', { name: trainerQ.data?.display_name, pet: selectedPet?.name })}
           </Text>
-          <Button title="Înapoi la profil" onPress={() => router.replace(`/antrenori/${id}` as any)} style={{ marginTop: sp.md }} />
+          <Button title={t('trainerBooking.backToProfile', 'Înapoi la profil')} onPress={() => router.replace(`/antrenori/${id}` as any)} style={{ marginTop: sp.md }} />
         </View>
       </SafeAreaView>
     );
@@ -76,9 +78,9 @@ export default function TrainerBookingScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: s.background }} edges={['bottom']}>
-      <Stack.Screen options={{ title: trainerQ.data?.display_name ?? 'Cerere sesiune' }} />
+      <Stack.Screen options={{ title: trainerQ.data?.display_name ?? t('trainerBooking.requestTitleFallback', 'Cerere sesiune') }} />
       <ScrollView contentContainerStyle={{ padding: sp.lg, paddingBottom: sp.xxl }} keyboardShouldPersistTaps="handled">
-        <Text style={{ color: s.text, fontSize: 17, fontFamily: theme.typography.fontFamilyBold }}>Alege animalul</Text>
+        <Text style={{ color: s.text, fontSize: 17, fontFamily: theme.typography.fontFamilyBold }}>{t('trainerBooking.chooseAnimal', 'Alege animalul')}</Text>
         <View style={{ gap: 8, marginTop: sp.sm }}>
           {pets.map((pet) => (
             <Pressable
@@ -99,26 +101,26 @@ export default function TrainerBookingScreen() {
           ))}
           {pets.length === 0 && (
             <Text style={{ color: s.textMuted, fontSize: 13 }}>
-              Nu ai încă niciun animal adăugat. Adaugă unul din Animalele mele.
+              {t('trainerBooking.noPetsYet', 'Nu ai încă niciun animal adăugat. Adaugă unul din Animalele mele.')}
             </Text>
           )}
         </View>
 
         <Text style={{ color: s.text, fontSize: 17, fontFamily: theme.typography.fontFamilyBold, marginTop: sp.lg }}>
-          Data și ora dorite
+          {t('trainerBooking.chooseDateTime', 'Data și ora dorite')}
         </Text>
         <View style={{ marginTop: sp.sm }}>
-          <Input label="Data (AAAA-LL-ZZ)" placeholder={toDateInput()} value={date} onChangeText={setDate} maxLength={10} keyboardType="numbers-and-punctuation" />
-          <Input label="Ora (OO:MM)" placeholder="10:00" value={time} onChangeText={setTime} maxLength={5} keyboardType="numbers-and-punctuation" />
-          <Input label="Detalii pentru trainer (opțional)" placeholder="Ex. comportament, vârsta animalului..." value={notes} onChangeText={setNotes} multiline numberOfLines={3} style={{ minHeight: 70, textAlignVertical: 'top' }} />
+          <Input label={t('trainerBooking.dateLabel', 'Data (AAAA-LL-ZZ)')} placeholder={toDateInput()} value={date} onChangeText={setDate} maxLength={10} keyboardType="numbers-and-punctuation" />
+          <Input label={t('trainerBooking.timeLabel', 'Ora (OO:MM)')} placeholder="10:00" value={time} onChangeText={setTime} maxLength={5} keyboardType="numbers-and-punctuation" />
+          <Input label={t('trainerBooking.detailsLabel', 'Detalii pentru trainer (opțional)')} placeholder={t('trainerBooking.detailsPlaceholder', 'Ex. comportament, vârsta animalului...')} value={notes} onChangeText={setNotes} multiline numberOfLines={3} style={{ minHeight: 70, textAlignVertical: 'top' }} />
         </View>
 
         <Text style={{ color: s.textMuted, fontSize: 12, marginTop: 4 }}>
-          Trimiți o cerere — {trainerQ.data?.display_name ?? 'trainerul'} o confirmă manual.
+          {t('trainerBooking.requestNote', 'Trimiți o cerere — {{name}} o confirmă manual.', { name: trainerQ.data?.display_name ?? t('trainerBooking.trainerFallback', 'trainerul') })}
         </Text>
 
         <Button
-          title="Trimite cererea"
+          title={t('trainerBooking.sendRequest', 'Trimite cererea')}
           onPress={handleConfirm}
           disabled={!canSubmit}
           loading={requestMutation.isPending}

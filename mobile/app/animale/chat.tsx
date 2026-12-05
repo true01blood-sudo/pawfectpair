@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../components/theme-provider';
 import { Avatar, Input, Button, StateView } from '../../components/ui';
 import { useMessages, useSendMessage } from '../../hooks';
@@ -17,7 +18,8 @@ import { timeAgoRO } from '@pawfectpair/shared';
 
 export default function ChatScreen() {
   const { matchId, petId } = useLocalSearchParams<{ matchId: string; petId: string }>();
-  const t = useAppTheme();
+  const t = useTranslation().t;
+  const theme = useAppTheme();
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const messages = useMessages(matchId);
@@ -39,29 +41,29 @@ export default function ChatScreen() {
       await send.mutateAsync(content);
     } catch (e: any) {
       setText(content);
-      alert(e?.message ?? 'Eroare la trimitere');
+      alert(e?.message ?? t('community.sendError', 'Eroare la trimitere'));
     }
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.background }} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'Conversație' }} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }} edges={['bottom']}>
+      <Stack.Screen options={{ title: t('community.chatTitle', 'Conversație') }} />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={90}
         style={{ flex: 1 }}
       >
-        <View style={[styles.header, { borderBottomColor: t.colors.border, backgroundColor: t.colors.surface }]}>
+        <View style={[styles.header, { borderBottomColor: theme.colors.border, backgroundColor: theme.colors.surface }]}>
           <Pressable onPress={() => router.back()} hitSlop={8}>
-            <Text style={{ color: t.colors.primary, fontSize: 24 }}>←</Text>
+            <Text style={{ color: theme.colors.primary, fontSize: 24 }}>←</Text>
           </Pressable>
           <Avatar size={36} name="Companion" />
           <View style={{ flex: 1 }}>
-            <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeMd, fontFamily: t.typography.fontFamilyBold }}>
-              Conversație match
+            <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeMd, fontFamily: theme.typography.fontFamilyBold }}>
+              {t('community.matchChatHeader', 'Conversație match')}
             </Text>
-            <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeXs }}>
-              {messages.realtimeConnected ? '🟢 Online' : '🔄 Conectare...'}
+            <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeXs }}>
+              {messages.realtimeConnected ? t('community.online', '🟢 Online') : t('community.connecting', '🔄 Conectare...')}
             </Text>
           </View>
         </View>
@@ -71,7 +73,7 @@ export default function ChatScreen() {
             ref={listRef}
             data={messages.data ?? []}
             keyExtractor={(m) => m.id}
-            contentContainerStyle={{ padding: t.spacing.lg, gap: 6 }}
+            contentContainerStyle={{ padding: theme.spacing.lg, gap: 6 }}
             renderItem={({ item }) => {
               const mine = item.sender_id === user?.id;
               return (
@@ -79,16 +81,16 @@ export default function ChatScreen() {
                   <View style={[
                     styles.bubble,
                     {
-                      backgroundColor: mine ? t.colors.primary : t.colors.surfaceAlt,
+                      backgroundColor: mine ? theme.colors.primary : theme.colors.surfaceAlt,
                       borderBottomRightRadius: mine ? 4 : 16,
                       borderBottomLeftRadius: mine ? 16 : 4,
                     },
                   ]}>
-                    <Text style={{ color: mine ? t.colors.textInverse : t.colors.text, fontSize: t.typography.fontSizeMd }}>
+                    <Text style={{ color: mine ? theme.colors.textInverse : theme.colors.text, fontSize: theme.typography.fontSizeMd }}>
                       {item.content}
                     </Text>
-                    <Text style={{ color: mine ? 'rgba(255,255,255,0.7)' : t.colors.textMuted, fontSize: 9, marginTop: 2, alignSelf: 'flex-end' }}>
-                      {timeAgoRO(item.created_at)}{mine && item.read_at ? ' · citit' : ''}
+                    <Text style={{ color: mine ? 'rgba(255,255,255,0.7)' : theme.colors.textMuted, fontSize: 9, marginTop: 2, alignSelf: 'flex-end' }}>
+                      {timeAgoRO(item.created_at)}{mine && item.read_at ? ` · ${t('community.read', 'citit')}` : ''}
                     </Text>
                   </View>
                 </View>
@@ -97,27 +99,27 @@ export default function ChatScreen() {
             ListEmptyComponent={
               <View style={{ padding: 32, alignItems: 'center' }}>
                 <Text style={{ fontSize: 48 }}>👋</Text>
-                <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeLg, fontFamily: t.typography.fontFamilyBold, marginTop: 8 }}>
-                  Spune salut!
+                <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeLg, fontFamily: theme.typography.fontFamilyBold, marginTop: 8 }}>
+                  {t('community.sayHi', 'Spune salut!')}
                 </Text>
-                <Text style={{ color: t.colors.textMuted, textAlign: 'center', marginTop: 4 }}>
-                  Trimite primul mesaj în conversația cu companionul tău.
+                <Text style={{ color: theme.colors.textMuted, textAlign: 'center', marginTop: 4 }}>
+                  {t('community.sayHiDesc', 'Trimite primul mesaj în conversația cu companionul tău.')}
                 </Text>
               </View>
             }
           />
         </StateView>
 
-        <View style={[styles.inputBar, { backgroundColor: t.colors.surface, borderTopColor: t.colors.border }]}>
+        <View style={[styles.inputBar, { backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border }]}>
           <Input
             value={text}
             onChangeText={setText}
-            placeholder="Scrie un mesaj..."
+            placeholder={t('community.typeMessage', 'Scrie un mesaj...')}
             multiline
             style={{ flex: 1, minHeight: 40, maxHeight: 100 }}
             onSubmitEditing={handleSend}
           />
-          <Button title="Trimite" onPress={handleSend} loading={send.isPending} disabled={!text.trim()} />
+          <Button title={t('community.send', 'Trimite')} onPress={handleSend} loading={send.isPending} disabled={!text.trim()} />
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>

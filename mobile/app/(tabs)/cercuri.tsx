@@ -7,6 +7,7 @@ import { View, Text, ScrollView, Pressable, StyleSheet, Alert } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../components/theme-provider';
 import { StateView } from '../../components/ui';
 import { useEvents, useMyRsvps, useSetEventRsvp } from '../../hooks/useEvents';
@@ -20,14 +21,15 @@ const SAMPLE_GROUPS = [
   { id: '3', name: 'Cat lovers club', members: 234, icon: 'paw' },
 ];
 
-function notifyGroupsComingSoon() {
-  Alert.alert('În curând', 'Grupurile de comunitate vin într-o versiune viitoare.');
-}
-
 export default function CercuriScreen() {
+  const t = useTranslation().t;
   const theme = useAppTheme();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<typeof CIRCLE_TABS[number]>('Events');
+
+  function notifyGroupsComingSoon() {
+    Alert.alert(t('circles.comingSoonTitle', 'În curând'), t('circles.groupsComingSoonBody', 'Grupurile de comunitate vin într-o versiune viitoare.'));
+  }
 
   const eventsQ = useEvents({});
   const myRsvpsQ = useMyRsvps();
@@ -53,8 +55,8 @@ export default function CercuriScreen() {
     setRsvp.mutate(
       { event_id: eventId, status: 'going' },
       {
-        onSuccess: () => Alert.alert('Te-ai alăturat!', `Participarea la „${title}” a fost confirmată.`),
-        onError: (e: Error) => Alert.alert('Nu am putut confirma participarea', e.message || 'Încearcă din nou.'),
+        onSuccess: () => Alert.alert(t('circles.joinSuccessTitle', 'Te-ai alăturat!'), t('circles.joinSuccessBody', 'Participarea la „{{title}}” a fost confirmată.', { title })),
+        onError: (e: Error) => Alert.alert(t('circles.joinErrorTitle', 'Nu am putut confirma participarea'), e.message || t('app.retry', 'Reîncearcă')),
       }
     );
   }
@@ -70,10 +72,10 @@ export default function CercuriScreen() {
         <View style={[styles.header, { paddingHorizontal: sp.lg, paddingTop: sp.sm }]}>
           <View>
             <Text style={{ color: s.text, fontSize: 24, fontFamily: theme.typography.fontFamilyBold }}>
-              Circles
+              {t('circles.title', 'Cercuri')}
             </Text>
             <Text style={{ color: s.textMuted, fontSize: 14, marginTop: 2 }}>
-              Your pet community
+              {t('circles.subtitle', 'Comunitatea ta de animale')}
             </Text>
           </View>
           <Pressable
@@ -98,7 +100,7 @@ export default function CercuriScreen() {
             <View style={[styles.quickCard, { backgroundColor: s.surface, borderColor: s.border, borderWidth: 1 }]}>
               <Ionicons name="people" size={22} color={s.primary} />
               <Text style={{ color: s.text, fontSize: 13, fontFamily: theme.typography.fontFamilySemibold, marginTop: 6 }}>
-                Find groups
+                {t('circles.actionFindGroups', 'Găsește grupuri')}
               </Text>
             </View>
           </Pressable>
@@ -106,7 +108,7 @@ export default function CercuriScreen() {
             <View style={[styles.quickCard, { backgroundColor: s.surface, borderColor: s.border, borderWidth: 1 }]}>
               <Ionicons name="add-circle" size={22} color={s.primary} />
               <Text style={{ color: s.text, fontSize: 13, fontFamily: theme.typography.fontFamilySemibold, marginTop: 6 }}>
-                Create event
+                {t('circles.actionCreateEvent', 'Creează eveniment')}
               </Text>
             </View>
           </Pressable>
@@ -126,7 +128,7 @@ export default function CercuriScreen() {
               ]}
             >
               <Text style={{ color: activeTab === tab ? '#fff' : s.text, fontSize: 13, fontFamily: theme.typography.fontFamilySemibold }}>
-                {tab}
+                {tab === 'Events' ? t('circles.tabEvents', 'Evenimente') : tab === 'Groups' ? t('circles.tabGroups', 'Grupuri') : t('circles.tabStories', 'Povești')}
               </Text>
             </Pressable>
           ))}
@@ -139,8 +141,8 @@ export default function CercuriScreen() {
               loading={eventsQ.isLoading}
               empty={!eventsQ.isLoading && upcomingEvents.length === 0}
               emoji="🎪"
-              title="Niciun eveniment programat"
-              description="Fii primul care creează un eveniment pentru comunitate."
+              title={t('circles.noEventsTitle', 'Niciun eveniment programat')}
+              description={t('circles.noEventsDesc', 'Fii primul care creează un eveniment pentru comunitate.')}
             >
               {upcomingEvents.map((ev) => {
                 const myStatus = rsvpByEvent.get(ev.id);
@@ -170,14 +172,14 @@ export default function CercuriScreen() {
                       </View>
                     </Pressable>
                     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8, marginLeft: 56 }}>
-                      <Text style={{ color: s.textMuted, fontSize: 12 }}>{ev.participant_count ?? 0} going</Text>
+                      <Text style={{ color: s.textMuted, fontSize: 12 }}>{t('events.going_count', '{{n}} participanți', { n: ev.participant_count ?? 0 })}</Text>
                       <Pressable
                         onPress={() => handleJoin(ev.id, ev.title)}
                         disabled={setRsvp.isPending || going}
                         style={[styles.joinBtn, { backgroundColor: going ? s.success : s.primary }]}
                       >
                         <Text style={{ color: '#fff', fontSize: 12, fontFamily: theme.typography.fontFamilySemibold }}>
-                          {going ? '✓ Going' : 'Join'}
+                          {going ? `✓ ${t('events.rsvp_going', 'Vin')}` : t('events.rsvp_join', 'Particip')}
                         </Text>
                       </Pressable>
                     </View>
@@ -193,7 +195,7 @@ export default function CercuriScreen() {
           <View style={{ paddingHorizontal: sp.lg, marginTop: sp.md, gap: sp.sm }}>
             <View style={[styles.comingSoonBanner, { backgroundColor: `${s.primary}10`, borderColor: s.border }]}>
               <Text style={{ color: s.textMuted, fontSize: 12 }}>
-                🚧 Grupurile de comunitate vin într-o versiune viitoare — previzualizare.
+                {t('circles.groupsComingSoonBanner', '🚧 Grupurile de comunitate vin într-o versiune viitoare — previzualizare.')}
               </Text>
             </View>
             {SAMPLE_GROUPS.map((g) => (
@@ -205,11 +207,11 @@ export default function CercuriScreen() {
                   <Text style={{ color: s.text, fontSize: 14, fontFamily: theme.typography.fontFamilySemibold }}>
                     {g.name}
                   </Text>
-                  <Text style={{ color: s.textMuted, fontSize: 12 }}>{g.members} members</Text>
+                  <Text style={{ color: s.textMuted, fontSize: 12 }}>{t('circles.groupMembers', '{{count}} membri', { count: g.members })}</Text>
                 </View>
                 <View style={[styles.followBtn, { borderColor: s.border }]}>
                   <Text style={{ color: s.textMuted, fontSize: 12, fontFamily: theme.typography.fontFamilySemibold }}>
-                    Soon
+                    {t('circles.soonBadge', 'Curând')}
                   </Text>
                 </View>
               </View>
@@ -223,17 +225,17 @@ export default function CercuriScreen() {
             <View style={[styles.emptyState, { backgroundColor: s.surface, borderColor: s.border }]}>
               <Ionicons name="images-outline" size={40} color={s.textMuted} />
               <Text style={{ color: s.text, fontSize: 15, fontFamily: theme.typography.fontFamilySemibold, marginTop: 12 }}>
-                No stories yet
+                {t('circles.storiesEmptyTitle', 'Nicio poveste încă')}
               </Text>
               <Text style={{ color: s.textMuted, fontSize: 13, textAlign: 'center', marginTop: 4 }}>
-                Share a moment with your pet community
+                {t('circles.storiesEmptyDesc', 'Împarte un moment cu comunitatea ta de animale')}
               </Text>
               <Pressable
                 style={[styles.shareBtn, { backgroundColor: s.primary, marginTop: 16 }]}
-                onPress={() => Alert.alert('În curând', 'Stories pentru comunitate vin într-o versiune viitoare.')}
+                onPress={() => Alert.alert(t('circles.comingSoonTitle', 'În curând'), t('circles.storiesComingSoonBody', 'Stories pentru comunitate vin într-o versiune viitoare.'))}
               >
                 <Text style={{ color: '#fff', fontSize: 14, fontFamily: theme.typography.fontFamilySemibold }}>
-                  Share a story
+                  {t('circles.shareStoryBtn', 'Distribuie o poveste')}
                 </Text>
               </Pressable>
             </View>

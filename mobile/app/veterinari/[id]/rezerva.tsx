@@ -10,6 +10,7 @@ import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { toDateInput } from '@pawfectpair/shared';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../../components/theme-provider';
 import { Button, Input } from '../../../components/ui';
 import { useVetDetail, useVetServicesFull, useBookVetAppointment } from '../../../hooks/useVetDetail';
@@ -17,11 +18,16 @@ import { useMyPets } from '../../../hooks';
 
 type Step = 'pet' | 'time' | 'review';
 const STEPS: Step[] = ['pet', 'time', 'review'];
-const STEP_LABELS: Record<Step, string> = { pet: 'Animal', time: 'Oră', review: 'Recapitulare' };
+const STEP_LABEL_KEYS: Record<Step, { key: string; fallback: string }> = {
+  pet: { key: 'vetBooking.stepPet', fallback: 'Animal' },
+  time: { key: 'vetBooking.stepTime', fallback: 'Oră' },
+  review: { key: 'vetBooking.stepReview', fallback: 'Recapitulare' },
+};
 
 export default function VetBookingScreen() {
   const { id, serviciu } = useLocalSearchParams<{ id: string; serviciu?: string }>();
   const theme = useAppTheme();
+  const t = useTranslation().t;
   const router = useRouter();
   const s = theme.colors;
   const sp = theme.spacing;
@@ -76,7 +82,7 @@ export default function VetBookingScreen() {
       },
       {
         onSuccess: () => setDone(true),
-        onError: (e: Error) => Alert.alert('Nu am putut programa vizita', e.message || 'Încearcă din nou.'),
+        onError: (e: Error) => Alert.alert(t('vetBooking.bookErrorTitle', 'Nu am putut programa vizita'), e.message || t('vetBooking.retryFallback', 'Încearcă din nou.')),
       }
     );
   }
@@ -84,16 +90,20 @@ export default function VetBookingScreen() {
   if (done) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: s.background }} edges={['bottom']}>
-        <Stack.Screen options={{ title: 'Confirmat', headerLeft: () => null }} />
+        <Stack.Screen options={{ title: t('vetBooking.confirmedTitle', 'Confirmat'), headerLeft: () => null }} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: sp.xl, gap: sp.md }}>
           <Text style={{ fontSize: 56 }}>✅</Text>
           <Text style={{ color: s.text, fontSize: 18, fontFamily: theme.typography.fontFamilyBold, textAlign: 'center' }}>
-            Programare confirmată!
+            {t('vetBooking.confirmedHeading', 'Programare confirmată!')}
           </Text>
           <Text style={{ color: s.textMuted, fontSize: 14, textAlign: 'center' }}>
-            {vetQ.data?.clinic_name} te așteaptă pe {selectedPet?.name} pe {new Date(startsAtIso!).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}.
+            {t('vetBooking.confirmedBody', '{{clinic}} te așteaptă pe {{pet}} pe {{datetime}}.', {
+              clinic: vetQ.data?.clinic_name,
+              pet: selectedPet?.name,
+              datetime: new Date(startsAtIso!).toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }),
+            })}
           </Text>
-          <Button title="Înapoi la cabinet" onPress={() => router.replace(`/veterinari/${id}` as any)} style={{ marginTop: sp.md }} />
+          <Button title={t('vetBooking.backToClinic', 'Înapoi la cabinet')} onPress={() => router.replace(`/veterinari/${id}` as any)} style={{ marginTop: sp.md }} />
         </View>
       </SafeAreaView>
     );
@@ -101,7 +111,7 @@ export default function VetBookingScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: s.background }} edges={['bottom']}>
-      <Stack.Screen options={{ title: vetQ.data?.clinic_name ?? 'Programare' }} />
+      <Stack.Screen options={{ title: vetQ.data?.clinic_name ?? t('vetBooking.bookingFallback', 'Programare') }} />
       <ScrollView contentContainerStyle={{ padding: sp.lg, paddingBottom: sp.xxl }} keyboardShouldPersistTaps="handled">
         {/* Step indicator */}
         <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: sp.lg, gap: 6 }}>
@@ -123,7 +133,7 @@ export default function VetBookingScreen() {
                   </Text>
                 </View>
                 <Text style={{ fontSize: 10, color: i <= stepIndex ? s.text : s.textMuted, fontFamily: theme.typography.fontFamilyMedium }}>
-                  {STEP_LABELS[st]}
+                  {t(STEP_LABEL_KEYS[st].key, STEP_LABEL_KEYS[st].fallback)}
                 </Text>
               </View>
               {i < STEPS.length - 1 && <View style={{ height: 1.5, width: 28, backgroundColor: i < stepIndex ? '#16a34a' : s.border }} />}
@@ -133,7 +143,7 @@ export default function VetBookingScreen() {
 
         {step === 'pet' && (
           <View style={{ gap: sp.sm }}>
-            <Text style={{ color: s.text, fontSize: 17, fontFamily: theme.typography.fontFamilyBold }}>Alege animalul</Text>
+            <Text style={{ color: s.text, fontSize: 17, fontFamily: theme.typography.fontFamilyBold }}>{t('vetBooking.chooseAnimal', 'Alege animalul')}</Text>
             {pets.map((pet) => (
               <Pressable
                 key={pet.id}
@@ -155,7 +165,7 @@ export default function VetBookingScreen() {
             {services.length > 0 && (
               <View style={{ marginTop: sp.md }}>
                 <Text style={{ color: s.text, fontSize: 14, fontFamily: theme.typography.fontFamilySemibold, marginBottom: 8 }}>
-                  Serviciu (opțional)
+                  {t('vetBooking.optionalService', 'Serviciu (opțional)')}
                 </Text>
                 {services.map((srv) => (
                   <Pressable
@@ -172,26 +182,26 @@ export default function VetBookingScreen() {
               </View>
             )}
 
-            <Button title="Continuă" onPress={goNext} disabled={!petId} style={{ marginTop: sp.md }} />
+            <Button title={t('vetBooking.continueBtn', 'Continuă')} onPress={goNext} disabled={!petId} style={{ marginTop: sp.md }} />
           </View>
         )}
 
         {step === 'time' && (
           <View style={{ gap: sp.sm }}>
-            <Text style={{ color: s.text, fontSize: 17, fontFamily: theme.typography.fontFamilyBold }}>Alege data și ora</Text>
-            <Input label="Data (AAAA-LL-ZZ)" placeholder={toDateInput()} value={date} onChangeText={setDate} maxLength={10} keyboardType="numbers-and-punctuation" />
-            <Input label="Ora (OO:MM)" placeholder="10:00" value={time} onChangeText={setTime} maxLength={5} keyboardType="numbers-and-punctuation" />
-            <Input label="Motivul vizitei (opțional)" placeholder="Ex. control de rutină" value={reason} onChangeText={setReason} />
+            <Text style={{ color: s.text, fontSize: 17, fontFamily: theme.typography.fontFamilyBold }}>{t('vetBooking.chooseDateTime', 'Alege data și ora')}</Text>
+            <Input label={t('vetBooking.dateLabel', 'Data (AAAA-LL-ZZ)')} placeholder={toDateInput()} value={date} onChangeText={setDate} maxLength={10} keyboardType="numbers-and-punctuation" />
+            <Input label={t('vetBooking.timeLabel', 'Ora (OO:MM)')} placeholder="10:00" value={time} onChangeText={setTime} maxLength={5} keyboardType="numbers-and-punctuation" />
+            <Input label={t('vetBooking.reasonLabel', 'Motivul vizitei (opțional)')} placeholder={t('vetBooking.reasonPlaceholder', 'Ex. control de rutină')} value={reason} onChangeText={setReason} />
             <View style={{ flexDirection: 'row', gap: 10, marginTop: sp.sm }}>
-              <Button title="Înapoi" variant="outline" onPress={goBack} style={{ flex: 1 }} />
-              <Button title="Continuă" onPress={goNext} disabled={!startsAtIso} style={{ flex: 1 }} />
+              <Button title={t('vetBooking.backBtn', 'Înapoi')} variant="outline" onPress={goBack} style={{ flex: 1 }} />
+              <Button title={t('vetBooking.continueBtn', 'Continuă')} onPress={goNext} disabled={!startsAtIso} style={{ flex: 1 }} />
             </View>
           </View>
         )}
 
         {step === 'review' && (
           <View style={{ gap: sp.sm }}>
-            <Text style={{ color: s.text, fontSize: 17, fontFamily: theme.typography.fontFamilyBold, marginBottom: 4 }}>Recapitulare</Text>
+            <Text style={{ color: s.text, fontSize: 17, fontFamily: theme.typography.fontFamilyBold, marginBottom: 4 }}>{t('vetBooking.reviewHeading', 'Recapitulare')}</Text>
 
             <View style={[styles.reviewCard, { backgroundColor: s.surface, borderColor: s.border }]}>
               {selectedPet?.photo_url ? (
@@ -222,11 +232,11 @@ export default function VetBookingScreen() {
             {selectedService && (
               <View style={[styles.sectionCard, { backgroundColor: s.surface, borderColor: s.border }]}>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={{ color: s.textMuted, fontSize: 13 }}>Serviciu</Text>
+                  <Text style={{ color: s.textMuted, fontSize: 13 }}>{t('vetBooking.serviceLabel', 'Serviciu')}</Text>
                   <Text style={{ color: s.text, fontSize: 13 }}>{selectedService.name}</Text>
                 </View>
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-                  <Text style={{ color: s.text, fontSize: 14, fontFamily: theme.typography.fontFamilyBold }}>Total</Text>
+                  <Text style={{ color: s.text, fontSize: 14, fontFamily: theme.typography.fontFamilyBold }}>{t('vetBooking.totalLabel', 'Total')}</Text>
                   <Text style={{ color: s.primary, fontSize: 14, fontFamily: theme.typography.fontFamilyBold }}>
                     {(selectedService.price_cents / 100).toFixed(0)} {selectedService.currency}
                   </Text>
@@ -235,8 +245,8 @@ export default function VetBookingScreen() {
             )}
 
             <View style={{ flexDirection: 'row', gap: 10, marginTop: sp.sm }}>
-              <Button title="Înapoi" variant="outline" onPress={goBack} style={{ flex: 1 }} />
-              <Button title="Confirmă programarea" onPress={handleConfirm} loading={bookMutation.isPending} style={{ flex: 1 }} />
+              <Button title={t('vetBooking.backBtn', 'Înapoi')} variant="outline" onPress={goBack} style={{ flex: 1 }} />
+              <Button title={t('vetBooking.confirmBooking', 'Confirmă programarea')} onPress={handleConfirm} loading={bookMutation.isPending} style={{ flex: 1 }} />
             </View>
           </View>
         )}

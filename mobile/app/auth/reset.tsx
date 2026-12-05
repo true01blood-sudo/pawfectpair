@@ -10,12 +10,14 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, Pressable, Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../components/theme-provider';
 import { Button, Input, Card } from '../../components/ui';
 import { supabase } from '../../lib/supabase/client';
 
 export default function AuthResetScreen() {
   const theme = useAppTheme();
+  const t = useTranslation().t;
   const router = useRouter();
   const params = useLocalSearchParams<{
     token_hash?: string;
@@ -44,11 +46,11 @@ export default function AuthResetScreen() {
           });
           if (err) throw err;
         } else {
-          throw new Error('Link de resetare incomplet sau expirat.');
+          throw new Error(t('auth.resetLinkInvalid', 'Link de resetare incomplet sau expirat.'));
         }
         setReady(true);
       } catch (e: any) {
-        setError(e?.message ?? 'Linkul de resetare nu a putut fi procesat.');
+        setError(e?.message ?? t('auth.resetProcessError', 'Linkul de resetare nu a putut fi procesat.'));
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -56,17 +58,17 @@ export default function AuthResetScreen() {
 
   async function handleSubmit() {
     if (password.length < 8) {
-      Alert.alert('Parolă prea scurtă', 'Parola trebuie să aibă cel puțin 8 caractere.');
+      Alert.alert(t('auth.passwordTooShortTitle', 'Parolă prea scurtă'), t('auth.passwordTooShortBody', 'Parola trebuie să aibă cel puțin 8 caractere.'));
       return;
     }
     setBusy(true);
     try {
       const { error: err } = await supabase.auth.updateUser({ password });
       if (err) throw err;
-      Alert.alert('Parolă actualizată', 'Te poți autentifica acum cu noua parolă.');
+      Alert.alert(t('auth.passwordUpdatedTitle', 'Parolă actualizată'), t('auth.passwordUpdatedBody', 'Te poți autentifica acum cu noua parolă.'));
       router.replace('/');
     } catch (e: any) {
-      Alert.alert('Eroare', e?.message ?? 'Încearcă din nou');
+      Alert.alert(t('app.error', 'Eroare'), e?.message ?? t('app.retry', 'Încearcă din nou'));
     } finally {
       setBusy(false);
     }
@@ -83,32 +85,32 @@ export default function AuthResetScreen() {
                 {error}
               </Text>
               <Pressable onPress={() => router.replace('/(auth)/reset-password')}>
-                <Text style={{ color: theme.colors.primary, fontWeight: '600' }}>Cere un link nou</Text>
+                <Text style={{ color: theme.colors.primary, fontWeight: '600' }}>{t('auth.requestNewLink', 'Cere un link nou')}</Text>
               </Pressable>
             </View>
           ) : !ready ? (
             <View style={{ alignItems: 'center', gap: 16 }}>
               <ActivityIndicator size="large" color={theme.colors.primary} />
-              <Text style={{ color: theme.colors.textMuted }}>Verificăm linkul de resetare...</Text>
+              <Text style={{ color: theme.colors.textMuted }}>{t('auth.verifyingResetLink', 'Verificăm linkul de resetare...')}</Text>
             </View>
           ) : (
             <>
               <View style={{ alignItems: 'center', marginBottom: 16, gap: 6 }}>
                 <Text style={{ fontSize: 48 }}>🔑</Text>
-                <Text style={{ color: theme.colors.text, fontSize: 22, fontWeight: 'bold' }}>Parolă nouă</Text>
+                <Text style={{ color: theme.colors.text, fontSize: 22, fontWeight: 'bold' }}>{t('auth.newPasswordLabel', 'Parolă nouă')}</Text>
                 <Text style={{ color: theme.colors.textMuted, textAlign: 'center' }}>
-                  Alege o parolă nouă pentru contul tău.
+                  {t('auth.newPasswordDesc', 'Alege o parolă nouă pentru contul tău.')}
                 </Text>
               </View>
               <Card>
                 <Input
-                  label="Parolă nouă"
+                  label={t('auth.newPasswordLabel', 'Parolă nouă')}
                   value={password}
                   onChangeText={setPassword}
                   placeholder="••••••••"
                   secureTextEntry
                 />
-                <Button title="Salvează parola" onPress={handleSubmit} loading={busy} fullWidth size="lg" />
+                <Button title={t('auth.savePassword', 'Salvează parola')} onPress={handleSubmit} loading={busy} fullWidth size="lg" />
               </Card>
             </>
           )}

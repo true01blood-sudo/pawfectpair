@@ -5,6 +5,7 @@
  */
 import React from 'react';
 import { View, Text, Pressable, Linking, SafeAreaView } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from './theme-provider';
 
 type Props = {
@@ -13,27 +14,28 @@ type Props = {
 };
 
 export function UpdateRequiredScreen({ message, storeUrl }: Props) {
-  const t = useAppTheme();
+  const theme = useAppTheme();
+  const t = useTranslation().t;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.background }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }}>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 }}>
         <Text style={{ fontSize: 56, marginBottom: 16 }}>🔄</Text>
         <Text
           style={{
             fontSize: 20,
             fontWeight: '700',
-            color: t.colors.text,
+            color: theme.colors.text,
             textAlign: 'center',
             marginBottom: 10,
           }}
         >
-          Actualizare necesară
+          {t('security.updateRequiredTitle', 'Actualizare necesară')}
         </Text>
         <Text
           style={{
             fontSize: 14,
-            color: t.colors.textMuted,
+            color: theme.colors.textMuted,
             textAlign: 'center',
             lineHeight: 20,
             marginBottom: 28,
@@ -44,14 +46,14 @@ export function UpdateRequiredScreen({ message, storeUrl }: Props) {
         <Pressable
           onPress={() => Linking.openURL(storeUrl).catch(() => {})}
           style={{
-            backgroundColor: t.colors.primary,
+            backgroundColor: theme.colors.primary,
             paddingHorizontal: 28,
             paddingVertical: 14,
             borderRadius: 999,
           }}
         >
-          <Text style={{ color: t.colors.textInverse, fontWeight: '700', fontSize: 15 }}>
-            Actualizează acum
+          <Text style={{ color: theme.colors.textInverse, fontWeight: '700', fontSize: 15 }}>
+            {t('security.updateNowBtn', 'Actualizează acum')}
           </Text>
         </Pressable>
       </View>

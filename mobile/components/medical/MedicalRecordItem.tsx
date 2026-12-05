@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme-provider';
 import { Card } from '../ui/Card';
 import { MEDICAL_TYPE_LABELS, MEDICAL_TYPE_EMOJI, formatDateRO, daysUntil } from '@pawfectpair/shared';
@@ -12,55 +13,56 @@ interface MedicalRecordItemProps {
 }
 
 export function MedicalRecordItem({ record, onEdit, onDelete }: MedicalRecordItemProps) {
-  const t = useAppTheme();
+  const theme = useAppTheme();
+  const t = useTranslation().t;
   const days = record.next_due_date ? daysUntil(record.next_due_date) : null;
   const upcoming = days !== null && days >= 0 && days <= 30;
   const overdue = days !== null && days < 0;
 
   return (
-    <Card style={{ marginBottom: t.spacing.sm }}>
-      <View style={[styles.row, { gap: t.spacing.md }]}>
-        <View style={[styles.icon, { backgroundColor: t.colors.primaryLight }]}>
+    <Card style={{ marginBottom: theme.spacing.sm }}>
+      <View style={[styles.row, { gap: theme.spacing.md }]}>
+        <View style={[styles.icon, { backgroundColor: theme.colors.primaryLight }]}>
           <Text style={{ fontSize: 22 }}>{MEDICAL_TYPE_EMOJI[record.type]}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeMd, fontFamily: t.typography.fontFamilyBold }} numberOfLines={1}>
+          <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeMd, fontFamily: theme.typography.fontFamilyBold }} numberOfLines={1}>
             {record.title}
           </Text>
-          <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeSm }}>
+          <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeSm }}>
             {MEDICAL_TYPE_LABELS[record.type]} · {formatDateRO(record.record_date)}
           </Text>
           {record.next_due_date && (
             <View style={[styles.chip, {
-              backgroundColor: overdue ? t.colors.danger : upcoming ? t.colors.accent : t.colors.surfaceAlt,
-              alignSelf: 'flex-start', marginTop: t.spacing.xs,
+              backgroundColor: overdue ? theme.colors.danger : upcoming ? theme.colors.accent : theme.colors.surfaceAlt,
+              alignSelf: 'flex-start', marginTop: theme.spacing.xs,
             }]}>
               <Text style={{
-                color: overdue || upcoming ? t.colors.textInverse : t.colors.textMuted,
-                fontSize: t.typography.fontSizeXs, fontFamily: t.typography.fontFamilyMedium,
+                color: overdue || upcoming ? theme.colors.textInverse : theme.colors.textMuted,
+                fontSize: theme.typography.fontSizeXs, fontFamily: theme.typography.fontFamilyMedium,
               }}>
-                {overdue ? `Scadență expirată (${Math.abs(days!)} zile)` :
-                 days === 0 ? 'Scadență astăzi' :
-                 days! < 30 ? `Scadență în ${days} zile` :
-                 `Scadență: ${formatDateRO(record.next_due_date)}`}
+                {overdue ? t('pets.dueExpiredDays', 'Scadență expirată ({{days}} zile)', { days: Math.abs(days!) }) :
+                 days === 0 ? t('pets.dueToday', 'Scadență astăzi') :
+                 days! < 30 ? t('pets.dueInDays', 'Scadență în {{days}} zile', { days }) :
+                 t('pets.dueOn', 'Scadență: {{date}}', { date: formatDateRO(record.next_due_date) })}
               </Text>
             </View>
           )}
           {record.notes && (
-            <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeSm, marginTop: t.spacing.xs }} numberOfLines={2}>
+            <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeSm, marginTop: theme.spacing.xs }} numberOfLines={2}>
               {record.notes}
             </Text>
           )}
         </View>
-        <View style={{ gap: t.spacing.sm, alignItems: 'center' }}>
+        <View style={{ gap: theme.spacing.sm, alignItems: 'center' }}>
           {onEdit && (
             <Pressable onPress={() => onEdit(record)} hitSlop={8}>
-              <Text style={{ fontSize: t.typography.fontSizeMd }}>✏️</Text>
+              <Text style={{ fontSize: theme.typography.fontSizeMd }}>✏️</Text>
             </Pressable>
           )}
           {onDelete && (
             <Pressable onPress={() => onDelete(record.id)} hitSlop={8}>
-              <Text style={{ color: t.colors.danger, fontSize: t.typography.fontSizeLg }}>✕</Text>
+              <Text style={{ color: theme.colors.danger, fontSize: theme.typography.fontSizeLg }}>✕</Text>
             </Pressable>
           )}
         </View>

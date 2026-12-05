@@ -9,18 +9,19 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../../components/theme-provider';
 import { useCreateMedicalRecord } from '../../../hooks';
 
 type RecordType = 'vaccination' | 'treatment' | 'checkup' | 'surgery' | 'allergy' | 'other';
 
-const TYPES: { value: RecordType; icon: string; label: string }[] = [
-  { value: 'vaccination', icon: '💉', label: 'Vaccinare' },
-  { value: 'treatment', icon: '💊', label: 'Tratament' },
-  { value: 'checkup', icon: '🩺', label: 'Control' },
-  { value: 'surgery', icon: '🔪', label: 'Operație' },
-  { value: 'allergy', icon: '⚠️', label: 'Alergie' },
-  { value: 'other', icon: '📋', label: 'Altele' },
+const TYPES: { value: RecordType; icon: string; labelKey: string; labelFallback: string }[] = [
+  { value: 'vaccination', icon: '💉', labelKey: 'pets.typeVaccination', labelFallback: 'Vaccinare' },
+  { value: 'treatment', icon: '💊', labelKey: 'pets.typeTreatment', labelFallback: 'Tratament' },
+  { value: 'checkup', icon: '🩺', labelKey: 'pets.typeCheckup', labelFallback: 'Control' },
+  { value: 'surgery', icon: '🔪', labelKey: 'pets.typeSurgery', labelFallback: 'Operație' },
+  { value: 'allergy', icon: '⚠️', labelKey: 'pets.typeAllergy', labelFallback: 'Alergie' },
+  { value: 'other', icon: '📋', labelKey: 'pets.typeOther', labelFallback: 'Altele' },
 ];
 
 function todayStr(): string {
@@ -28,6 +29,7 @@ function todayStr(): string {
 }
 
 export default function AdaugaInregistrareScreen() {
+  const t = useTranslation().t;
   const theme = useAppTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -41,7 +43,7 @@ export default function AdaugaInregistrareScreen() {
 
   async function handleSave() {
     if (!title.trim()) {
-      Alert.alert('Eroare', 'Titlul este obligatoriu.');
+      Alert.alert(t('app.error', 'Eroare'), t('pets.titleRequired', 'Titlul este obligatoriu.'));
       return;
     }
     try {
@@ -55,24 +57,24 @@ export default function AdaugaInregistrareScreen() {
       } as any);
       router.back();
     } catch (e: any) {
-      Alert.alert('Eroare', e.message ?? 'Nu s-a putut salva înregistrarea.');
+      Alert.alert(t('app.error', 'Eroare'), e.message ?? t('pets.saveRecordError', 'Nu s-a putut salva înregistrarea.'));
     }
   }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'Adaugă înregistrare' }} />
+      <Stack.Screen options={{ title: t('pets.addMedicalRecord', 'Adaugă înregistrare') }} />
 
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 100 }}>
         {/* Tip selector */}
-        <Text style={[styles.label, { color: theme.colors.textMuted }]}>Tip înregistrare</Text>
+        <Text style={[styles.label, { color: theme.colors.textMuted }]}>{t('pets.recordTypeLabel', 'Tip înregistrare')}</Text>
         <View style={styles.typeGrid}>
-          {TYPES.map((t) => {
-            const active = type === t.value;
+          {TYPES.map((item) => {
+            const active = type === item.value;
             return (
               <Pressable
-                key={t.value}
-                onPress={() => setType(t.value)}
+                key={item.value}
+                onPress={() => setType(item.value)}
                 style={[
                   styles.typeBtn,
                   {
@@ -83,12 +85,12 @@ export default function AdaugaInregistrareScreen() {
                   },
                 ]}
               >
-                <Text style={{ fontSize: 22 }}>{t.icon}</Text>
+                <Text style={{ fontSize: 22 }}>{item.icon}</Text>
                 <Text style={{
                   fontSize: 11, fontWeight: '600', marginTop: 4,
                   color: active ? theme.colors.primary : theme.colors.text,
                 }}>
-                  {t.label}
+                  {t(item.labelKey, item.labelFallback)}
                 </Text>
               </Pressable>
             );
@@ -96,43 +98,43 @@ export default function AdaugaInregistrareScreen() {
         </View>
 
         {/* Titlu */}
-        <Text style={[styles.label, { color: theme.colors.textMuted, marginTop: 20 }]}>Titlu *</Text>
+        <Text style={[styles.label, { color: theme.colors.textMuted, marginTop: 20 }]}>{t('pets.title', 'Titlu')} *</Text>
         <TextInput
           value={title}
           onChangeText={setTitle}
-          placeholder={type === 'vaccination' ? 'ex: Vaccinare antirabică anuală' : 'ex: Tratament purici și căpușe'}
+          placeholder={type === 'vaccination' ? t('pets.titleExampleVaccination', 'ex: Vaccinare antirabică anuală') : t('pets.titleExampleTreatment', 'ex: Tratament purici și căpușe')}
           placeholderTextColor={theme.colors.textMuted}
           style={[styles.input, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, color: theme.colors.text }]}
         />
 
         {/* Data efectuării */}
-        <Text style={[styles.label, { color: theme.colors.textMuted, marginTop: 16 }]}>Data efectuării *</Text>
+        <Text style={[styles.label, { color: theme.colors.textMuted, marginTop: 16 }]}>{t('pets.recordDateLabel', 'Data efectuării')} *</Text>
         <TextInput
           value={recordDate}
           onChangeText={setRecordDate}
-          placeholder="YYYY-MM-DD"
+          placeholder={t('pets.isoDatePlaceholder', 'YYYY-MM-DD')}
           placeholderTextColor={theme.colors.textMuted}
           keyboardType="numeric"
           style={[styles.input, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, color: theme.colors.text }]}
         />
 
         {/* Scadență */}
-        <Text style={[styles.label, { color: theme.colors.textMuted, marginTop: 16 }]}>Scadență / Repetare</Text>
+        <Text style={[styles.label, { color: theme.colors.textMuted, marginTop: 16 }]}>{t('pets.dueDateRepeatLabel', 'Scadență / Repetare')}</Text>
         <TextInput
           value={nextDueDate}
           onChangeText={setNextDueDate}
-          placeholder="YYYY-MM-DD (opțional)"
+          placeholder={`${t('pets.isoDatePlaceholder', 'YYYY-MM-DD')} ${t('pets.optionalSuffix', '(opțional)')}`}
           placeholderTextColor={theme.colors.textMuted}
           keyboardType="numeric"
           style={[styles.input, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, color: theme.colors.text }]}
         />
 
         {/* Note */}
-        <Text style={[styles.label, { color: theme.colors.textMuted, marginTop: 16 }]}>Note</Text>
+        <Text style={[styles.label, { color: theme.colors.textMuted, marginTop: 16 }]}>{t('pets.notes', 'Note')}</Text>
         <TextInput
           value={notes}
           onChangeText={setNotes}
-          placeholder="Informații suplimentare, doze, medicamente..."
+          placeholder={t('pets.notesPlaceholder', 'Informații suplimentare, doze, medicamente...')}
           placeholderTextColor={theme.colors.textMuted}
           multiline
           numberOfLines={3}
@@ -149,7 +151,7 @@ export default function AdaugaInregistrareScreen() {
         >
           <Ionicons name="checkmark-circle-outline" size={20} color="#fff" />
           <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>
-            {createRecord.isPending ? 'Se salvează...' : 'Salvează înregistrarea'}
+            {createRecord.isPending ? t('pets.savingRecord', 'Se salvează...') : t('pets.saveRecordBtn', 'Salvează înregistrarea')}
           </Text>
         </Pressable>
       </View>

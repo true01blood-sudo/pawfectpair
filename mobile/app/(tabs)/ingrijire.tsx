@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../components/theme-provider';
 import { useMyPets, useMedicalRecords } from '../../hooks';
 import { usePlannerTasks, useTogglePlannerTask } from '../../hooks/usePlanner';
@@ -15,6 +16,7 @@ import { useInsurancePolicies } from '../../hooks/useInsurance';
 import { useLatestPing } from '../../hooks/useGuardian';
 
 export default function CareScreen() {
+  const t = useTranslation().t;
   const theme = useAppTheme();
   const router = useRouter();
   const pets = useMyPets();
@@ -65,11 +67,11 @@ export default function CareScreen() {
   const activePolicy = (insurancePolicies.data ?? []).find((p) => p.status === 'active');
 
   const careItems = [
-    { id: 'health', icon: 'document-text-outline', label: 'Health records', value: `${medicalRecords.data?.length ?? 0} items`, route: activePetId ? `/animale/${activePetId}` : '/modul/petwell' },
-    { id: 'meds', icon: 'medical-outline', label: 'Medication', value: `${activeMedicationCount} active`, route: '/modul/petplanner' },
-    { id: 'nutrition', icon: 'nutrition-outline', label: 'Nutrition', value: hasFeedingPlan ? 'Custom plan' : 'No plan', route: '/modul/petplanner' },
-    { id: 'insurance', icon: 'shield-checkmark-outline', label: 'Insurance', value: activePolicy ? 'Active' : 'No policy', route: '/modul/petinsurance' },
-    { id: 'gps', icon: 'location-outline', label: 'GPS', value: latestPing.data ? 'Tracking active' : 'Not set up', route: '/(tabs)/harta' },
+    { id: 'health', icon: 'document-text-outline', label: t('care.itemHealthRecords', 'Dosar medical'), value: t('care.itemCountSuffix', '{{count}} elemente', { count: medicalRecords.data?.length ?? 0 }), route: activePetId ? `/animale/${activePetId}` : '/modul/petwell' },
+    { id: 'meds', icon: 'medical-outline', label: t('care.itemMedication', 'Medicație'), value: t('care.itemActiveCount', '{{count}} active', { count: activeMedicationCount }), route: '/modul/petplanner' },
+    { id: 'nutrition', icon: 'nutrition-outline', label: t('care.itemNutrition', 'Nutriție'), value: hasFeedingPlan ? t('care.planCustom', 'Plan personalizat') : t('care.planNone', 'Niciun plan'), route: '/modul/petplanner' },
+    { id: 'insurance', icon: 'shield-checkmark-outline', label: t('care.itemInsurance', 'Asigurare'), value: activePolicy ? t('care.statusActive', 'Activă') : t('care.statusNoPolicy', 'Fără poliță'), route: '/modul/petinsurance' },
+    { id: 'gps', icon: 'location-outline', label: t('care.itemGps', 'GPS'), value: latestPing.data ? t('care.gpsTracking', 'Urmărire activă') : t('care.gpsNotSetUp', 'Neconfigurat'), route: '/(tabs)/harta' },
   ] as const;
 
   return (
@@ -82,7 +84,7 @@ export default function CareScreen() {
         {/* ── Header ── */}
         <View style={[styles.header, { paddingHorizontal: sp.lg, paddingTop: sp.sm }]}>
           <Text style={{ color: s.text, fontSize: 24, fontFamily: theme.typography.fontFamilyBold }}>
-            My pets
+            {t('care.bannerTitle', 'Animalele mele')}
           </Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <Pressable onPress={() => router.push('/(tabs)/profil')} style={[styles.iconBtn, { borderColor: s.border, backgroundColor: s.surface }]}>
@@ -123,10 +125,10 @@ export default function CareScreen() {
           <View style={{ marginTop: sp.xl, marginHorizontal: sp.lg, alignItems: 'center', gap: sp.sm }}>
             <Ionicons name="paw-outline" size={40} color={s.textMuted} />
             <Text style={{ color: s.textMuted, fontSize: 14, textAlign: 'center' }}>
-              Adaugă primul tău animal pentru a-i gestiona sănătatea și îngrijirea.
+              {t('care.emptyStateDesc', 'Adaugă primul tău animal pentru a-i gestiona sănătatea și îngrijirea.')}
             </Text>
             <Pressable onPress={() => router.push('/animale/nou')} style={{ backgroundColor: s.primary, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 10, marginTop: 4 }}>
-              <Text style={{ color: '#fff', fontFamily: theme.typography.fontFamilySemibold }}>Adaugă animal</Text>
+              <Text style={{ color: '#fff', fontFamily: theme.typography.fontFamilySemibold }}>{t('myPets.addPet', 'Adaugă animal')}</Text>
             </Pressable>
           </View>
         )}
@@ -147,9 +149,9 @@ export default function CareScreen() {
                   {activePet.name}
                 </Text>
                 <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 13 }}>
-                  {activePet.species ?? 'Pet'}
+                  {activePet.species ?? t('care.petFallbackLabel', 'Animal')}
                   {activePet.breed ? ` · ${activePet.breed}` : ''}
-                  {activePet.birth_date ? ` · ${getAge(activePet.birth_date)}` : ''}
+                  {activePet.birth_date ? ` · ${getAge(activePet.birth_date, t)}` : ''}
                 </Text>
               </View>
               <Pressable
@@ -170,7 +172,7 @@ export default function CareScreen() {
                 <Ionicons name="calendar-outline" size={20} color={s.primary} />
               </View>
               <View style={{ flex: 1, marginLeft: 12 }}>
-                <Text style={{ color: s.textMuted, fontSize: 12 }}>Next reminder</Text>
+                <Text style={{ color: s.textMuted, fontSize: 12 }}>{t('care.nextReminder', 'Următoarea amintire')}</Text>
                 {nextAppointmentTask ? (
                   <>
                     <Text style={{ color: s.text, fontSize: 15, fontFamily: theme.typography.fontFamilySemibold }}>
@@ -182,7 +184,7 @@ export default function CareScreen() {
                   </>
                 ) : (
                   <Text style={{ color: s.text, fontSize: 15, fontFamily: theme.typography.fontFamilySemibold }}>
-                    Nicio sarcină planificată
+                    {t('care.noTaskPlanned', 'Nicio sarcină planificată')}
                   </Text>
                 )}
               </View>
@@ -196,10 +198,10 @@ export default function CareScreen() {
           <View style={{ paddingHorizontal: sp.lg, marginTop: sp.lg }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: sp.sm }}>
               <Text style={{ color: s.text, fontSize: 16, fontFamily: theme.typography.fontFamilyBold }}>
-                Today's tasks
+                {t('care.todaysTasks', 'Sarcinile de azi')}
               </Text>
               {todayTasks.length > 0 && (
-                <Text style={{ color: s.textMuted, fontSize: 12 }}>{doneCount} of {todayTasks.length} done</Text>
+                <Text style={{ color: s.textMuted, fontSize: 12 }}>{t('care.tasksDoneCount', '{{done}} din {{total}} finalizate', { done: doneCount, total: todayTasks.length })}</Text>
               )}
             </View>
             {todayTasks.length > 0 ? (
@@ -216,14 +218,14 @@ export default function CareScreen() {
                         {task.title}
                       </Text>
                       <Text style={{ color: task.done ? '#22C55E' : s.textMuted, fontSize: 11 }}>
-                        {task.done ? 'Done' : `Due ${new Date(task.due_at).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' })}`}
+                        {task.done ? t('care.taskDone', 'Finalizat') : t('care.taskDue', 'Până la {{time}}', { time: new Date(task.due_at).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' }) })}
                       </Text>
                     </View>
                   </Pressable>
                 ))}
               </ScrollView>
             ) : (
-              <Text style={{ color: s.textMuted, fontSize: 13 }}>Nicio sarcină programată azi.</Text>
+              <Text style={{ color: s.textMuted, fontSize: 13 }}>{t('care.noTasksToday', 'Nicio sarcină programată azi.')}</Text>
             )}
           </View>
         )}
@@ -264,10 +266,12 @@ const CATEGORY_ICON: Record<string, any> = {
   other: 'checkbox-outline',
 };
 
-function getAge(birthDate: string): string {
+function getAge(birthDate: string, t: (key: string, fallback: string, opts?: Record<string, unknown>) => string): string {
   const diff = Date.now() - new Date(birthDate).getTime();
   const years = Math.floor(diff / (1000 * 60 * 60 * 24 * 365));
-  return years < 1 ? '< 1 year' : `${years} year${years > 1 ? 's' : ''}`;
+  if (years < 1) return t('care.ageLessThanYear', '< 1 an');
+  if (years === 1) return t('care.ageYear', '1 an');
+  return t('care.ageYears', '{{count}} ani', { count: years });
 }
 
 const styles = StyleSheet.create({

@@ -6,6 +6,7 @@
 import React, { useMemo } from 'react';
 import { View, Text, useWindowDimensions } from 'react-native';
 import Svg, { Polyline, Circle, Line, Text as SvgText } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme-provider';
 import { Card } from '../ui/Card';
 import type { WeightLog } from '@pawfectpair/shared';
@@ -19,7 +20,8 @@ const PAD = { top: 14, right: 14, bottom: 30, left: 40 };
 const CHART_HEIGHT = 220;
 
 export function WeightChart({ logs }: WeightChartProps) {
-  const t = useAppTheme();
+  const theme = useAppTheme();
+  const t = useTranslation().t;
   const { width: screenW } = useWindowDimensions();
 
   const width = Math.max(280, Math.min(screenW - 48, 640));
@@ -62,8 +64,8 @@ export function WeightChart({ logs }: WeightChartProps) {
   if (!geometry) {
     return (
       <Card>
-        <Text style={{ color: t.colors.textMuted, textAlign: 'center' }}>
-          Adaugă cel puțin 2 cântăriri pentru a vedea evoluția.
+        <Text style={{ color: theme.colors.textMuted, textAlign: 'center' }}>
+          {t('pets.needTwoWeighIns', 'Adaugă cel puțin 2 cântăriri pentru a vedea evoluția.')}
         </Text>
       </Card>
     );
@@ -73,7 +75,7 @@ export function WeightChart({ logs }: WeightChartProps) {
   const lineStr = points.map((p) => `${p.x},${p.y}`).join(' ');
 
   return (
-    <Card style={{ padding: t.spacing.xs, height: CHART_HEIGHT + 16 }}>
+    <Card style={{ padding: theme.spacing.xs, height: CHART_HEIGHT + 16 }}>
       <Svg width={width} height={CHART_HEIGHT}>
         {/* gridlines + etichete Y */}
         {gridVals.map((v, i) => {
@@ -85,11 +87,11 @@ export function WeightChart({ logs }: WeightChartProps) {
                 y1={y}
                 x2={width - PAD.right}
                 y2={y}
-                stroke={t.colors.border}
+                stroke={theme.colors.border}
                 strokeWidth={1}
                 strokeDasharray="4 4"
               />
-              <SvgText x={PAD.left - 6} y={y + 4} fontSize={10} fill={t.colors.textMuted} textAnchor="end">
+              <SvgText x={PAD.left - 6} y={y + 4} fontSize={10} fill={theme.colors.textMuted} textAnchor="end">
                 {v.toFixed(1)}
               </SvgText>
             </React.Fragment>
@@ -100,7 +102,7 @@ export function WeightChart({ logs }: WeightChartProps) {
         <Polyline
           points={lineStr}
           fill="none"
-          stroke={t.colors.primary}
+          stroke={theme.colors.primary}
           strokeWidth={3}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -113,21 +115,21 @@ export function WeightChart({ logs }: WeightChartProps) {
             cx={p.x}
             cy={p.y}
             r={4.5}
-            fill={t.colors.accent}
-            stroke={t.colors.primary}
+            fill={theme.colors.accent}
+            stroke={theme.colors.primary}
             strokeWidth={2}
           />
         ))}
 
         {/* etichete X — prima și ultima cântărire */}
-        <SvgText x={points[0].x} y={CHART_HEIGHT - 8} fontSize={10} fill={t.colors.textMuted} textAnchor="middle">
+        <SvgText x={points[0].x} y={CHART_HEIGHT - 8} fontSize={10} fill={theme.colors.textMuted} textAnchor="middle">
           {formatDateShortRO(points[0].log.logged_at)}
         </SvgText>
         <SvgText
           x={points[points.length - 1].x}
           y={CHART_HEIGHT - 8}
           fontSize={10}
-          fill={t.colors.textMuted}
+          fill={theme.colors.textMuted}
           textAnchor="middle"
         >
           {formatDateShortRO(points[points.length - 1].log.logged_at)}

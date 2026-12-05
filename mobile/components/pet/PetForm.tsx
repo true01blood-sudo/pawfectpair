@@ -6,6 +6,7 @@ import React, { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, ScrollView, Alert, Switch } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme-provider';
 import { Button, Input, Card } from '../ui';
 import {
@@ -35,8 +36,9 @@ interface PetFormProps {
   submitLabel?: string;
 }
 
-export function PetForm({ initial, onSubmit, submitLabel = 'Salvează' }: PetFormProps) {
-  const t = useAppTheme();
+export function PetForm({ initial, onSubmit, submitLabel }: PetFormProps) {
+  const theme = useAppTheme();
+  const t = useTranslation().t;
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
 
@@ -73,13 +75,13 @@ export function PetForm({ initial, onSubmit, submitLabel = 'Salvează' }: PetFor
       setUploading(true);
       const picked = mode === 'gallery' ? await pickFromGallery() : await takePhoto();
       if (!picked) return;
-      if (!user) throw new Error('Nu ești autentificat');
+      if (!user) throw new Error(t('petForm.notAuthenticated', 'Nu ești autentificat'));
       const publicUrl = await uploadPetPhoto(picked.uri, user.id, picked.ext);
       set('photo_url', publicUrl);
     } catch (e) {
       const detail = e instanceof Error ? e.message : String(e);
-      const msg = e instanceof PhotoValidationError ? e.message : `Eroare la încărcarea pozei: ${detail}`;
-      Alert.alert('Imagine', msg);
+      const msg = e instanceof PhotoValidationError ? e.message : t('petForm.photoUploadError', 'Eroare la încărcarea pozei: {{detail}}', { detail });
+      Alert.alert(t('petForm.photoAlertTitle', 'Imagine'), msg);
     } finally {
       setUploading(false);
     }
@@ -133,44 +135,44 @@ export function PetForm({ initial, onSubmit, submitLabel = 'Salvează' }: PetFor
       });
       router.back();
     } catch (e: any) {
-      Alert.alert('Eroare', e?.message ?? 'Nu am putut salva');
+      Alert.alert(t('petForm.saveErrorTitle', 'Eroare'), e?.message ?? t('petForm.saveErrorDefault', 'Nu am putut salva'));
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: t.spacing.lg, gap: t.spacing.md, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
+    <ScrollView contentContainerStyle={{ padding: theme.spacing.lg, gap: theme.spacing.md, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
       <Card>
-        <View style={{ alignItems: 'center', paddingVertical: t.spacing.md }}>
+        <View style={{ alignItems: 'center', paddingVertical: theme.spacing.md }}>
           {form.photo_url ? (
             <Image source={{ uri: form.photo_url }} style={{ width: 140, height: 140, borderRadius: 70 }} contentFit="cover" />
           ) : (
-            <View style={[styles.placeholder, { backgroundColor: t.colors.surfaceAlt, width: 140, height: 140, borderRadius: 70, alignItems: 'center', justifyContent: 'center' }]}>
+            <View style={[styles.placeholder, { backgroundColor: theme.colors.surfaceAlt, width: 140, height: 140, borderRadius: 70, alignItems: 'center', justifyContent: 'center' }]}>
               <Text style={{ fontSize: 56 }}>🐾</Text>
             </View>
           )}
         </View>
-        <View style={{ flexDirection: 'row', gap: t.spacing.sm, justifyContent: 'center', marginTop: t.spacing.sm }}>
-          <Button title="Galerie" variant="outline" size="sm" onPress={() => handlePhoto('gallery')} loading={uploading} />
-          <Button title="Cameră" variant="outline" size="sm" onPress={() => handlePhoto('camera')} loading={uploading} />
+        <View style={{ flexDirection: 'row', gap: theme.spacing.sm, justifyContent: 'center', marginTop: theme.spacing.sm }}>
+          <Button title={t('petForm.galleryBtn', 'Galerie')} variant="outline" size="sm" onPress={() => handlePhoto('gallery')} loading={uploading} />
+          <Button title={t('petForm.cameraBtn', 'Cameră')} variant="outline" size="sm" onPress={() => handlePhoto('camera')} loading={uploading} />
         </View>
-        <Text style={{ textAlign: 'center', color: t.colors.textMuted, fontSize: t.typography.fontSizeXs, marginTop: t.spacing.xs }}>
-          Max {MAX_PHOTO_SIZE_MB}MB · JPEG / PNG / WebP / HEIC
+        <Text style={{ textAlign: 'center', color: theme.colors.textMuted, fontSize: theme.typography.fontSizeXs, marginTop: theme.spacing.xs }}>
+          {t('petForm.photoHint', 'Max {{size}}MB · JPEG / PNG / WebP / HEIC', { size: MAX_PHOTO_SIZE_MB })}
         </Text>
       </Card>
 
       <Input
-        label="Nume *"
+        label={t('petForm.nameLabel', 'Nume *')}
         value={form.name}
         onChangeText={(v) => set('name', v)}
         error={errors.name}
-        placeholder="Rex"
+        placeholder={t('petForm.namePlaceholder', 'Rex')}
       />
 
       <View>
-        <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeSm, fontFamily: t.typography.fontFamilyMedium, marginBottom: t.spacing.xs }}>Specie *</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: t.spacing.xs }}>
+        <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeSm, fontFamily: theme.typography.fontFamilyMedium, marginBottom: theme.spacing.xs }}>{t('petForm.speciesLabel', 'Specie *')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
           {SPECIES_OPTIONS.map((s) => {
             const active = form.species === s;
             return (
@@ -184,12 +186,12 @@ export function PetForm({ initial, onSubmit, submitLabel = 'Salvează' }: PetFor
             );
           })}
         </View>
-        {errors.species && <Text style={{ color: t.colors.danger, fontSize: t.typography.fontSizeXs, marginTop: t.spacing.xs }}>{errors.species}</Text>}
+        {errors.species && <Text style={{ color: theme.colors.danger, fontSize: theme.typography.fontSizeXs, marginTop: theme.spacing.xs }}>{errors.species}</Text>}
       </View>
 
       <View>
-        <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeSm, fontFamily: t.typography.fontFamilyMedium, marginBottom: t.spacing.xs }}>Sex *</Text>
-        <View style={{ flexDirection: 'row', gap: t.spacing.sm }}>
+        <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeSm, fontFamily: theme.typography.fontFamilyMedium, marginBottom: theme.spacing.xs }}>{t('petForm.sexLabel', 'Sex *')}</Text>
+        <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
           {PET_SEX_OPTIONS.map((s) => (
             <Button
               key={s}
@@ -200,41 +202,41 @@ export function PetForm({ initial, onSubmit, submitLabel = 'Salvează' }: PetFor
             />
           ))}
         </View>
-        {errors.sex && <Text style={{ color: t.colors.danger, fontSize: t.typography.fontSizeXs, marginTop: t.spacing.xs }}>{errors.sex}</Text>}
+        {errors.sex && <Text style={{ color: theme.colors.danger, fontSize: theme.typography.fontSizeXs, marginTop: theme.spacing.xs }}>{errors.sex}</Text>}
       </View>
 
       <Input
-        label="Rasă"
+        label={t('petForm.breedLabel', 'Rasă')}
         value={form.breed ?? ''}
         onChangeText={(v) => set('breed', v)}
         error={errors.breed}
-        placeholder="Labrador"
+        placeholder={t('petForm.breedPlaceholder', 'Labrador')}
       />
 
       {/* ——— Pedigree (câini & pisici) ——— */}
       {(form.species === 'Câine' || form.species === 'Pisică') && (
         <Card>
-          <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeMd, fontFamily: t.typography.fontFamilyBold, marginBottom: t.spacing.sm }}>
-            📜 Pedigree / Carte de origine
+          <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeMd, fontFamily: theme.typography.fontFamilyBold, marginBottom: theme.spacing.sm }}>
+            {t('petForm.pedigreeTitle', '📜 Pedigree / Carte de origine')}
           </Text>
           <View style={styles.switchRow}>
-            <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeSm, flex: 1 }}>
-              Are pedigree (carte de origine)
+            <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeSm, flex: 1 }}>
+              {t('petForm.hasPedigree', 'Are pedigree (carte de origine)')}
             </Text>
             <Switch
               value={form.pedigree_registered === true}
               onValueChange={(v) => set('pedigree_registered', v)}
-              trackColor={{ false: t.colors.border, true: t.colors.primary }}
-              thumbColor={t.colors.surface}
+              trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
+              thumbColor={theme.colors.surface}
             />
           </View>
           {form.pedigree_registered === true && (
-            <View style={{ gap: t.spacing.xs, marginTop: t.spacing.sm }}>
+            <View style={{ gap: theme.spacing.xs, marginTop: theme.spacing.sm }}>
               <Input
-                label="Registrul de origine"
+                label={t('petForm.registryLabel', 'Registrul de origine')}
                 value={form.pedigree_registry ?? ''}
                 onChangeText={(v) => set('pedigree_registry', v)}
-                placeholder="LRC"
+                placeholder={t('petForm.registryPlaceholder', 'LRC')}
                 maxLength={60}
               />
               <View style={styles.registryChips}>
@@ -249,10 +251,10 @@ export function PetForm({ initial, onSubmit, submitLabel = 'Salvează' }: PetFor
                 ))}
               </View>
               <Input
-                label="Numărul din registru"
+                label={t('petForm.numberLabel', 'Numărul din registru')}
                 value={form.pedigree_number ?? ''}
                 onChangeText={(v) => set('pedigree_number', v)}
-                placeholder="ex. LRC 12345/2024"
+                placeholder={t('petForm.numberPlaceholder', 'ex. LRC 12345/2024')}
                 maxLength={60}
               />
             </View>
@@ -266,26 +268,26 @@ export function PetForm({ initial, onSubmit, submitLabel = 'Salvează' }: PetFor
       )}
 
       <Input
-        label="Dată naștere (YYYY-MM-DD)"
+        label={t('petForm.birthDateLabel', 'Dată naștere (YYYY-MM-DD)')}
         value={form.birth_date ?? ''}
         onChangeText={(v) => set('birth_date', v)}
         error={errors.birth_date}
         placeholder={toDateInput()}
-        helper="Lăsați gol dacă nu știți"
+        helper={t('petForm.birthDateHelper', 'Lăsați gol dacă nu știți')}
       />
 
       <Input
-        label="Note"
+        label={t('petForm.notesLabel', 'Note')}
         value={form.notes ?? ''}
         onChangeText={(v) => set('notes', v)}
         error={errors.notes}
-        placeholder="Preferințe, alergii, caracter..."
+        placeholder={t('petForm.notesPlaceholder', 'Preferințe, alergii, caracter...')}
         multiline
         numberOfLines={4}
         style={{ minHeight: 100, textAlignVertical: 'top' }}
       />
 
-      <Button title={submitLabel} onPress={handleSubmit} loading={busy} fullWidth size="lg" />
+      <Button title={submitLabel ?? t('petForm.submitDefault', 'Salvează')} onPress={handleSubmit} loading={busy} fullWidth size="lg" />
     </ScrollView>
   );
 }
@@ -327,13 +329,13 @@ const styles = StyleSheet.create({
 // Sub-componentă: cadrul legal OUG 55/2002 (doar câini)
 // ============================================================
 
-const OUG_ACTION_LABEL: Record<Oug50ActionId, string> = {
-  owner_18: 'Posesor min. 18 ani',
-  registration: 'Înregistrare la poliție (evidența câinilor periculoși)',
-  microchip: 'Microchip / identificare (Legea 258/2013)',
-  insurance: 'Asigurare de răspundere civilă',
-  sign: 'Afiș „Atenție câine" la poartă / ușa casei',
-  sterilized: 'Animal sterilizat',
+const OUG_ACTION_I18N: Record<Oug50ActionId, { key: string; fallback: string }> = {
+  owner_18: { key: 'petDetail.oug_owner18', fallback: 'Posesor min. 18 ani' },
+  registration: { key: 'petDetail.oug_registration', fallback: 'Înregistrare la poliție (evidența câinilor periculoși)' },
+  microchip: { key: 'petDetail.oug_microchip', fallback: 'Microchip / identificare (Legea 258/2013)' },
+  insurance: { key: 'petDetail.oug_insurance', fallback: 'Asigurare de răspundere civilă' },
+  sign: { key: 'petDetail.oug_sign', fallback: 'Afiș „Atenție câine" la poartă / ușa casei' },
+  sterilized: { key: 'petDetail.oug_sterilized', fallback: 'Animal sterilizat' },
 };
 
 function Oug50Section({
@@ -344,6 +346,7 @@ function Oug50Section({
   set: <K extends keyof PetForm>(key: K, value: PetForm[K]) => void;
 }) {
   const theme = useAppTheme();
+  const t = useTranslation().t;
   const detected = useMemo(() => detectOug50Category(form.breed), [form.breed]);
   const active = detected > 0 || form.dangerous_breed === true;
   const category: 1 | 2 = detected === 1 ? 1 : detected === 2 ? 2 : form.oug50_category === 1 ? 1 : 2;
@@ -368,11 +371,11 @@ function Oug50Section({
     return (
       <Card>
         <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeMd, fontFamily: theme.typography.fontFamilyBold, marginBottom: theme.spacing.xs }}>
-          ⚖️ Cadrul legal — câini periculoși (OUG 55/2002)
+          {t('petForm.oug50Title', '⚖️ Cadrul legal — câini periculoși (OUG 55/2002)')}
         </Text>
         <View style={styles.switchRow}>
           <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeSm, flex: 1 }}>
-            Rasă potențial periculoasă (declarație)
+            {t('petForm.dangerousBreedDeclaration', 'Rasă potențial periculoasă (declarație)')}
           </Text>
           <Switch
             value={false}
@@ -393,16 +396,16 @@ function Oug50Section({
   return (
     <Card>
       <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeMd, fontFamily: theme.typography.fontFamilyBold, marginBottom: theme.spacing.xs }}>
-        ⚖️ Cadrul legal — câini periculoși (OUG 55/2002)
+        {t('petForm.oug50Title', '⚖️ Cadrul legal — câini periculoși (OUG 55/2002)')}
       </Text>
 
       <View style={[styles.ougBanner, { backgroundColor: theme.colors.warning + '18', borderColor: theme.colors.warning }]}>
         <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeSm, fontFamily: theme.typography.fontFamilyMedium }}>
-          Animalul face parte din categoriile reglementate de OUG 55/2002. Respectă cerințele legale de mai jos.
+          {t('petForm.oug50BannerText', 'Animalul face parte din categoriile reglementate de OUG 55/2002. Respectă cerințele legale de mai jos.')}
         </Text>
         <Text style={{ color: theme.colors.warning, fontSize: theme.typography.fontSizeXs, fontFamily: theme.typography.fontFamilyBold }}>
-          {detected > 0 ? 'Detectat automat din rasă: ' : ''}
-          {category === 1 ? 'Categoria I — câini de luptă / atac' : 'Categoria II — câini agresivi'}
+          {detected > 0 ? t('petForm.detectedFromBreed', 'Detectat automat din rasă: ') : ''}
+          {category === 1 ? t('petDetail.oug_cat1', 'Categoria I — câini de luptă / atac') : t('petDetail.oug_cat2', 'Categoria II — câini agresivi')}
         </Text>
       </View>
 
@@ -413,14 +416,14 @@ function Oug50Section({
         </View>
         <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeXs }}>
           {compliance.complete
-            ? '✅ Conform — toate cerințele sunt bifate'
-            : `${compliance.done} din ${compliance.total} îndeplinite`}
+            ? t('petDetail.oug_compliant', '✅ Conform — toate cerințele sunt bifate')
+            : t('petDetail.oug_progress', '{{done}} din {{total}} îndeplinite', { done: compliance.done, total: compliance.total })}
         </Text>
       </View>
 
       {/* Checklist bifabil */}
       <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeSm, fontFamily: theme.typography.fontFamilyMedium, marginTop: theme.spacing.md, marginBottom: theme.spacing.xs }}>
-        Conformitate legală
+        {t('petForm.legalComplianceLabel', 'Conformitate legală')}
       </Text>
       {actions.map((id) => {
         const col = OUG50_ACTION_COLUMN[id];
@@ -428,7 +431,7 @@ function Oug50Section({
         return (
           <View key={id} style={styles.switchRow}>
             <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeSm, flex: 1 }}>
-              {OUG_ACTION_LABEL[id]}
+              {t(OUG_ACTION_I18N[id].key, OUG_ACTION_I18N[id].fallback)}
             </Text>
             <Switch
               value={val}
@@ -445,21 +448,21 @@ function Oug50Section({
         <View style={styles.ougReqRow}>
           <Text style={{ fontSize: 14 }}>🚨</Text>
           <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeXs, flex: 1 }}>
-            În spații publice: lesă scurtă + botniță — Obligatoriu prin lege
+            {t('petForm.publicSpaceRequirement', 'În spații publice: lesă scurtă + botniță — Obligatoriu prin lege')}
           </Text>
         </View>
         {category === 1 && (
           <View style={styles.ougReqRow}>
             <Text style={{ fontSize: 14 }}>🚫</Text>
             <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeXs, flex: 1 }}>
-              Acces interzis: localuri publice, transport în comun, piețe
+              {t('petDetail.oug_accessBanned', 'Acces interzis: localuri publice, transport în comun, piețe')}
             </Text>
           </View>
         )}
       </View>
 
       <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeXs, marginTop: theme.spacing.sm }}>
-        ℹ️ Informații orientative — verifică legislația actualizată (OUG 55/2002, Legea 258/2013) și normele locale.
+        {t('petDetail.oug_disclaimer', 'ℹ️ Informații orientative — verifică legislația actualizată (OUG 55/2002, Legea 258/2013) și normele locale.')}
       </Text>
     </Card>
   );

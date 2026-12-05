@@ -9,6 +9,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../../components/theme-provider';
 import { Button, Card, StateView, Input } from '../../../components/ui';
 import { MedicalRecordItem, WeightChart } from '../../../components/medical';
@@ -23,23 +24,19 @@ import {
 } from '@pawfectpair/shared';
 import type { MedicalType, MedicalRecord, Pet } from '@pawfectpair/shared';
 
-// Text fix in română — restul ecranului (titluri, butoane, alerte) e deja
-// hardcodat românește, nu trece prin i18n; cardul OUG50 era singurul care
-// folosea tr(), ceea ce il facea sa arate in engleza ori de cate ori
-// i18n.language nu era exact 'ro' (raportat de user) — inconsecvent fata
-// de restul ecranului, care ramane romanesc indiferent de limba selectata.
-const OUG_ACTION_LABEL: Record<string, string> = {
-  owner_18: 'Posesor min. 18 ani',
-  registration: 'Înregistrare la poliție (evidența câinilor periculoși)',
-  microchip: 'Microchip / identificare (Legea 258/2013)',
-  insurance: 'Asigurare de răspundere civilă',
-  sign: 'Afiș „Atenție câine" la poartă / ușa casei',
-  sterilized: 'Animal sterilizat',
+const OUG_ACTION_I18N: Record<string, { key: string; fallback: string }> = {
+  owner_18: { key: 'petDetail.oug_owner18', fallback: 'Posesor min. 18 ani' },
+  registration: { key: 'petDetail.oug_registration', fallback: 'Înregistrare la poliție (evidența câinilor periculoși)' },
+  microchip: { key: 'petDetail.oug_microchip', fallback: 'Microchip / identificare (Legea 258/2013)' },
+  insurance: { key: 'petDetail.oug_insurance', fallback: 'Asigurare de răspundere civilă' },
+  sign: { key: 'petDetail.oug_sign', fallback: 'Afiș „Atenție câine" la poartă / ușa casei' },
+  sterilized: { key: 'petDetail.oug_sterilized', fallback: 'Animal sterilizat' },
 };
 
 /** Card cadrul legal OUG 55/2002 — afișat doar pentru câini încadrați */
 function Oug50ProfileCard({ pet }: { pet: Pet }) {
-  const t = useAppTheme();
+  const theme = useAppTheme();
+  const t = useTranslation().t;
   const detected = detectOug50Category(pet.breed);
   const category = (pet.oug50_category === 1 || detected === 1) ? 1 : 2;
   const compliance = oug50Compliance(
@@ -58,32 +55,32 @@ function Oug50ProfileCard({ pet }: { pet: Pet }) {
   return (
     <View
       style={{
-        marginTop: t.spacing.md,
-        borderRadius: t.radius.lg,
+        marginTop: theme.spacing.md,
+        borderRadius: theme.radius.lg,
         borderWidth: 1.5,
-        borderColor: compliance.complete ? t.colors.success : t.colors.warning,
-        backgroundColor: t.colors.surface,
-        padding: t.spacing.lg,
-        gap: t.spacing.sm,
+        borderColor: compliance.complete ? theme.colors.success : theme.colors.warning,
+        backgroundColor: theme.colors.surface,
+        padding: theme.spacing.lg,
+        gap: theme.spacing.sm,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeMd, fontFamily: t.typography.fontFamilyBold, flex: 1 }}>
-          ⚠️ Rasă periculoasă — Cat. {category}
+        <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeMd, fontFamily: theme.typography.fontFamilyBold, flex: 1 }}>
+          {t('petDetail.oug_title', '⚠️ Rasă periculoasă — Cat. {{category}}', { category })}
         </Text>
       </View>
-      <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeSm }}>
-        {category === 1 ? 'Categoria I — câini de luptă / atac' : 'Categoria II — câini agresivi'}
+      <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeSm }}>
+        {category === 1 ? t('petDetail.oug_cat1', 'Categoria I — câini de luptă / atac') : t('petDetail.oug_cat2', 'Categoria II — câini agresivi')}
       </Text>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={[styles.progressTrack, { backgroundColor: t.colors.surfaceAlt }]}>
-          <View style={{ width: `${pct}%`, height: '100%', backgroundColor: compliance.complete ? t.colors.success : t.colors.warning }} />
+        <View style={[styles.progressTrack, { backgroundColor: theme.colors.surfaceAlt }]}>
+          <View style={{ width: `${pct}%`, height: '100%', backgroundColor: compliance.complete ? theme.colors.success : theme.colors.warning }} />
         </View>
-        <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeXs }}>
+        <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeXs }}>
           {compliance.complete
-            ? '✅ Conform — toate cerințele sunt bifate'
-            : `${compliance.done} din ${compliance.total} îndeplinite`}
+            ? t('petDetail.oug_compliant', '✅ Conform — toate cerințele sunt bifate')
+            : t('petDetail.oug_progress', '{{done}} din {{total}} îndeplinite', { done: compliance.done, total: compliance.total })}
         </Text>
       </View>
 
@@ -92,32 +89,32 @@ function Oug50ProfileCard({ pet }: { pet: Pet }) {
         return (
           <View key={id} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
             <Text style={{ fontSize: 14 }}>{done ? '✅' : '⬜'}</Text>
-            <Text style={{ color: done ? t.colors.text : t.colors.textMuted, fontSize: t.typography.fontSizeXs, flex: 1 }}>
-              {OUG_ACTION_LABEL[id]}
+            <Text style={{ color: done ? theme.colors.text : theme.colors.textMuted, fontSize: theme.typography.fontSizeXs, flex: 1 }}>
+              {t(OUG_ACTION_I18N[id].key, OUG_ACTION_I18N[id].fallback)}
             </Text>
           </View>
         );
       })}
 
-      <View style={[styles.ougInfoBox, { backgroundColor: t.colors.surfaceAlt, borderColor: t.colors.border }]}>
+      <View style={[styles.ougInfoBox, { backgroundColor: theme.colors.surfaceAlt, borderColor: theme.colors.border }]}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
           <Text style={{ fontSize: 13 }}>🚨</Text>
-          <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeXs, flex: 1 }}>
-            În spații publice: lesă scurtă + botniță
+          <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeXs, flex: 1 }}>
+            {t('petDetail.oug_publicSpaces', 'În spații publice: lesă scurtă + botniță')}
           </Text>
         </View>
         {category === 1 && (
           <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
             <Text style={{ fontSize: 13 }}>🚫</Text>
-            <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeXs, flex: 1 }}>
-              Acces interzis: localuri publice, transport în comun, piețe
+            <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeXs, flex: 1 }}>
+              {t('petDetail.oug_accessBanned', 'Acces interzis: localuri publice, transport în comun, piețe')}
             </Text>
           </View>
         )}
       </View>
 
-      <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeXs }}>
-        ℹ️ Informații orientative — verifică legislația actualizată (OUG 55/2002, Legea 258/2013) și normele locale.
+      <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeXs }}>
+        {t('petDetail.oug_disclaimer', 'ℹ️ Informații orientative — verifică legislația actualizată (OUG 55/2002, Legea 258/2013) și normele locale.')}
       </Text>
     </View>
   );
@@ -125,7 +122,8 @@ function Oug50ProfileCard({ pet }: { pet: Pet }) {
 
 export default function PetDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const t = useAppTheme();
+  const theme = useAppTheme();
+  const t = useTranslation().t;
   const router = useRouter();
   const pet = usePet(id);
   const medical = useMedicalRecords(id);
@@ -143,15 +141,15 @@ export default function PetDetailScreen() {
   const lastWeight = weight.data?.[weight.data.length - 1];
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.background }} edges={['bottom']}>
-      <Stack.Screen options={{ title: pet.data?.name ?? 'Animal' }} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }} edges={['bottom']}>
+      <Stack.Screen options={{ title: pet.data?.name ?? t('care.petFallbackLabel', 'Animal') }} />
       <ScrollView
-        contentContainerStyle={{ padding: t.spacing.lg, paddingBottom: t.spacing.xxl , maxWidth: 720, width: '100%', alignSelf: 'center' }}
+        contentContainerStyle={{ padding: theme.spacing.lg, paddingBottom: theme.spacing.xxl , maxWidth: 720, width: '100%', alignSelf: 'center' }}
         refreshControl={
           <RefreshControl
             refreshing={pet.isRefetching || medical.isRefetching}
             onRefresh={() => { pet.refetch(); medical.refetch(); weight.refetch(); }}
-            colors={[t.colors.primary]} tintColor={t.colors.primary}
+            colors={[theme.colors.primary]} tintColor={theme.colors.primary}
           />
         }
       >
@@ -163,46 +161,46 @@ export default function PetDetailScreen() {
                 {pet.data.photo_url ? (
                   <Image source={{ uri: pet.data.photo_url }} style={{ width: '100%', height: 220 }} contentFit="cover" />
                 ) : (
-                  <View style={[styles.photoPlaceholder, { backgroundColor: t.colors.surfaceAlt }]}>
+                  <View style={[styles.photoPlaceholder, { backgroundColor: theme.colors.surfaceAlt }]}>
                     <Text style={{ fontSize: 80 }}>{SPECIES_EMOJI[pet.data.species]}</Text>
                   </View>
                 )}
-                <View style={{ padding: t.spacing.lg }}>
+                <View style={{ padding: theme.spacing.lg }}>
                   <View style={styles.row}>
-                    <Text style={{ color: t.colors.text, fontSize: t.typography.fontSize2xl, fontFamily: t.typography.fontFamilyBold, flex: 1 }}>
+                    <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSize2xl, fontFamily: theme.typography.fontFamilyBold, flex: 1 }}>
                       {pet.data.name}
                     </Text>
                     <Text style={{ fontSize: 32 }}>{SPECIES_EMOJI[pet.data.species]}</Text>
                   </View>
-                  <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeMd }}>
-                    {pet.data.breed ? `${pet.data.breed} · ` : ''}{age?.label ?? 'Vârstă necunoscută'}
+                  <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeMd }}>
+                    {pet.data.breed ? `${pet.data.breed} · ` : ''}{age?.label ?? t('pets.ageUnknown', 'Vârstă necunoscută')}
                   </Text>
-                  <View style={[styles.row, { marginTop: t.spacing.sm }]}>
-                    <View style={[styles.chip, { backgroundColor: t.colors.primaryLight }]}>
-                      <Text style={{ color: t.colors.primaryDark, fontSize: t.typography.fontSizeXs, fontWeight: '600' }}>
+                  <View style={[styles.row, { marginTop: theme.spacing.sm }]}>
+                    <View style={[styles.chip, { backgroundColor: theme.colors.primaryLight }]}>
+                      <Text style={{ color: theme.colors.primaryDark, fontSize: theme.typography.fontSizeXs, fontWeight: '600' }}>
                         {SPECIES_LABELS[pet.data.sex]}
                       </Text>
                     </View>
-                    <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeSm, marginLeft: 'auto' }}>
-                      Născut: {formatDateRO(pet.data.birth_date)}
+                    <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeSm, marginLeft: 'auto' }}>
+                      {t('petDetail.bornLabel', 'Născut: {{date}}', { date: formatDateRO(pet.data.birth_date) })}
                     </Text>
                   </View>
                   {pet.data.notes && (
-                    <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeSm, marginTop: t.spacing.md, lineHeight: 20 }}>
+                    <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeSm, marginTop: theme.spacing.md, lineHeight: 20 }}>
                       {pet.data.notes}
                     </Text>
                   )}
                   {/* Pedigree (câini & pisici) */}
                   {pet.data.pedigree_registered && (
-                    <View style={[styles.pedigreeRow, { backgroundColor: t.colors.surfaceAlt, borderColor: t.colors.border, marginTop: t.spacing.md }]}>
+                    <View style={[styles.pedigreeRow, { backgroundColor: theme.colors.surfaceAlt, borderColor: theme.colors.border, marginTop: theme.spacing.md }]}>
                       <Text style={{ fontSize: 16 }}>📜</Text>
                       <View style={{ flex: 1 }}>
-                        <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeXs, fontFamily: t.typography.fontFamilyBold }}>
+                        <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeXs, fontFamily: theme.typography.fontFamilyBold }}>
                           Pedigree
                           {pet.data.pedigree_registry ? ` · ${pet.data.pedigree_registry}` : ''}
                         </Text>
                         {pet.data.pedigree_number ? (
-                          <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeXs }}>
+                          <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeXs }}>
                             {pet.data.pedigree_number}
                           </Text>
                         ) : null}
@@ -219,45 +217,45 @@ export default function PetDetailScreen() {
                 )}
 
               {/* Acțiuni rapide */}
-              <View style={[styles.row, { gap: 8, marginTop: t.spacing.md }]}>
-                <Button title="✏️ Editează" variant="outline" onPress={() => router.push(`/animale/${id}/edit`)} style={{ flex: 1 }} />
-                <Button title="⚖️ Greutate" variant="outline" onPress={() => router.push(`/animale/${id}/greutate`)} style={{ flex: 1 }} />
+              <View style={[styles.row, { gap: 8, marginTop: theme.spacing.md }]}>
+                <Button title={t('petDetail.editBtn', '✏️ Editează')} variant="outline" onPress={() => router.push(`/animale/${id}/edit`)} style={{ flex: 1 }} />
+                <Button title={t('petDetail.weightBtn', '⚖️ Greutate')} variant="outline" onPress={() => router.push(`/animale/${id}/greutate`)} style={{ flex: 1 }} />
               </View>
 
               {/* Card greutate actuală — apăsabil, deschide istoricul (arăta ca un card interactiv dar nu naviga nicăieri) */}
               {lastWeight && (
                 <Pressable onPress={() => router.push(`/animale/${id}/greutate`)}>
-                  <Card style={{ marginTop: t.spacing.md, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                    <View style={[styles.weightIcon, { backgroundColor: t.colors.primaryLight }]}>
+                  <Card style={{ marginTop: theme.spacing.md, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <View style={[styles.weightIcon, { backgroundColor: theme.colors.primaryLight }]}>
                       <Text style={{ fontSize: 28 }}>⚖️</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeSm }}>Ultima cântărire</Text>
-                      <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeXl, fontFamily: t.typography.fontFamilyBold }}>
+                      <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeSm }}>{t('pets.lastWeight', 'Ultima cântărire')}</Text>
+                      <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeXl, fontFamily: theme.typography.fontFamilyBold }}>
                         {lastWeight.weight_kg} kg
                       </Text>
-                      <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeXs }}>
+                      <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeXs }}>
                         {formatDateRO(lastWeight.logged_at)}
                       </Text>
                     </View>
-                    <Text style={{ color: t.colors.textMuted, fontSize: 18 }}>›</Text>
+                    <Text style={{ color: theme.colors.textMuted, fontSize: 18 }}>›</Text>
                   </Card>
                 </Pressable>
               )}
 
               {/* Secțiune medicală */}
-              <View style={[styles.sectionHeader, { marginTop: t.spacing.lg }]}>
-                <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeLg, fontFamily: t.typography.fontFamilyBold }}>
-                  Fișă medicală
+              <View style={[styles.sectionHeader, { marginTop: theme.spacing.lg }]}>
+                <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeLg, fontFamily: theme.typography.fontFamilyBold }}>
+                  {t('pets.medicalRecord', 'Fișă medicală')}
                 </Text>
-                <Button title="+ Adaugă" size="sm" variant="ghost" onPress={() => setShowAddMedical(true)} />
+                <Button title={`+ ${t('app.add', 'Adaugă')}`} size="sm" variant="ghost" onPress={() => setShowAddMedical(true)} />
               </View>
 
               <StateView
                 loading={medical.isLoading}
                 error={medical.error?.message}
                 empty={medical.data?.length === 0}
-                emptyText={'Nu există înregistrări medicale. Apasă pe „+ Adaugă" pentru a crea prima.'}
+                emptyText={t('petDetail.noMedicalRecords', 'Nu există înregistrări medicale. Apasă pe „+ Adaugă" pentru a crea prima.')}
               >
                 {medical.data?.map((r) => (
                   <MedicalRecordItem
@@ -265,9 +263,9 @@ export default function PetDetailScreen() {
                     record={r}
                     onEdit={(record) => setEditingRecord(record)}
                     onDelete={(rid) => {
-                      Alert.alert('Ștergere', 'Sigur ștergi această înregistrare?', [
-                        { text: 'Anulează', style: 'cancel' },
-                        { text: 'Șterge', style: 'destructive', onPress: () => deleteRecord.mutate(rid) },
+                      Alert.alert(t('petDetail.deleteTitle', 'Ștergere'), t('pets.deleteConfirm', 'Sigur ștergi această înregistrare?'), [
+                        { text: t('app.cancel', 'Anulează'), style: 'cancel' },
+                        { text: t('app.delete', 'Șterge'), style: 'destructive', onPress: () => deleteRecord.mutate(rid) },
                       ]);
                     }}
                   />
@@ -275,9 +273,9 @@ export default function PetDetailScreen() {
               </StateView>
 
               {/* Chart greutate */}
-              <View style={[styles.sectionHeader, { marginTop: t.spacing.lg }]}>
-                <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeLg, fontFamily: t.typography.fontFamilyBold }}>
-                  Evoluție greutate
+              <View style={[styles.sectionHeader, { marginTop: theme.spacing.lg }]}>
+                <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeLg, fontFamily: theme.typography.fontFamilyBold }}>
+                  {t('pets.weightEvolution', 'Evoluție greutate')}
                 </Text>
               </View>
               <WeightChart logs={weight.data ?? []} />
@@ -323,7 +321,8 @@ function AddMedicalModal({ visible, initial, onClose, petId, onSubmit }: {
   petId: string;
   onSubmit: (input: { type: MedicalType; title: string; record_date: string; next_due_date: string | null; notes: string | null }) => Promise<void>;
 }) {
-  const t = useAppTheme();
+  const theme = useAppTheme();
+  const t = useTranslation().t;
   const isEditing = !!initial;
   const [type, setType] = useState<MedicalType>(initial?.type ?? 'vaccination');
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -344,13 +343,13 @@ function AddMedicalModal({ visible, initial, onClose, petId, onSubmit }: {
   }, [visible, initial]);
 
   async function submit() {
-    if (!title.trim()) { Alert.alert('Lipsă', 'Titlul este obligatoriu'); return; }
+    if (!title.trim()) { Alert.alert(t('petDetail.missingTitle', 'Lipsă'), t('pets.titleRequired', 'Titlul este obligatoriu.')); return; }
     setBusy(true);
     try {
       await onSubmit({ type, title: title.trim(), record_date: recordDate, next_due_date: dueDate || null, notes: notes.trim() || null });
       if (!isEditing) { setTitle(''); setNotes(''); setDueDate(''); setRecordDate(toDateInput()); }
     } catch (e: any) {
-      Alert.alert('Eroare', e?.message ?? 'Încearcă din nou');
+      Alert.alert(t('app.error', 'Eroare'), e?.message ?? t('app.retry', 'Încearcă din nou'));
     } finally {
       setBusy(false);
     }
@@ -361,22 +360,22 @@ function AddMedicalModal({ visible, initial, onClose, petId, onSubmit }: {
       <View style={styles.modalOverlay}>
         <Card style={{ margin: 16, maxHeight: '90%' }}>
           <ScrollView>
-            <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeXl, fontFamily: t.typography.fontFamilyBold, marginBottom: t.spacing.md }}>
-              {isEditing ? 'Editează înregistrarea' : 'Înregistrare medicală'}
+            <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeXl, fontFamily: theme.typography.fontFamilyBold, marginBottom: theme.spacing.md }}>
+              {isEditing ? t('petDetail.editRecordTitle', 'Editează înregistrarea') : t('petDetail.newRecordTitle', 'Înregistrare medicală')}
             </Text>
-            <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeSm, fontFamily: t.typography.fontFamilyMedium, marginBottom: t.spacing.xs }}>Tip *</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: t.spacing.md }}>
+            <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeSm, fontFamily: theme.typography.fontFamilyMedium, marginBottom: theme.spacing.xs }}>{t('pets.type', 'Tip')} *</Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: theme.spacing.md }}>
               {MEDICAL_TYPE_OPTIONS.map((tp) => (
                 <Button key={tp} title={MEDICAL_TYPE_LABELS[tp]} size="sm" variant={type === tp ? 'primary' : 'outline'} onPress={() => setType(tp)} />
               ))}
             </View>
-            <Input label="Titlu *" value={title} onChangeText={setTitle} placeholder="Vaccin rabie" />
-            <Input label="Data eveniment (YYYY-MM-DD)" value={recordDate} onChangeText={setRecordDate} placeholder={toDateInput()} />
-            <Input label="Scadență (opțional, YYYY-MM-DD)" value={dueDate} onChangeText={setDueDate} placeholder="2027-10-26" />
-            <Input label="Note" value={notes} onChangeText={setNotes} placeholder="Doza, veterinarul, reacții..." multiline numberOfLines={3} />
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: t.spacing.md }}>
-              <Button title="Anulează" variant="ghost" onPress={onClose} style={{ flex: 1 }} />
-              <Button title={isEditing ? 'Salvează modificările' : 'Salvează'} onPress={submit} loading={busy} style={{ flex: 1 }} />
+            <Input label={`${t('pets.title', 'Titlu')} *`} value={title} onChangeText={setTitle} placeholder={t('petDetail.titlePlaceholderExample', 'Vaccin rabie')} />
+            <Input label={t('petDetail.eventDateLabel', 'Data eveniment (YYYY-MM-DD)')} value={recordDate} onChangeText={setRecordDate} placeholder={toDateInput()} />
+            <Input label={t('petDetail.dueDateOptionalLabel', 'Scadență (opțional, YYYY-MM-DD)')} value={dueDate} onChangeText={setDueDate} placeholder="2027-10-26" />
+            <Input label={t('pets.notes', 'Note')} value={notes} onChangeText={setNotes} placeholder={t('petDetail.notesPlaceholderMedical', 'Doza, veterinarul, reacții...')} multiline numberOfLines={3} />
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: theme.spacing.md }}>
+              <Button title={t('app.cancel', 'Anulează')} variant="ghost" onPress={onClose} style={{ flex: 1 }} />
+              <Button title={isEditing ? t('profile.save', 'Salvează modificările') : t('app.save', 'Salvează')} onPress={submit} loading={busy} style={{ flex: 1 }} />
             </View>
           </ScrollView>
         </Card>
@@ -390,7 +389,8 @@ function AddWeightModal({ visible, onClose, onSubmit }: {
   onClose: () => void;
   onSubmit: (weight_kg: number, logged_at: string, notes: string | null) => Promise<void>;
 }) {
-  const t = useAppTheme();
+  const theme = useAppTheme();
+  const t = useTranslation().t;
   const [weight, setWeight] = useState('');
   const [date, setDate] = useState(toDateInput());
   const [notes, setNotes] = useState('');
@@ -398,13 +398,13 @@ function AddWeightModal({ visible, onClose, onSubmit }: {
 
   async function submit() {
     const w = parseFloat(weight.replace(',', '.'));
-    if (!w || w <= 0) { Alert.alert('Greutate invalidă', 'Introdu o valoare validă în kg'); return; }
+    if (!w || w <= 0) { Alert.alert(t('pets.invalidWeight', 'Greutate invalidă'), t('petDetail.invalidWeightBody', 'Introdu o valoare validă în kg')); return; }
     setBusy(true);
     try {
       await onSubmit(w, date, notes.trim() || null);
       setWeight(''); setNotes(''); setDate(toDateInput());
     } catch (e: any) {
-      Alert.alert('Eroare', e?.message ?? 'Încearcă din nou');
+      Alert.alert(t('app.error', 'Eroare'), e?.message ?? t('app.retry', 'Încearcă din nou'));
     } finally {
       setBusy(false);
     }
@@ -414,15 +414,15 @@ function AddWeightModal({ visible, onClose, onSubmit }: {
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <Card style={{ margin: 16 }}>
-          <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeXl, fontFamily: t.typography.fontFamilyBold, marginBottom: t.spacing.md }}>
-            Cântărire
+          <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeXl, fontFamily: theme.typography.fontFamilyBold, marginBottom: theme.spacing.md }}>
+            {t('petDetail.weighInTitle', 'Cântărire')}
           </Text>
-          <Input label="Greutate (kg) *" value={weight} onChangeText={setWeight} placeholder="12.5" keyboardType="decimal-pad" />
-          <Input label="Data (YYYY-MM-DD)" value={date} onChangeText={setDate} placeholder={toDateInput()} />
-          <Input label="Note" value={notes} onChangeText={setNotes} placeholder="La veterinar, dimineața..." multiline numberOfLines={2} />
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: t.spacing.md }}>
-            <Button title="Anulează" variant="ghost" onPress={onClose} style={{ flex: 1 }} />
-            <Button title="Salvează" onPress={submit} loading={busy} style={{ flex: 1 }} />
+          <Input label={`${t('pets.weightKg', 'Greutate (kg)')} *`} value={weight} onChangeText={setWeight} placeholder="12.5" keyboardType="decimal-pad" />
+          <Input label={t('pets.dateFormatLabel', 'Data (YYYY-MM-DD)')} value={date} onChangeText={setDate} placeholder={toDateInput()} />
+          <Input label={t('pets.notes', 'Note')} value={notes} onChangeText={setNotes} placeholder={t('petDetail.weightNotesPlaceholder', 'La veterinar, dimineața...')} multiline numberOfLines={2} />
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: theme.spacing.md }}>
+            <Button title={t('app.cancel', 'Anulează')} variant="ghost" onPress={onClose} style={{ flex: 1 }} />
+            <Button title={t('app.save', 'Salvează')} onPress={submit} loading={busy} style={{ flex: 1 }} />
           </View>
         </Card>
       </View>

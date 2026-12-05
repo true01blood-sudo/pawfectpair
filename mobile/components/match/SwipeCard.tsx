@@ -15,6 +15,7 @@ import Animated, {
   Extrapolate,
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme-provider';
 import type { Pet } from '@pawfectpair/shared';
 import { SPECIES_EMOJI, SPECIES_LABELS, calcAge, truncate } from '@pawfectpair/shared';
@@ -29,7 +30,8 @@ interface SwipeCardProps {
 const SWIPE_THRESHOLD = 120;
 
 export function SwipeCard({ pet, ownerName, onSwipe, index }: SwipeCardProps) {
-  const t = useAppTheme();
+  const theme = useAppTheme();
+  const t = useTranslation().t;
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
 
@@ -84,25 +86,25 @@ export function SwipeCard({ pet, ownerName, onSwipe, index }: SwipeCardProps) {
           cardStyle,
           {
             zIndex: 10 - index,
-            backgroundColor: t.colors.surface,
-            borderColor: t.colors.border,
+            backgroundColor: theme.colors.surface,
+            borderColor: theme.colors.border,
           },
         ]}
       >
         {pet.photo_url ? (
           <Image source={{ uri: pet.photo_url }} style={styles.image} contentFit="cover" />
         ) : (
-          <View style={[styles.image, { backgroundColor: t.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }]}>
+          <View style={[styles.image, { backgroundColor: theme.colors.surfaceAlt, alignItems: 'center', justifyContent: 'center' }]}>
             <Text style={{ fontSize: 80 }}>{SPECIES_EMOJI[pet.species]}</Text>
           </View>
         )}
 
         {/* Etichete LIKE / NOPE */}
-        <Animated.View style={[styles.badge, styles.likeBadge, likeStyle, { borderColor: t.colors.like }]}>
-          <Text style={[styles.badgeText, { color: t.colors.like }]}>INIMIȚĂ ❤</Text>
+        <Animated.View style={[styles.badge, styles.likeBadge, likeStyle, { borderColor: theme.colors.like }]}>
+          <Text style={[styles.badgeText, { color: theme.colors.like }]}>{t('petmatch.matchBadge', 'INIMIȚĂ ❤')}</Text>
         </Animated.View>
-        <Animated.View style={[styles.badge, styles.nopeBadge, nopeStyle, { borderColor: t.colors.dislike }]}>
-          <Text style={[styles.badgeText, { color: t.colors.dislike }]}>SKIP ✕</Text>
+        <Animated.View style={[styles.badge, styles.nopeBadge, nopeStyle, { borderColor: theme.colors.dislike }]}>
+          <Text style={[styles.badgeText, { color: theme.colors.dislike }]}>{t('petmatch.skipBadge', 'SKIP ✕')}</Text>
         </Animated.View>
 
         {/* Overlay info jos */}
@@ -112,9 +114,9 @@ export function SwipeCard({ pet, ownerName, onSwipe, index }: SwipeCardProps) {
             <Text style={styles.emoji}>{SPECIES_EMOJI[pet.species]}</Text>
           </View>
           <Text style={styles.subtitle}>
-            {pet.breed ? `${truncate(pet.breed, 26)} · ` : ''}{age?.label ?? 'Vârstă necunoscută'} · {SPECIES_LABELS[pet.sex]}
+            {pet.breed ? `${truncate(pet.breed, 26)} · ` : ''}{age?.label ?? t('pets.ageUnknown', 'Vârstă necunoscută')} · {SPECIES_LABELS[pet.sex]}
           </Text>
-          {ownerName && <Text style={styles.owner}>de {ownerName}</Text>}
+          {ownerName && <Text style={styles.owner}>{t('petmatch.byOwner', 'de {{name}}', { name: ownerName })}</Text>}
           {pet.notes && <Text style={styles.notes} numberOfLines={2}>{pet.notes}</Text>}
         </View>
       </Animated.View>

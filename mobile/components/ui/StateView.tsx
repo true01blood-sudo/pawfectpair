@@ -1,5 +1,6 @@
 import React from 'react';
 import { Text, View, ActivityIndicator } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme-provider';
 
 interface StateProps {
@@ -20,27 +21,29 @@ export function StateView({
   loading,
   error,
   empty,
-  emptyText = 'Nu există date',
+  emptyText,
   emoji,
   title,
   description,
   children,
 }: StateProps) {
-  const t = useAppTheme();
+  const theme = useAppTheme();
+  const t = useTranslation().t;
+  const resolvedEmptyText = emptyText ?? t('common.noData', 'Nu există date');
   // `empty` este starea controlată de caller; dacă nu e specificată explicit,
   // cădem pe prezența emoji/title (compatibilitate cu apelurile „doar afișaj").
   const showEmpty = empty !== undefined ? empty : Boolean(emoji || title);
   if (loading) {
     return (
       <View style={{ paddingVertical: 32, alignItems: 'center' }}>
-        <ActivityIndicator color={t.colors.primary} />
+        <ActivityIndicator color={theme.colors.primary} />
       </View>
     );
   }
   if (error) {
     return (
       <View style={{ paddingVertical: 24, alignItems: 'center' }}>
-        <Text style={{ color: t.colors.danger, textAlign: 'center' }}>{error}</Text>
+        <Text style={{ color: theme.colors.danger, textAlign: 'center' }}>{error}</Text>
       </View>
     );
   }
@@ -50,17 +53,17 @@ export function StateView({
         {emoji && <Text style={{ fontSize: 44, marginBottom: 8 }}>{emoji}</Text>}
         <Text
           style={{
-            color: t.colors.text,
+            color: theme.colors.text,
             fontSize: 16,
             fontWeight: '700',
             textAlign: 'center',
           }}
         >
-          {title ?? emptyText}
+          {title ?? resolvedEmptyText}
         </Text>
         {(description || (!title && !emoji)) && (
-          <Text style={{ color: t.colors.textMuted, textAlign: 'center', marginTop: 6, fontSize: 13 }}>
-            {description ?? emptyText}
+          <Text style={{ color: theme.colors.textMuted, textAlign: 'center', marginTop: 6, fontSize: 13 }}>
+            {description ?? resolvedEmptyText}
           </Text>
         )}
       </View>

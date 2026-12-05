@@ -7,6 +7,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../components/theme-provider';
 import { StateView } from '../../components/ui';
 import {
@@ -27,15 +28,15 @@ const TYPE_ICON: Record<string, string> = {
   emergency: '🆘',
 };
 
-function timeAgo(dateStr: string): string {
+function timeAgo(dateStr: string, t: (key: string, fallback: string, opts?: any) => any): string {
   const diff = Date.now() - new Date(dateStr).getTime();
   const mins = Math.floor(diff / 60000);
-  if (mins < 1) return 'acum';
-  if (mins < 60) return `acum ${mins}m`;
+  if (mins < 1) return t('notifications.timeNow', 'acum');
+  if (mins < 60) return t('notifications.timeMinutes', 'acum {{n}}m', { n: mins });
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `acum ${hrs}h`;
+  if (hrs < 24) return t('notifications.timeHours', 'acum {{n}}h', { n: hrs });
   const days = Math.floor(hrs / 24);
-  if (days < 7) return `acum ${days}z`;
+  if (days < 7) return t('notifications.timeDays', 'acum {{n}}z', { n: days });
   return new Date(dateStr).toLocaleDateString('ro-RO');
 }
 
@@ -54,6 +55,7 @@ function resolveMobileRoute(link: string | null): { pathname: string; params?: R
 
 export default function NotificariScreen() {
   const theme = useAppTheme();
+  const t = useTranslation().t;
   const router = useRouter();
   const s = theme.colors;
   const sp = theme.spacing;
@@ -79,7 +81,7 @@ export default function NotificariScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: s.background }} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'Notificări' }} />
+      <Stack.Screen options={{ title: t('notifications.title', 'Notificări') }} />
       <ScrollView
         contentContainerStyle={{ padding: sp.lg, paddingBottom: sp.xxl }}
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={refetch} colors={[s.primary]} tintColor={s.primary} />}
@@ -90,20 +92,20 @@ export default function NotificariScreen() {
               onPress={() => setFilter('all')}
               style={[styles.tab, { backgroundColor: filter === 'all' ? s.primary : s.surface, borderColor: filter === 'all' ? s.primary : s.border }]}
             >
-              <Text style={{ color: filter === 'all' ? '#fff' : s.text, fontSize: 12, fontFamily: theme.typography.fontFamilySemibold }}>Toate</Text>
+              <Text style={{ color: filter === 'all' ? '#fff' : s.text, fontSize: 12, fontFamily: theme.typography.fontFamilySemibold }}>{t('notifications.tabAll', 'Toate')}</Text>
             </Pressable>
             <Pressable
               onPress={() => setFilter('unread')}
               style={[styles.tab, { backgroundColor: filter === 'unread' ? s.primary : s.surface, borderColor: filter === 'unread' ? s.primary : s.border }]}
             >
               <Text style={{ color: filter === 'unread' ? '#fff' : s.text, fontSize: 12, fontFamily: theme.typography.fontFamilySemibold }}>
-                Necitite{unreadCount > 0 ? ` (${unreadCount})` : ''}
+                {t('notifications.tabUnread', 'Necitite')}{unreadCount > 0 ? ` (${unreadCount})` : ''}
               </Text>
             </Pressable>
           </View>
           {unreadCount > 0 && (
             <Pressable onPress={() => markAllRead.mutate()} hitSlop={6}>
-              <Text style={{ color: s.primary, fontSize: 12, fontFamily: theme.typography.fontFamilySemibold }}>Marchează toate citite</Text>
+              <Text style={{ color: s.primary, fontSize: 12, fontFamily: theme.typography.fontFamilySemibold }}>{t('notifications.markAllRead', 'Marchează toate citite')}</Text>
             </Pressable>
           )}
         </View>
@@ -112,8 +114,8 @@ export default function NotificariScreen() {
           loading={isLoading}
           empty={!isLoading && filtered.length === 0}
           emoji={filter === 'unread' ? '✓' : '🔔'}
-          title={filter === 'unread' ? 'Nicio notificare necitită' : 'Nicio notificare încă'}
-          description={filter === 'unread' ? undefined : 'Mesajele noi și actualizările apar aici.'}
+          title={filter === 'unread' ? t('notifications.emptyUnreadTitle', 'Nicio notificare necitită') : t('notifications.emptyAllTitle', 'Nicio notificare încă')}
+          description={filter === 'unread' ? undefined : t('notifications.emptyAllDesc', 'Mesajele noi și actualizările apar aici.')}
         >
           <View style={{ gap: sp.sm }}>
             {filtered.map((n) => {
@@ -138,14 +140,14 @@ export default function NotificariScreen() {
                       <Text style={{ color: s.text, fontSize: 14, fontFamily: theme.typography.fontFamilySemibold, flexShrink: 1 }} numberOfLines={1}>
                         {n.title}
                       </Text>
-                      <Text style={{ color: s.textMuted, fontSize: 10 }}>{timeAgo(n.created_at)}</Text>
+                      <Text style={{ color: s.textMuted, fontSize: 10 }}>{timeAgo(n.created_at, t)}</Text>
                     </View>
                     <Text style={{ color: s.textMuted, fontSize: 13, marginTop: 2 }} numberOfLines={2}>
                       {n.body}
                     </Text>
                     {navigable && (
                       <Text style={{ color: s.primary, fontSize: 12, marginTop: 4, fontFamily: theme.typography.fontFamilySemibold }}>
-                        Deschide →
+                        {t('notifications.openLink', 'Deschide →')}
                       </Text>
                     )}
                   </View>

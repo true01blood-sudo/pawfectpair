@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../theme-provider';
 import { Card } from '../ui/Card';
 import { Avatar } from '../ui/Avatar';
@@ -17,7 +18,8 @@ interface PetCardProps {
 }
 
 export function PetCard({ pet, onPress, ownerName, ownerAvatar }: PetCardProps) {
-  const t = useAppTheme();
+  const theme = useAppTheme();
+  const t = useTranslation().t;
   const age = calcAge(pet.birth_date);
 
   return (
@@ -31,35 +33,35 @@ export function PetCard({ pet, onPress, ownerName, ownerAvatar }: PetCardProps) 
             transition={150}
           />
         ) : (
-          <View style={[styles.placeholder, { backgroundColor: t.colors.surfaceAlt }]}>
+          <View style={[styles.placeholder, { backgroundColor: theme.colors.surfaceAlt }]}>
             <Text style={{ fontSize: 56 }}>{SPECIES_EMOJI[pet.species]}</Text>
           </View>
         )}
-        <View style={{ padding: t.spacing.md }}>
+        <View style={{ padding: theme.spacing.md }}>
           <View style={styles.row}>
-            <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeLg, fontFamily: t.typography.fontFamilyBold, flex: 1 }} numberOfLines={1}>
+            <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeLg, fontFamily: theme.typography.fontFamilyBold, flex: 1 }} numberOfLines={1}>
               {pet.name}
             </Text>
-            <Text style={{ fontSize: t.typography.fontSizeMd }}>{SPECIES_EMOJI[pet.species]}</Text>
+            <Text style={{ fontSize: theme.typography.fontSizeMd }}>{SPECIES_EMOJI[pet.species]}</Text>
           </View>
-          <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeSm }}>
-            {pet.breed ? `${truncate(pet.breed, 24)} · ` : ''}{age?.label ?? 'Vârstă necunoscută'}
+          <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeSm }}>
+            {pet.breed ? `${truncate(pet.breed, 24)} · ` : ''}{age?.label ?? t('pets.ageUnknown', 'Vârstă necunoscută')}
           </Text>
-          <View style={[styles.row, { marginTop: t.spacing.sm }]}>
-            <View style={[styles.chip, { backgroundColor: t.colors.primaryLight }]}>
-              <Text style={{ color: t.colors.primaryDark, fontSize: t.typography.fontSizeXs, fontFamily: t.typography.fontFamilyMedium }}>
+          <View style={[styles.row, { marginTop: theme.spacing.sm }]}>
+            <View style={[styles.chip, { backgroundColor: theme.colors.primaryLight }]}>
+              <Text style={{ color: theme.colors.primaryDark, fontSize: theme.typography.fontSizeXs, fontFamily: theme.typography.fontFamilyMedium }}>
                 {SPECIES_LABELS[pet.sex]}
               </Text>
             </View>
-            <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeXs, marginLeft: 'auto' }}>
+            <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeXs, marginLeft: 'auto' }}>
               {pet.species}
             </Text>
           </View>
           {(ownerName || ownerAvatar) && (
-            <View style={[styles.row, { marginTop: t.spacing.sm }]}>
+            <View style={[styles.row, { marginTop: theme.spacing.sm }]}>
               <Avatar uri={ownerAvatar} name={ownerName} size={20} />
-              <Text style={{ color: t.colors.textMuted, fontSize: t.typography.fontSizeXs, marginLeft: t.spacing.xs }} numberOfLines={1}>
-                {ownerName ?? 'Proprietar'}
+              <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeXs, marginLeft: theme.spacing.xs }} numberOfLines={1}>
+                {ownerName ?? t('pets.ownerFallback', 'Proprietar')}
               </Text>
             </View>
           )}

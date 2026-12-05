@@ -11,11 +11,13 @@ import React, { useEffect, useState } from 'react';
 import { View, Text, ActivityIndicator, Pressable } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../components/theme-provider';
 import { supabase } from '../../lib/supabase/client';
 
 export default function AuthCallbackScreen() {
   const theme = useAppTheme();
+  const t = useTranslation().t;
   const router = useRouter();
   const params = useLocalSearchParams<{
     code?: string;
@@ -52,11 +54,11 @@ export default function AuthCallbackScreen() {
           // provider dezactivat) rămâne invizibilă la fiecare eșec viitor.
           throw new Error(params.error_description ?? params.error);
         } else {
-          throw new Error('Link de confirmare incomplet sau expirat.');
+          throw new Error(t('auth.callbackLinkInvalid', 'Link de confirmare incomplet sau expirat.'));
         }
         router.replace('/');
       } catch (e: any) {
-        setError(e?.message ?? 'Linkul de confirmare nu a putut fi procesat.');
+        setError(e?.message ?? t('auth.callbackProcessError', 'Linkul de confirmare nu a putut fi procesat.'));
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -71,13 +73,13 @@ export default function AuthCallbackScreen() {
             {error}
           </Text>
           <Pressable onPress={() => router.replace('/(auth)/login')}>
-            <Text style={{ color: theme.colors.primary, fontWeight: '600' }}>Înapoi la autentificare</Text>
+            <Text style={{ color: theme.colors.primary, fontWeight: '600' }}>{t('auth.backToLogin', 'Înapoi la autentificare')}</Text>
           </Pressable>
         </>
       ) : (
         <>
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={{ color: theme.colors.textMuted }}>Confirmăm contul...</Text>
+          <Text style={{ color: theme.colors.textMuted }}>{t('auth.confirmingAccount', 'Confirmăm contul...')}</Text>
         </>
       )}
     </SafeAreaView>

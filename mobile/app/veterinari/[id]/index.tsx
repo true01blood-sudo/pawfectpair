@@ -9,6 +9,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../../components/theme-provider';
 import { StateView, Button, Input } from '../../../components/ui';
 import { useVetDetail, useVetServicesFull, useVetReviewsFull, useSubmitVetReview } from '../../../hooks/useVetDetail';
@@ -16,10 +17,10 @@ import { useMyPets } from '../../../hooks';
 import { useAuthStore } from '../../../store/auth.store';
 
 type Tab = 'about' | 'services' | 'reviews';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'about', label: 'Prezentare' },
-  { id: 'services', label: 'Servicii' },
-  { id: 'reviews', label: 'Recenzii' },
+const TABS: { id: Tab; labelKey: string; labelFallback: string }[] = [
+  { id: 'about', labelKey: 'vetDetail.tabAbout', labelFallback: 'Prezentare' },
+  { id: 'services', labelKey: 'vetDetail.tabServices', labelFallback: 'Servicii' },
+  { id: 'reviews', labelKey: 'vetDetail.tabReviews', labelFallback: 'Recenzii' },
 ];
 
 function Stars({ rating, size = 14 }: { rating: number; size?: number }) {
@@ -48,6 +49,7 @@ function StarInput({ value, onChange }: { value: number; onChange: (n: number) =
 export default function VetDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useAppTheme();
+  const t = useTranslation().t;
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
   const [tab, setTab] = useState<Tab>('about');
@@ -75,9 +77,9 @@ export default function VetDetailScreen() {
 
   const badges = vet
     ? [
-        vet.is_licensed && { icon: 'checkmark-circle', label: 'Cabinet autorizat' },
-        vet.experienced_team && { icon: 'people', label: 'Echipă cu experiență' },
-        vet.modern_facility && { icon: 'business', label: 'Facilitate modernă' },
+        vet.is_licensed && { icon: 'checkmark-circle', label: t('vetDetail.licensedBadge', 'Cabinet autorizat') },
+        vet.experienced_team && { icon: 'people', label: t('vetDetail.experiencedTeamBadge', 'Echipă cu experiență') },
+        vet.modern_facility && { icon: 'business', label: t('vetDetail.modernFacilityBadge', 'Facilitate modernă') },
       ].filter(Boolean) as { icon: string; label: string }[]
     : [];
 
@@ -89,9 +91,9 @@ export default function VetDetailScreen() {
         onSuccess: () => {
           setReviewRating(0);
           setReviewComment('');
-          Alert.alert('Mulțumim!', 'Recenzia ta a fost publicată.');
+          Alert.alert(t('vetDetail.reviewThanksTitle', 'Mulțumim!'), t('vetDetail.reviewThanksBody', 'Recenzia ta a fost publicată.'));
         },
-        onError: (e: Error) => Alert.alert('Eroare', e.message || 'Nu am putut trimite recenzia.'),
+        onError: (e: Error) => Alert.alert(t('app.error', 'Eroare'), e.message || t('vetDetail.reviewErrorFallback', 'Nu am putut trimite recenzia.')),
       }
     );
   }
@@ -107,7 +109,7 @@ export default function VetDetailScreen() {
   if (!vet) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: s.background }} edges={['bottom']}>
-        <StateView empty emoji="🏥" title="Cabinet negăsit" description="Acest cabinet nu mai există sau a fost șters." />
+        <StateView empty emoji="🏥" title={t('vetDetail.notFoundTitle', 'Cabinet negăsit')} description={t('vetDetail.notFoundDesc', 'Acest cabinet nu mai există sau a fost șters.')} />
       </SafeAreaView>
     );
   }
@@ -184,7 +186,7 @@ export default function VetDetailScreen() {
               style={[styles.tabBtn, { backgroundColor: tab === tb.id ? s.primary : 'transparent' }]}
             >
               <Text style={{ color: tab === tb.id ? '#fff' : s.textMuted, fontSize: 13, fontFamily: theme.typography.fontFamilySemibold }}>
-                {tb.label}
+                {t(tb.labelKey, tb.labelFallback)}
               </Text>
             </Pressable>
           ))}
@@ -193,7 +195,7 @@ export default function VetDetailScreen() {
         {tab === 'about' && (
           <View style={[styles.sectionCard, { backgroundColor: s.surface, borderColor: s.border }]}>
             <Text style={{ color: vet.bio ? s.text : s.textMuted, fontSize: 14, lineHeight: 20 }}>
-              {vet.bio || 'Cabinetul nu a adăugat o descriere.'}
+              {vet.bio || t('vetDetail.noBio', 'Cabinetul nu a adăugat o descriere.')}
             </Text>
           </View>
         )}
@@ -204,15 +206,15 @@ export default function VetDetailScreen() {
               loading={servicesQ.isLoading}
               empty={!servicesQ.isLoading && (servicesQ.data ?? []).length === 0}
               emoji="🩺"
-              title="Niciun serviciu listat"
-              description="Cabinetul nu a adăugat încă servicii."
+              title={t('vetDetail.noServicesTitle', 'Niciun serviciu listat')}
+              description={t('vetDetail.noServicesDesc', 'Cabinetul nu a adăugat încă servicii.')}
             >
               {(servicesQ.data ?? []).map((srv) => (
                 <View key={srv.id} style={[styles.serviceRow, { backgroundColor: s.surface, borderColor: s.border }]}>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: s.text, fontSize: 14, fontFamily: theme.typography.fontFamilySemibold }}>{srv.name}</Text>
                     {srv.duration_minutes && (
-                      <Text style={{ color: s.textMuted, fontSize: 12, marginTop: 2 }}>{srv.duration_minutes} minute</Text>
+                      <Text style={{ color: s.textMuted, fontSize: 12, marginTop: 2 }}>{srv.duration_minutes} {t('vetDetail.minutesSuffix', 'minute')}</Text>
                     )}
                   </View>
                   <Text style={{ color: s.primary, fontSize: 14, fontFamily: theme.typography.fontFamilyBold, marginRight: 10 }}>
@@ -223,7 +225,7 @@ export default function VetDetailScreen() {
                       onPress={() => router.push(`/veterinari/${id}/rezerva?serviciu=${srv.id}` as any)}
                       style={[styles.pickTimeBtn, { backgroundColor: s.primary }]}
                     >
-                      <Text style={{ color: '#fff', fontSize: 12, fontFamily: theme.typography.fontFamilySemibold }}>Alege o oră</Text>
+                      <Text style={{ color: '#fff', fontSize: 12, fontFamily: theme.typography.fontFamilySemibold }}>{t('vetDetail.pickTime', 'Alege o oră')}</Text>
                     </Pressable>
                   )}
                 </View>
@@ -238,13 +240,13 @@ export default function VetDetailScreen() {
               loading={reviewsQ.isLoading}
               empty={!reviewsQ.isLoading && reviews.length === 0}
               emoji="⭐"
-              title="Nicio recenzie încă"
+              title={t('vetDetail.noReviewsTitle', 'Nicio recenzie încă')}
             >
               {reviews.map((r, i) => (
                 <View key={i} style={[styles.reviewRow, { backgroundColor: s.surface, borderColor: s.border }]}>
                   <Stars rating={r.rating} />
                   <Text style={{ color: s.text, fontSize: 13, fontFamily: theme.typography.fontFamilySemibold, marginTop: 4 }}>
-                    {r.profiles?.full_name || 'Utilizator'}
+                    {r.profiles?.full_name || t('vetDetail.anonymousUser', 'Utilizator')}
                   </Text>
                   {r.comment && <Text style={{ color: s.textMuted, fontSize: 13, marginTop: 2 }}>{r.comment}</Text>}
                 </View>
@@ -254,12 +256,12 @@ export default function VetDetailScreen() {
             {user && !myReview && (
               <View style={[styles.sectionCard, { backgroundColor: s.surface, borderColor: s.border, marginTop: 4 }]}>
                 <Text style={{ color: s.text, fontSize: 14, fontFamily: theme.typography.fontFamilySemibold, marginBottom: 10 }}>
-                  Lasă o recenzie
+                  {t('vetDetail.leaveReview', 'Lasă o recenzie')}
                 </Text>
                 <StarInput value={reviewRating} onChange={setReviewRating} />
                 <View style={{ marginTop: 10 }}>
                   <Input
-                    placeholder="Comentariu (opțional)"
+                    placeholder={t('vetDetail.commentPlaceholder', 'Comentariu (opțional)')}
                     value={reviewComment}
                     onChangeText={setReviewComment}
                     multiline
@@ -267,7 +269,7 @@ export default function VetDetailScreen() {
                     style={{ minHeight: 60, textAlignVertical: 'top' }}
                   />
                 </View>
-                <Button title="Trimite recenzia" onPress={handleSubmitReview} disabled={reviewRating < 1} loading={submitReview.isPending} />
+                <Button title={t('vetDetail.submitReview', 'Trimite recenzia')} onPress={handleSubmitReview} disabled={reviewRating < 1} loading={submitReview.isPending} />
               </View>
             )}
           </View>
@@ -276,17 +278,17 @@ export default function VetDetailScreen() {
         {/* Booking */}
         <View style={[styles.sectionCard, { backgroundColor: s.surface, borderColor: s.border, marginTop: sp.lg }]}>
           <Text style={{ color: s.text, fontSize: 15, fontFamily: theme.typography.fontFamilyBold, marginBottom: 8 }}>
-            Programează o vizită
+            {t('vetDetail.bookVisit', 'Programează o vizită')}
           </Text>
           {!user ? (
-            <Text style={{ color: s.textMuted, fontSize: 13 }}>Autentifică-te pentru a programa o vizită.</Text>
+            <Text style={{ color: s.textMuted, fontSize: 13 }}>{t('vetDetail.loginToBook', 'Autentifică-te pentru a programa o vizită.')}</Text>
           ) : (myPets.data?.length ?? 0) === 0 ? (
             <Text style={{ color: s.textMuted, fontSize: 13 }}>
-              Nu ai încă niciun animal adăugat. Adaugă unul din Animalele mele.
+              {t('vetDetail.noPetsYet', 'Nu ai încă niciun animal adăugat. Adaugă unul din Animalele mele.')}
             </Text>
           ) : (
             <Button
-              title="Alege animalul și ora →"
+              title={t('vetDetail.chooseAnimalAndTime', 'Alege animalul și ora →')}
               onPress={() => router.push(`/veterinari/${id}/rezerva` as any)}
             />
           )}

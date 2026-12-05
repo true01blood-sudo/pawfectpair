@@ -7,19 +7,27 @@ import { View, Text, ScrollView, Pressable, TextInput, StyleSheet, Image, Linkin
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../components/theme-provider';
 import { StateView } from '../../components/ui';
 import { useVets } from '../../hooks/useVets';
 import { useTrainers } from '../../hooks/useEdu';
 
-const SPECIES = ['Dogs', 'Cats', 'Birds', 'Horses', 'Other'] as const;
+const SPECIES = ['dogs', 'cats', 'birds', 'horses', 'other'] as const;
+const SPECIES_I18N: Record<string, { key: string; fallback: string }> = {
+  dogs: { key: 'explore.speciesDogs', fallback: 'Câini' },
+  cats: { key: 'explore.speciesCats', fallback: 'Pisici' },
+  birds: { key: 'explore.speciesBirds', fallback: 'Păsări' },
+  horses: { key: 'explore.speciesHorses', fallback: 'Cai' },
+  other: { key: 'explore.speciesOther', fallback: 'Altele' },
+};
 
 const CATEGORIES = [
-  { id: 'care',      icon: 'medical-outline',       label: 'Care',     route: null },
-  { id: 'hotels',    icon: 'bed-outline',            label: 'Hotels',   route: '/modul/petday' },
-  { id: 'training',  icon: 'school-outline',         label: 'Training', route: null },
-  { id: 'breeding',  icon: 'heart-circle-outline',   label: 'Breeding', route: '/modul/petbreeding' },
-  { id: 'adoption',  icon: 'home-outline',           label: 'Adoption', route: '/modul/adoptii' },
+  { id: 'care',      icon: 'medical-outline',       labelKey: 'explore.catCare',     labelFallback: 'Îngrijire',   route: null },
+  { id: 'hotels',    icon: 'bed-outline',            labelKey: 'explore.catHotels',   labelFallback: 'Pensiuni',    route: '/modul/petday' },
+  { id: 'training',  icon: 'school-outline',         labelKey: 'explore.catTraining', labelFallback: 'Dresaj',      route: null },
+  { id: 'breeding',  icon: 'heart-circle-outline',   labelKey: 'explore.catBreeding', labelFallback: 'Reproducere', route: '/modul/petbreeding' },
+  { id: 'adoption',  icon: 'home-outline',           labelKey: 'explore.catAdoption', labelFallback: 'Adopție',     route: '/modul/adoptii' },
 ] as const;
 
 type CategoryId = (typeof CATEGORIES)[number]['id'];
@@ -38,10 +46,11 @@ interface ProviderCard {
 }
 
 export default function ExploreScreen() {
+  const t = useTranslation().t;
   const theme = useAppTheme();
   const router = useRouter();
   const [search, setSearch] = useState('');
-  const [species, setSpecies] = useState<string>('Dogs');
+  const [species, setSpecies] = useState<string>('dogs');
   const [category, setCategory] = useState<CategoryId>('care');
   const [showSpeciesPicker, setShowSpeciesPicker] = useState(false);
 
@@ -60,7 +69,7 @@ export default function ExploreScreen() {
         reviewCount: v.reviewCount,
         location: v.city ? `${v.city}${v.address ? ` · ${v.address}` : ''}` : null,
         services: v.services,
-        price: v.minPriceCents != null ? `From ${Math.round(v.minPriceCents / 100)} RON` : null,
+        price: v.minPriceCents != null ? `${t('explore.priceFrom', 'De la')} ${Math.round(v.minPriceCents / 100)} RON` : null,
         photoUrl: v.photo_url,
         phone: v.phone,
       }));
@@ -80,7 +89,7 @@ export default function ExploreScreen() {
       }));
     }
     return [];
-  }, [category, vets.data, trainers.data]);
+  }, [category, vets.data, trainers.data, t]);
 
   const filteredCards = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -103,10 +112,10 @@ export default function ExploreScreen() {
         <View style={{ paddingHorizontal: sp.lg, paddingTop: sp.sm, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>
             <Text style={{ color: s.text, fontSize: 26, fontFamily: theme.typography.fontFamilyBold, lineHeight: 32 }}>
-              Explore care near you
+              {t('explore.heroTitle', 'Explorează îngrijirea din apropiere')}
             </Text>
             <Text style={{ color: s.textMuted, fontSize: 14, marginTop: 2 }}>
-              Trusted professionals, great care, close to home.
+              {t('explore.heroSubtitle', 'Profesioniști de încredere, îngrijire de calitate, chiar lângă tine.')}
             </Text>
           </View>
           <Pressable
@@ -124,7 +133,7 @@ export default function ExploreScreen() {
             <TextInput
               value={search}
               onChangeText={setSearch}
-              placeholder="Search services, locations..."
+              placeholder={t('explore.searchPlaceholder', 'Caută servicii, locații, module...')}
               placeholderTextColor={s.textMuted}
               style={{ flex: 1, color: s.text, fontSize: 14, marginLeft: 8 }}
             />
@@ -139,7 +148,7 @@ export default function ExploreScreen() {
           >
             <Ionicons name="paw" size={14} color="#fff" />
             <Text style={{ color: '#fff', fontSize: 13, fontFamily: theme.typography.fontFamilySemibold, marginHorizontal: 6 }}>
-              {species}
+              {t(SPECIES_I18N[species].key, SPECIES_I18N[species].fallback)}
             </Text>
             <Ionicons name="chevron-down" size={12} color="#fff" />
           </Pressable>
@@ -155,7 +164,7 @@ export default function ExploreScreen() {
                   onPress={() => { setSpecies(sp_); setShowSpeciesPicker(false); }}
                   style={[styles.speciesOption, sp_ === species && { backgroundColor: `${s.primary}15` }]}
                 >
-                  <Text style={{ color: sp_ === species ? s.primary : s.text, fontSize: 14 }}>{sp_}</Text>
+                  <Text style={{ color: sp_ === species ? s.primary : s.text, fontSize: 14 }}>{t(SPECIES_I18N[sp_].key, SPECIES_I18N[sp_].fallback)}</Text>
                 </Pressable>
               ))}
             </View>
@@ -184,7 +193,7 @@ export default function ExploreScreen() {
             >
               <Ionicons name={cat.icon as any} size={18} color={cat.id === category ? s.primary : s.textMuted} />
               <Text style={{ color: cat.id === category ? s.primary : s.text, fontSize: 12, fontFamily: theme.typography.fontFamilySemibold, marginTop: 4 }}>
-                {cat.label}
+                {t(cat.labelKey, cat.labelFallback)}
               </Text>
             </Pressable>
           ))}
@@ -194,7 +203,7 @@ export default function ExploreScreen() {
         <Pressable onPress={() => router.push('/(tabs)/harta')} style={{ marginHorizontal: sp.lg, marginTop: sp.md }}>
           <View style={[styles.mapPlaceholder, { backgroundColor: s.surfaceAlt, borderColor: s.border }]}>
             <Ionicons name="map" size={40} color={s.primary} style={{ opacity: 0.5 }} />
-            <Text style={{ color: s.textMuted, fontSize: 13, marginTop: 6 }}>Tap to open map view</Text>
+            <Text style={{ color: s.textMuted, fontSize: 13, marginTop: 6 }}>{t('explore.mapHint', 'Apasă pentru a vedea harta')}</Text>
           </View>
         </Pressable>
 
@@ -206,8 +215,8 @@ export default function ExploreScreen() {
             ) : filteredCards.length === 0 ? (
               <StateView
                 emoji={activeCategory.id === 'care' ? '🩺' : '🎓'}
-                title={activeCategory.id === 'care' ? 'Niciun cabinet găsit' : 'Niciun trainer găsit'}
-                description={search.trim() ? 'Încearcă un alt termen de căutare.' : 'Nu sunt încă profiluri publice în această categorie.'}
+                title={activeCategory.id === 'care' ? t('explore.noResultsCareTitle', 'Niciun cabinet găsit') : t('explore.noResultsTrainingTitle', 'Niciun trainer găsit')}
+                description={search.trim() ? t('explore.noResultsHint', 'Încearcă un alt termen de căutare.') : t('explore.noResultsEmpty', 'Nu sunt încă profiluri publice în această categorie.')}
               />
             ) : (
               filteredCards.map((p) => {
@@ -235,7 +244,7 @@ export default function ExploreScreen() {
                         {p.verified && (
                           <View style={[styles.verifiedBadge, { backgroundColor: '#22C55E15' }]}>
                             <Ionicons name="checkmark-circle" size={12} color="#22C55E" />
-                            <Text style={{ color: '#22C55E', fontSize: 11, marginLeft: 3 }}>Verified</Text>
+                            <Text style={{ color: '#22C55E', fontSize: 11, marginLeft: 3 }}>{t('explore.verifiedBadge', 'Verificat')}</Text>
                           </View>
                         )}
                       </View>
@@ -273,7 +282,7 @@ export default function ExploreScreen() {
                       >
                         <Ionicons name="call-outline" size={13} color="#fff" style={{ marginRight: 5 }} />
                         <Text style={{ color: '#fff', fontSize: 13, fontFamily: theme.typography.fontFamilySemibold }}>
-                          Call
+                          {t('explore.callBtn', 'Apelează')}
                         </Text>
                       </Pressable>
                     )}

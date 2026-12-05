@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../components/theme-provider';
 import { Card } from '../../components/ui';
 import { useMyPets, useUpcomingRecords, useEduArticles } from '../../hooks';
@@ -25,6 +26,7 @@ const FEED_TABS = ['Following', 'For you', 'Local'] as const;
 type FeedTab = typeof FEED_TABS[number];
 
 export default function HomeScreen() {
+  const t = useTranslation().t;
   const theme = useAppTheme();
   const router = useRouter();
   const pets = useMyPets();
@@ -47,7 +49,7 @@ export default function HomeScreen() {
           return false; // lasă comportamentul implicit (ieșire)
         }
         lastBackPress.current = now;
-        ToastAndroid.show('Mai apasă o dată pentru a ieși', ToastAndroid.SHORT);
+        ToastAndroid.show(t('home.pressBackAgain', 'Mai apasă o dată pentru a ieși'), ToastAndroid.SHORT);
         return true; // blochează ieșirea la prima apăsare
       });
       return () => sub.remove();
@@ -79,8 +81,8 @@ export default function HomeScreen() {
     setRsvp.mutate(
       { event_id: nextEvent.id, status: 'going' },
       {
-        onSuccess: () => Alert.alert('Te-ai alăturat!', `Participarea la „${nextEvent.title}” a fost confirmată.`),
-        onError: (e: Error) => Alert.alert('Nu am putut confirma participarea', e.message || 'Încearcă din nou.'),
+        onSuccess: () => Alert.alert(t('circles.joinSuccessTitle', 'Te-ai alăturat!'), t('circles.joinSuccessBody', 'Participarea la „{{title}}” a fost confirmată.', { title: nextEvent.title })),
+        onError: (e: Error) => Alert.alert(t('circles.joinErrorTitle', 'Nu am putut confirma participarea'), e.message || t('app.retry', 'Reîncearcă')),
       }
     );
   };
@@ -114,7 +116,7 @@ export default function HomeScreen() {
           >
             <Ionicons name="location-outline" size={14} color={s.primary} />
             <Text style={{ color: s.text, fontSize: 13, fontFamily: theme.typography.fontFamilySemibold, marginHorizontal: 4 }}>
-              My location
+              {t('home.myLocation', 'Locația mea')}
             </Text>
             <Ionicons name="chevron-down" size={12} color={s.textMuted} />
           </Pressable>
@@ -146,10 +148,10 @@ export default function HomeScreen() {
         {/* ── Title ── */}
         <View style={{ paddingHorizontal: sp.lg, marginTop: sp.md }}>
           <Text style={{ color: s.text, fontSize: 28, fontFamily: theme.typography.fontFamilyBold, lineHeight: 34 }}>
-            Your pet people
+            {t('home.heroTitle', 'Comunitatea pasionaților de animale')}
           </Text>
           <Text style={{ color: s.textMuted, fontSize: 14, marginTop: 2 }}>
-            Local stories, events and tips for happier pets.
+            {t('home.heroSubtitle', 'Povești locale, evenimente și sfaturi pentru animale mai fericite.')}
           </Text>
         </View>
 
@@ -160,14 +162,14 @@ export default function HomeScreen() {
         >
           <View style={[styles.planBanner, { backgroundColor: s.surface, borderColor: s.border }]}>
             <View>
-              <Text style={{ color: s.textMuted, fontSize: 12 }}>Planul tău</Text>
+              <Text style={{ color: s.textMuted, fontSize: 12 }}>{t('home.yourPlan', 'Planul tău')}</Text>
               <Text style={{ color: s.text, fontSize: 15, fontFamily: theme.typography.fontFamilyBold, marginTop: 1 }}>
-                {hasPremiumAccess(profile.data) ? '💎 Premium' : '🆓 Gratuit'}
+                {hasPremiumAccess(profile.data) ? t('home.planPremium', '💎 Premium') : t('home.planFree', '🆓 Gratuit')}
               </Text>
             </View>
             <View style={[styles.planCta, { backgroundColor: s.primary }]}>
               <Text style={{ color: '#fff', fontSize: 12, fontFamily: theme.typography.fontFamilySemibold }}>
-                Vezi planurile
+                {t('home.viewPlans', 'Vezi planurile')}
               </Text>
             </View>
           </View>
@@ -176,7 +178,7 @@ export default function HomeScreen() {
         {/* ── Toate modulele — acces direct, organic (nu mai doar din Explorare) ── */}
         <View style={{ marginTop: sp.lg, paddingHorizontal: sp.lg }}>
           <Text style={{ color: s.text, fontSize: 15, fontFamily: theme.typography.fontFamilyBold, marginBottom: 4 }}>
-            Toate modulele
+            {t('home.modules', 'Toate modulele')}
           </Text>
           <View style={[styles.modulesCard, { backgroundColor: s.surface, borderColor: s.border }]}>
             <ModulesQuickGrid />
@@ -210,7 +212,7 @@ export default function HomeScreen() {
                 <View style={[styles.petAvatarFallback, { backgroundColor: s.surface, borderColor: s.border, borderWidth: 1 }]}>
                   <Ionicons name="add" size={24} color={s.textMuted} />
                 </View>
-                <Text style={{ color: s.textMuted, fontSize: 11 }}>Add pet</Text>
+                <Text style={{ color: s.textMuted, fontSize: 11 }}>{t('myPets.addPet', 'Adaugă animal')}</Text>
               </Pressable>
             </ScrollView>
           </View>
@@ -273,7 +275,7 @@ export default function HomeScreen() {
                   fontSize: 13,
                   fontFamily: theme.typography.fontFamilySemibold,
                 }}>
-                  {tab}
+                  {tab === 'Following' ? t('home.tabFollowing', 'Urmăriți') : tab === 'For you' ? t('home.tabForYou', 'Pentru tine') : t('home.tabLocal', 'Local')}
                 </Text>
               </Pressable>
             ))}
@@ -290,7 +292,7 @@ export default function HomeScreen() {
                   <View style={{ position: 'absolute', bottom: 10, left: 12, zIndex: 1 }}>
                     <View style={{ backgroundColor: s.primary, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 }}>
                       <Text style={{ color: '#fff', fontSize: 11, fontFamily: theme.typography.fontFamilySemibold }}>
-                        Community event
+                        {t('home.communityEventBadge', 'Eveniment comunitar')}
                       </Text>
                     </View>
                   </View>
@@ -321,14 +323,14 @@ export default function HomeScreen() {
                 </View>
               </Pressable>
               <View style={{ paddingHorizontal: 12, paddingBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={{ color: s.textMuted, fontSize: 12 }}>{nextEvent.participant_count ?? 0} going</Text>
+                <Text style={{ color: s.textMuted, fontSize: 12 }}>{t('events.going_count', '{{n}} participanți', { n: nextEvent.participant_count ?? 0 })}</Text>
                 <Pressable
                   style={[styles.joinBtn, { backgroundColor: nextEventRsvp === 'going' ? s.success : s.primary }]}
                   onPress={handleJoinEvent}
                   disabled={setRsvp.isPending || nextEventRsvp === 'going'}
                 >
                   <Text style={{ color: '#fff', fontSize: 13, fontFamily: theme.typography.fontFamilySemibold }}>
-                    {nextEventRsvp === 'going' ? '✓ Going' : 'Join'}
+                    {nextEventRsvp === 'going' ? `✓ ${t('events.rsvp_going', 'Vin')}` : t('events.rsvp_join', 'Particip')}
                   </Text>
                 </Pressable>
               </View>
@@ -341,7 +343,7 @@ export default function HomeScreen() {
               <View style={[styles.tipsCard, { backgroundColor: s.surface, borderColor: s.border }]}>
                 <View style={[styles.tipsBadge, { backgroundColor: `${s.primary}18` }]}>
                   <Text style={{ color: s.primary, fontSize: 11, fontFamily: theme.typography.fontFamilySemibold }}>
-                    Vet tips
+                    {t('home.vetTipsBadge', 'Sfaturi veterinare')}
                   </Text>
                 </View>
                 <View style={{ flex: 1, gap: 4, marginLeft: 12 }}>
@@ -365,7 +367,7 @@ export default function HomeScreen() {
                   <Ionicons name="search" size={20} color={s.primary} />
                 </View>
                 <Text style={{ color: s.text, fontSize: 13, fontFamily: theme.typography.fontFamilySemibold, marginTop: 6 }}>
-                  Find care
+                  {t('home.findCare', 'Găsește îngrijire')}
                 </Text>
               </View>
             </Pressable>
@@ -375,7 +377,7 @@ export default function HomeScreen() {
                   <Ionicons name="heart" size={20} color={s.primary} />
                 </View>
                 <Text style={{ color: s.text, fontSize: 13, fontFamily: theme.typography.fontFamilySemibold, marginTop: 6 }}>
-                  PetMatch
+                  {t('nav.petmatch', 'PetMatch')}
                 </Text>
               </View>
             </Pressable>
@@ -385,7 +387,7 @@ export default function HomeScreen() {
                   <Ionicons name="map" size={20} color={s.primary} />
                 </View>
                 <Text style={{ color: s.text, fontSize: 13, fontFamily: theme.typography.fontFamilySemibold, marginTop: 6 }}>
-                  Map
+                  {t('nav.map', 'Hartă')}
                 </Text>
               </View>
             </Pressable>

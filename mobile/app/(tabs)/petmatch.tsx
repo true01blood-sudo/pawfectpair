@@ -6,6 +6,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Modal, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../components/theme-provider';
 import { Button, Card, StateView } from '../../components/ui';
 import { SwipeCard } from '../../components/match';
@@ -14,7 +15,8 @@ import { SPECIES_OPTIONS, SPECIES_LABELS, PET_SEX_OPTIONS } from '@pawfectpair/s
 import type { Pet, Match } from '@pawfectpair/shared';
 
 export default function PetMatchScreen() {
-  const t = useAppTheme();
+  const t = useTranslation().t;
+  const theme = useAppTheme();
   const router = useRouter();
   const [filters, setFilters] = useState<{ species?: string; sex?: string }>({});
   const candidates = useMatchCandidates(filters);
@@ -32,7 +34,7 @@ export default function PetMatchScreen() {
     if (!currentPet) return;
     const myPetId = myPets.data?.[0]?.id;
     if (!myPetId) {
-      Alert.alert('Adaugă un animal', 'Trebuie să ai cel puțin un animal în profil pentru a folosi PetMatch.');
+      Alert.alert(t('petmatch.needPet', 'Adaugă un animal'), t('petmatch.needPetDesc', 'Trebuie să ai cel puțin un animal în profil pentru a folosi PetMatch.'));
       return;
     }
     try {
@@ -45,20 +47,20 @@ export default function PetMatchScreen() {
         await pass.mutateAsync({ fromPetId: myPetId, toPetId: currentPet.id });
       }
     } catch (e: any) {
-      Alert.alert('Eroare', e?.message ?? 'Încearcă din nou');
+      Alert.alert(t('app.error', 'Eroare'), e?.message ?? t('app.retry', 'Reîncearcă'));
     }
     setCursor((c) => c + 1);
   }
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.colors.background }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.colors.background }} edges={['top']}>
       {/* Filtre */}
-      <View style={{ padding: t.spacing.md }}>
-        <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeLg, fontFamily: t.typography.fontFamilyBold, marginBottom: t.spacing.sm }}>
-          Găsește companioni
+      <View style={{ padding: theme.spacing.md }}>
+        <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeLg, fontFamily: theme.typography.fontFamilyBold, marginBottom: theme.spacing.sm }}>
+          {t('petmatch.findMatch', 'Găsește companioni')}
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          <FilterChip label="Toate" active={!filters.species && !filters.sex} onPress={() => setFilters({})} />
+          <FilterChip label={t('petmatch.all', 'Toate')} active={!filters.species && !filters.sex} onPress={() => setFilters({})} />
           {SPECIES_OPTIONS.map((s) => (
             <FilterChip key={s} label={s} active={filters.species === s} onPress={() => setFilters((f) => ({ ...f, species: f.species === s ? undefined : s }))} />
           ))}
@@ -71,12 +73,12 @@ export default function PetMatchScreen() {
       </View>
 
       {/* Stiva de carduri */}
-      <View style={{ flex: 1, paddingHorizontal: t.spacing.lg, paddingBottom: t.spacing.lg }}>
+      <View style={{ flex: 1, paddingHorizontal: theme.spacing.lg, paddingBottom: theme.spacing.lg }}>
         <StateView
           loading={candidates.isLoading}
           error={candidates.error?.message}
           empty={!candidates.isLoading && !currentPet}
-          emptyText="Nu mai sunt animale disponibile cu aceste filtre. Schimbă filtrele sau revino mai târziu!"
+          emptyText={`${t('petmatch.noCandidates', 'Nu mai sunt animale disponibile cu aceste filtre.')} ${t('petmatch.noCandidatesDesc', 'Schimbă filtrele sau revino mai târziu!')}`}
         >
           <View style={styles.stack}>
             {[...visible].reverse().map((pet, i) => {
@@ -96,9 +98,9 @@ export default function PetMatchScreen() {
 
       {/* Butoane acțiune rapidă */}
       {currentPet && (
-        <View style={[styles.actionRow, { paddingBottom: t.spacing.lg }]}>
-          <Button title="✕ Skip" variant="outline" size="lg" onPress={() => handleSwipe('left')} loading={pass.isPending} style={{ flex: 1 }} />
-          <Button title="❤ Inimă" size="lg" onPress={() => handleSwipe('right')} loading={like.isPending} style={{ flex: 1 }} />
+        <View style={[styles.actionRow, { paddingBottom: theme.spacing.lg }]}>
+          <Button title={t('petmatch.skip', '✕ Skip')} variant="outline" size="lg" onPress={() => handleSwipe('left')} loading={pass.isPending} style={{ flex: 1 }} />
+          <Button title={t('petmatch.like', '❤ Inimă')} size="lg" onPress={() => handleSwipe('right')} loading={like.isPending} style={{ flex: 1 }} />
         </View>
       )}
 
@@ -107,15 +109,15 @@ export default function PetMatchScreen() {
         <View style={styles.modalOverlay}>
           <Card elevated="lg" style={{ margin: 24, alignItems: 'center', gap: 12 }}>
             <Text style={{ fontSize: 64 }}>🎉</Text>
-            <Text style={{ color: t.colors.text, fontSize: t.typography.fontSizeXl, fontFamily: t.typography.fontFamilyBold, textAlign: 'center' }}>
-              Ai un match!
+            <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeXl, fontFamily: theme.typography.fontFamilyBold, textAlign: 'center' }}>
+              {t('petmatch.match', 'Ai un match!')}
             </Text>
-            <Text style={{ color: t.colors.textMuted, textAlign: 'center' }}>
-              Companionul {matchData?.pet.name} a acceptat să vă cunoașteți. Trimite-i un mesaj!
+            <Text style={{ color: theme.colors.textMuted, textAlign: 'center' }}>
+              {t('petmatch.matchDesc', 'Companionul {{name}} a acceptat să vă cunoașteți. Trimite-i un mesaj!', { name: matchData?.pet.name })}
             </Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
-              <Button title="Închide" variant="ghost" onPress={() => setMatchData(null)} />
-              <Button title="Deschide conversația" onPress={() => {
+              <Button title={t('petmatch.close', 'Închide')} variant="ghost" onPress={() => setMatchData(null)} />
+              <Button title={t('petmatch.openConversation', 'Deschide conversația')} onPress={() => {
                 const m = matchData;
                 setMatchData(null);
                 if (m) router.push({ pathname: '/animale/chat', params: { matchId: m.match.id, petId: m.match.pet_a_id } });
@@ -129,7 +131,6 @@ export default function PetMatchScreen() {
 }
 
 function FilterChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  const t = useAppTheme();
   return (
     <Button
       title={label}

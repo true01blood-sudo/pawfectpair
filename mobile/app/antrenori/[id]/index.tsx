@@ -9,6 +9,7 @@ import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { TRAINER_SPECIALTY_EMOJI } from '@pawfectpair/shared';
+import { useTranslation } from 'react-i18next';
 import { useAppTheme } from '../../../components/theme-provider';
 import { StateView, Button } from '../../../components/ui';
 import { useTrainerDetail } from '../../../hooks/useVetDetail';
@@ -18,6 +19,7 @@ import { useAuthStore } from '../../../store/auth.store';
 export default function TrainerDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useAppTheme();
+  const t = useTranslation().t;
   const router = useRouter();
   const s = theme.colors;
   const sp = theme.spacing;
@@ -38,7 +40,7 @@ export default function TrainerDetailScreen() {
   if (!trainer) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: s.background }} edges={['bottom']}>
-        <StateView empty emoji="🎓" title="Trainer negăsit" description="Acest profil nu mai există sau a fost șters." />
+        <StateView empty emoji="🎓" title={t('trainerDetail.notFoundTitle', 'Trainer negăsit')} description={t('trainerDetail.notFoundDesc', 'Acest profil nu mai există sau a fost șters.')} />
       </SafeAreaView>
     );
   }
@@ -63,7 +65,7 @@ export default function TrainerDetailScreen() {
             <Text style={{ color: s.textMuted, fontSize: 13, marginTop: 2 }}>📍 {trainer.city}</Text>
           )}
           <Text style={{ color: s.textMuted, fontSize: 13, marginTop: 2 }}>
-            {trainer.experience_years} {trainer.experience_years === 1 ? 'an' : 'ani'} experiență
+            {trainer.experience_years} {trainer.experience_years === 1 ? t('trainerDetail.experienceYear', 'an') : t('trainerDetail.experienceYears', 'ani')} {t('trainerDetail.experienceSuffix', 'experiență')}
           </Text>
           {trainer.price_range && (
             <Text style={{ color: s.primary, fontSize: 15, fontFamily: theme.typography.fontFamilyBold, marginTop: 6 }}>
@@ -85,43 +87,46 @@ export default function TrainerDetailScreen() {
 
         <View style={[styles.sectionCard, { backgroundColor: s.surface, borderColor: s.border, marginTop: sp.lg }]}>
           <Text style={{ color: s.text, fontSize: 14, fontFamily: theme.typography.fontFamilySemibold, marginBottom: 8 }}>
-            Despre {trainer.display_name}
+            {t('trainerDetail.aboutPrefix', 'Despre {{name}}', { name: trainer.display_name })}
           </Text>
           <Text style={{ color: trainer.bio ? s.text : s.textMuted, fontSize: 14, lineHeight: 20 }}>
-            {trainer.bio || 'Acest trainer nu a adăugat încă o descriere.'}
+            {trainer.bio || t('trainerDetail.noBio', 'Acest trainer nu a adăugat încă o descriere.')}
           </Text>
         </View>
 
         <View style={[styles.sectionCard, { backgroundColor: s.surface, borderColor: s.border, marginTop: sp.md }]}>
           <Text style={{ color: s.text, fontSize: 15, fontFamily: theme.typography.fontFamilyBold, marginBottom: 8 }}>
-            Cere o sesiune
+            {t('trainerDetail.requestSession', 'Cere o sesiune')}
           </Text>
           {!user ? (
-            <Text style={{ color: s.textMuted, fontSize: 13 }}>Autentifică-te pentru a cere o sesiune.</Text>
+            <Text style={{ color: s.textMuted, fontSize: 13 }}>{t('trainerDetail.loginToRequest', 'Autentifică-te pentru a cere o sesiune.')}</Text>
           ) : (myPets.data?.length ?? 0) === 0 ? (
             <Text style={{ color: s.textMuted, fontSize: 13 }}>
-              Nu ai încă niciun animal adăugat. Adaugă unul din Animalele mele.
+              {t('trainerDetail.noPetsYet', 'Nu ai încă niciun animal adăugat. Adaugă unul din Animalele mele.')}
             </Text>
           ) : (
-            <Button title="Alege animalul și ora →" onPress={() => router.push(`/antrenori/${id}/rezerva` as any)} />
+            <Button title={t('trainerDetail.chooseAnimalAndTime', 'Alege animalul și ora →')} onPress={() => router.push(`/antrenori/${id}/rezerva` as any)} />
           )}
         </View>
 
         <View style={{ flexDirection: 'row', gap: 10, marginTop: sp.md }}>
           {trainer.phone && (
             <Button
-              title="📞 Sună"
+              title={t('trainerDetail.call', '📞 Sună')}
               variant="outline"
               onPress={() => Linking.openURL(`tel:${trainer.phone}`)}
               style={{ flex: 1 }}
             />
           )}
           <Button
-            title="Distribuie"
+            title={t('trainerDetail.share', 'Distribuie')}
             variant="outline"
             onPress={() =>
               Share.share({
-                message: `${trainer.display_name} — trainer${trainer.city ? ` în ${trainer.city}` : ''} pe Pet Care.`,
+                message: t('trainerDetail.shareMessage', '{{name}} — trainer{{cityPart}} pe Pet Care.', {
+                  name: trainer.display_name,
+                  cityPart: trainer.city ? t('trainerDetail.shareCityPart', ' în {{city}}', { city: trainer.city }) : '',
+                }),
               }).catch(() => {})
             }
             style={{ flex: 1 }}
@@ -130,7 +135,7 @@ export default function TrainerDetailScreen() {
 
         {!trainer.phone && (
           <Text style={{ color: s.textMuted, fontSize: 12, textAlign: 'center', marginTop: sp.sm }}>
-            Acest trainer nu a adăugat încă un număr de contact.
+            {t('trainerDetail.noPhone', 'Acest trainer nu a adăugat încă un număr de contact.')}
           </Text>
         )}
       </ScrollView>
