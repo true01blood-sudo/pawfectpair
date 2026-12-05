@@ -2,30 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-const SEGMENT_LABELS: Record<string, string> = {
-  sanatate: "Sănătate",
-  asigurare: "Asigurare",
-  explorare: "Explorare",
-  animale: "Animalele mele",
-  ingrijire: "Îngrijire",
-  antrenament: "Antrenament",
-  programari: "Programări",
-  cercuri: "Cercuri",
-  gps: "GPS",
-  reproductie: "Reproducție",
-  planificator: "Planificator",
-  magazin: "Magazin",
-  adauga: "Adaugă",
-  pasaport: "Pașaport",
-  profil: "Profil",
-  admin: "Admin",
-  utilizatori: "Utilizatori",
-  comenzi: "Comenzi",
-  produse: "Produse",
-  continut: "Conținut",
-  setari: "Setări",
-};
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 interface BreadcrumbItem {
   href?: string;
@@ -34,6 +12,8 @@ interface BreadcrumbItem {
 
 export default function Breadcrumb({ items }: { items?: BreadcrumbItem[] }) {
   const pathname = usePathname();
+  const locale = useLocale();
+  const t = getT(locale);
 
   // If items prop provided (legacy admin pages), use those directly
   let crumbs: BreadcrumbItem[];
@@ -42,11 +22,12 @@ export default function Breadcrumb({ items }: { items?: BreadcrumbItem[] }) {
   } else {
     const segments = pathname.split("/").filter(Boolean);
     if (segments.length <= 1) return null;
-    crumbs = [{ label: "Acasă", href: "/" }];
+    crumbs = [{ label: t.breadcrumbApp.home, href: "/" }];
     let running = "";
     for (const seg of segments) {
       running += "/" + seg;
-      const label = SEGMENT_LABELS[seg] ?? (seg.length > 8 ? `${seg.slice(0, 8)}…` : seg);
+      const label = t.breadcrumbApp.segments[seg as keyof typeof t.breadcrumbApp.segments]
+        ?? (seg.length > 8 ? `${seg.slice(0, 8)}…` : seg);
       crumbs.push({ label, href: running });
     }
   }

@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 export default function ShareButton() {
   const [copied, setCopied] = useState(false);
+  const locale = useLocale();
+  const t = getT(locale);
 
   async function share() {
     const url = "https://pawfectpair.app";
-    const text = "Am găsit Pet Care — o platformă super pentru animale de companie: adopții, veterinari, magazin și comunitate. Hai și tu!";
+    const text = t.shareButtonApp.shareText;
 
     if (navigator.share) {
       try {
@@ -28,7 +32,7 @@ export default function ShareButton() {
       onClick={share}
       className="flex min-h-11 items-center justify-center rounded-full border px-5 text-sm font-semibold"
     >
-      {copied ? "Link copiat!" : "Distribuie unui prieten"}
+      {copied ? t.shareButtonApp.linkCopied : t.shareButtonApp.shareWithFriend}
     </button>
   );
 }

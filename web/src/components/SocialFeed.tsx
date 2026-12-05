@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useState } from "react";
 import { toggleReaction, createPost, fetchComments, addComment, type PostComment } from "@/app/social-actions";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT, type Translations } from "@/lib/i18n";
 
 type TopBadge = { emoji: string; label: string } | null;
 
@@ -36,11 +38,11 @@ type Props = {
   initialPosts?: SocialPost[];
 };
 
-// Plural românesc: 1 -> singular, 2-19 -> plural, 20+ -> "de" + plural.
-function pluralizeComments(n: number): string {
-  if (n === 1) return "1 comentariu";
-  if (n >= 20) return `${n} de comentarii`;
-  return `${n} comentarii`;
+// Romanian plural rule: 1 -> singular, 2-19 -> plural, 20+ -> "de" + plural.
+function pluralizeComments(n: number, t: Translations): string {
+  if (n === 1) return `1 ${t.socialFeedApp.commentOne}`;
+  if (n >= 20) return `${n} ${t.socialFeedApp.commentMany}`;
+  return `${n} ${t.socialFeedApp.commentFew}`;
 }
 
 const COMMENT_PREVIEW_COUNT = 2;
@@ -54,14 +56,16 @@ function timeAgo(iso: string): string {
   return `${Math.floor(hrs / 24)}z`;
 }
 
-function roleBadge(role: string): { label: string; color: string } | null {
-  if (role === "vet") return { label: "Veterinar", color: "#16a34a" };
-  if (role === "shelter") return { label: "Adăpost", color: "#2563eb" };
-  if (role === "admin") return { label: "Admin", color: "#7c3aed" };
+function roleBadge(role: string, t: Translations): { label: string; color: string } | null {
+  if (role === "vet") return { label: t.socialFeedApp.roleVet, color: "#16a34a" };
+  if (role === "shelter") return { label: t.socialFeedApp.roleShelter, color: "#2563eb" };
+  if (role === "admin") return { label: t.socialFeedApp.roleAdmin, color: "#7c3aed" };
   return null;
 }
 
 function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: string }) {
+  const locale = useLocale();
+  const t = getT(locale);
   const [liked, setLiked] = useState(post.myReaction);
   const [likeCount, setLikeCount] = useState(post.reactionCounts.heart);
   const [saved, setSaved] = useState(false);
@@ -85,7 +89,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
       try {
         setComments(await fetchComments(post.id));
       } catch (e) {
-        setCommentsError(e instanceof Error ? e.message : "Nu am putut încărca comentariile.");
+        setCommentsError(e instanceof Error ? e.message : t.socialFeedApp.commentsLoadError);
       } finally {
         setCommentsLoading(false);
       }
@@ -104,7 +108,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
       setCommentsExpanded(true);
       setCommentDraft("");
     } catch (e) {
-      setCommentsError(e instanceof Error ? e.message : "Nu am putut adăuga comentariul.");
+      setCommentsError(e instanceof Error ? e.message : t.socialFeedApp.addCommentError);
     } finally {
       setCommentPosting(false);
     }
@@ -126,7 +130,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
     }
   }
 
-  const badge = roleBadge(post.authorRole);
+  const badge = roleBadge(post.authorRole, t);
   const timeLabel = post.createdAt ? timeAgo(post.createdAt) : "";
   const hasVideo = post.mediaType === "video";
 
@@ -200,7 +204,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
               </div>
             </div>
           </div>
-          <button type="button" disabled title="În curând" className="p-1 rounded-full opacity-40 cursor-not-allowed" style={{ color: "var(--muted)" }}>
+          <button type="button" disabled title={t.socialFeedApp.comingSoon} className="p-1 rounded-full opacity-40 cursor-not-allowed" style={{ color: "var(--muted)" }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
               <circle cx="12" cy="5" r="1.5"/>
               <circle cx="12" cy="12" r="1.5"/>
@@ -281,7 +285,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
                 className="hover:underline"
                 style={{ color: "var(--muted)" }}
               >
-                {pluralizeComments(commentCount)}
+                {pluralizeComments(commentCount, t)}
               </button>
             )}
           </div>
@@ -298,7 +302,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
             <svg width="15" height="15" viewBox="0 0 24 24" fill={liked ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
             </svg>
-            Like
+            {t.socialFeedApp.likeLabel}
           </button>
           <button
             type="button"
@@ -309,7 +313,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             </svg>
-            Comentariu
+            {t.socialFeedApp.commentLabel}
           </button>
           <button
             type="button"
@@ -333,7 +337,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
               <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
               <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
             </svg>
-            {shared ? "Link copiat" : "Share"}
+            {shared ? t.socialFeedApp.linkCopied : t.socialFeedApp.shareLabel}
           </button>
         </div>
 
@@ -341,10 +345,10 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
         {commentsOpen && (
           <div className="mt-3 pt-3 border-t" style={{ borderColor: "var(--card-border)" }}>
             {commentsLoading && (
-              <p className="text-xs" style={{ color: "var(--muted)" }}>Se încarcă comentariile...</p>
+              <p className="text-xs" style={{ color: "var(--muted)" }}>{t.socialFeedApp.loadingComments}</p>
             )}
             {!commentsLoading && comments && comments.length === 0 && (
-              <p className="text-xs" style={{ color: "var(--muted)" }}>Niciun comentariu încă — fii primul.</p>
+              <p className="text-xs" style={{ color: "var(--muted)" }}>{t.socialFeedApp.noComments}</p>
             )}
             {comments && comments.length > 0 && (
               <>
@@ -355,7 +359,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
                     className="mb-2 text-xs font-medium hover:underline"
                     style={{ color: "var(--muted)" }}
                   >
-                    Vezi toate cele {comments.length} comentarii
+                    {t.socialFeedApp.viewAllCommentsPrefix} {comments.length} {t.socialFeedApp.viewAllCommentsSuffix}
                   </button>
                 )}
                 <ul className="flex flex-col gap-2.5 mb-3">
@@ -395,7 +399,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
                 onKeyDown={(e) => {
                   if (e.key === "Enter") handleSubmitComment();
                 }}
-                placeholder="Scrie un comentariu..."
+                placeholder={t.socialFeedApp.commentPlaceholder}
                 className="flex-1 rounded-full border px-3 py-1.5 text-xs outline-none transition-colors focus:border-primary"
                 style={{ background: "var(--surface)", borderColor: "var(--card-border)", color: "var(--foreground)" }}
               />
@@ -406,7 +410,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
                 className="shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                 style={{ background: "var(--primary)" }}
               >
-                {commentPosting ? "..." : "Trimite"}
+                {commentPosting ? "..." : t.socialFeedApp.sendButton}
               </button>
             </div>
           </div>
@@ -428,7 +432,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
               <svg width="14" height="14" viewBox="0 0 24 24" fill={saved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
                 <path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
               </svg>
-              {saved ? "Salvat" : "Salvează lecția"}
+              {saved ? t.socialFeedApp.saved : t.socialFeedApp.saveLesson}
             </button>
             <a
               href={post.location ? `/veterinari?oras=${encodeURIComponent(post.location)}` : "/veterinari"}
@@ -439,7 +443,7 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
                 <circle cx="12" cy="7" r="4"/>
               </svg>
-              Vezi profesionistul
+              {t.socialFeedApp.viewProfessional}
             </a>
           </div>
         )}
@@ -449,56 +453,60 @@ function PostCard({ post, currentUserId }: { post: SocialPost; currentUserId?: s
 }
 
 // ── Sample fallback posts (shown when DB has no posts yet) ──
-const SAMPLE_POSTS: SocialPost[] = [
-  {
-    id: "sample-1",
-    authorId: "",
-    authorName: "Dr. Maya",
-    authorAvatar: null,
-    authorRole: "vet",
-    authorVerified: true,
-    postType: "lesson",
-    title: "O vizită la vet mai calmă începe acasă",
-    body: "Pași simpli de antrenament pozitiv care pot face o mare diferență pentru bunăstarea animalului tău.",
-    mediaUrl: null,
-    mediaType: "video",
-    videoDuration: "4:32",
-    location: "Cluj-Napoca",
-    createdAt: new Date(Date.now() - 2 * 3600000).toISOString(),
-    reactionCounts: { heart: 248, thumbup: 0, smile: 0 },
-    commentCount: 42,
-    myReaction: false,
-  },
-  {
-    id: "sample-2",
-    authorId: "",
-    authorName: "Lara & Max",
-    authorAvatar: null,
-    authorRole: "user",
-    authorVerified: false,
-    postType: "photo",
-    title: "",
-    body: "Dimineață perfectă la lac 🧡 Nimic nu bate aerul proaspăt, compania bună și câinii fericiți! 🐾",
-    mediaUrl: null,
-    mediaType: null,
-    videoDuration: null,
-    location: "Parcul Cișmigiu",
-    createdAt: new Date(Date.now() - 5 * 3600000).toISOString(),
-    reactionCounts: { heart: 0, thumbup: 91, smile: 12 },
-    commentCount: 14,
-    myReaction: false,
-  },
-];
+function getSamplePosts(t: Translations): SocialPost[] {
+  return [
+    {
+      id: "sample-1",
+      authorId: "",
+      authorName: "Dr. Maya",
+      authorAvatar: null,
+      authorRole: "vet",
+      authorVerified: true,
+      postType: "lesson",
+      title: t.socialFeedApp.samplePost1Title,
+      body: t.socialFeedApp.samplePost1Body,
+      mediaUrl: null,
+      mediaType: "video",
+      videoDuration: "4:32",
+      location: "Cluj-Napoca",
+      createdAt: new Date(Date.now() - 2 * 3600000).toISOString(),
+      reactionCounts: { heart: 248, thumbup: 0, smile: 0 },
+      commentCount: 42,
+      myReaction: false,
+    },
+    {
+      id: "sample-2",
+      authorId: "",
+      authorName: "Lara & Max",
+      authorAvatar: null,
+      authorRole: "user",
+      authorVerified: false,
+      postType: "photo",
+      title: "",
+      body: t.socialFeedApp.samplePost2Body,
+      mediaUrl: null,
+      mediaType: null,
+      videoDuration: null,
+      location: "Parcul Cișmigiu",
+      createdAt: new Date(Date.now() - 5 * 3600000).toISOString(),
+      reactionCounts: { heart: 0, thumbup: 91, smile: 12 },
+      commentCount: 14,
+      myReaction: false,
+    },
+  ];
+}
 
 export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = getT(locale);
   const [tab, setTab] = useState<Tab>("following");
   const [composerText, setComposerText] = useState("");
   const [posting, setPosting] = useState(false);
   const [postError, setPostError] = useState<string | null>(null);
 
   const initials = userName ? userName.charAt(0).toUpperCase() : "U";
-  const posts = (initialPosts && initialPosts.length > 0) ? initialPosts : SAMPLE_POSTS;
+  const posts = (initialPosts && initialPosts.length > 0) ? initialPosts : getSamplePosts(t);
 
   async function handlePublish() {
     const text = composerText.trim();
@@ -510,7 +518,7 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
       setComposerText("");
       router.refresh();
     } catch (e) {
-      setPostError(e instanceof Error ? e.message : "Nu am putut publica postarea.");
+      setPostError(e instanceof Error ? e.message : t.socialFeedApp.postError);
     } finally {
       setPosting(false);
     }
@@ -521,18 +529,18 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
 
       {/* Tabs */}
       <div className="flex items-center gap-2">
-        {(["following", "foryou", "local"] as Tab[]).map((t) => {
+        {(["following", "foryou", "local"] as Tab[]).map((tabKey) => {
           const labels: Record<Tab, string> = {
-            following: "Following",
-            foryou: "For you",
-            local: "Local",
+            following: t.socialFeedApp.tabFollowing,
+            foryou: t.socialFeedApp.tabForYou,
+            local: t.socialFeedApp.tabLocal,
           };
-          const active = tab === t;
+          const active = tab === tabKey;
           return (
             <button
-              key={t}
+              key={tabKey}
               type="button"
-              onClick={() => setTab(t)}
+              onClick={() => setTab(tabKey)}
               className="flex items-center gap-1 rounded-full px-4 py-1.5 text-sm font-semibold transition-colors"
               style={{
                 background: active ? "var(--primary)" : "transparent",
@@ -540,8 +548,8 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
                 border: active ? "none" : "1.5px solid var(--card-border)",
               }}
             >
-              {labels[t]}
-              {t === "local" && (
+              {labels[tabKey]}
+              {tabKey === "local" && (
                 <svg width="9" height="9" viewBox="0 0 10 10" fill="currentColor">
                   <path d="M5 7 1 3h8z"/>
                 </svg>
@@ -552,7 +560,7 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
         <button
           type="button"
           disabled
-          title="În curând"
+          title={t.socialFeedApp.comingSoon}
           className="ml-auto flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium border opacity-40 cursor-not-allowed"
           style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
         >
@@ -561,7 +569,7 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
             <line x1="8" y1="12" x2="16" y2="12"/>
             <line x1="11" y1="18" x2="13" y2="18"/>
           </svg>
-          Filtre
+          {t.socialFeedApp.filters}
         </button>
       </div>
 
@@ -587,7 +595,7 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
             onKeyDown={(e) => {
               if (e.key === "Enter") handlePublish();
             }}
-            placeholder="Împărtășește un moment, pune o întrebare sau dă un sfat..."
+            placeholder={t.socialFeedApp.composerPlaceholder}
             className="flex-1 rounded-full border px-4 py-2 text-sm outline-none transition-colors focus:border-primary"
             style={{
               background: "var(--surface)",
@@ -602,7 +610,7 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
             className="shrink-0 rounded-full px-4 py-2 text-sm font-semibold text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
             style={{ background: "var(--primary)" }}
           >
-            {posting ? "..." : "Postează"}
+            {posting ? "..." : t.socialFeedApp.postButton}
           </button>
         </div>
         {postError && (
@@ -611,7 +619,7 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
         <div className="flex items-center gap-1 border-t pt-3" style={{ borderColor: "var(--card-border)" }}>
           {[
             {
-              label: "Foto/Video",
+              label: t.socialFeedApp.actionPhoto,
               icon: (
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="3" y="3" width="18" height="18" rx="2"/>
@@ -621,7 +629,7 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
               ),
             },
             {
-              label: "Întreabă",
+              label: t.socialFeedApp.actionAsk,
               icon: (
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="10"/>
@@ -631,7 +639,7 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
               ),
             },
             {
-              label: "Sondaj",
+              label: t.socialFeedApp.actionPoll,
               icon: (
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <line x1="18" y1="20" x2="18" y2="10"/>
@@ -641,7 +649,7 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
               ),
             },
             {
-              label: "Event",
+              label: t.socialFeedApp.actionEvent,
               icon: (
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="3" y="4" width="18" height="18" rx="2"/>
@@ -656,7 +664,7 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
               key={a.label}
               type="button"
               disabled
-              title="În curând"
+              title={t.socialFeedApp.comingSoon}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-medium opacity-40 cursor-not-allowed"
               style={{ color: "var(--muted)" }}
             >
@@ -683,10 +691,10 @@ export default function SocialFeed({ userName, avatarUrl, initialPosts }: Props)
         >
           <div className="text-4xl mb-3">📍</div>
           <p className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>
-            Feed local în curând
+            {t.socialFeedApp.localFeedSoon}
           </p>
           <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>
-            Postări de la utilizatori din zona ta.
+            {t.socialFeedApp.localFeedDesc}
           </p>
         </div>
       )}

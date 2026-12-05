@@ -13,6 +13,8 @@ import { getTopBadge } from "@/lib/badges";
 const CATEGORY_HREFS = ["/veterinari", "/adoptii", "/magazin", "/sos", "/educatie", "/comunitate", "/resq", "/sos"];
 const CATEGORY_EMOJIS = ["🩺", "🐾", "🛒", "📍", "🏋️", "💬", "🔍", "🚨"];
 
+// "Programări"/"Veterinari" entries are plain UI labels (translated at render
+// time below); the rest are product brand names, left untranslated on purpose.
 const PROMISE_META = [
   { emoji: "🏥", modules: ["PetWell", "Programări", "PetPlanner", "PetEdu"], href: "/programari", bg: "#fff7ed", accent: "#fa871b", border: "#fdd9b0" },
   { emoji: "🛡️", modules: ["PetGuardian", "PetSOS", "PetResQ"], href: "/sos", bg: "#1a1a1a", accent: "#fa871b", border: "#333", dark: true },
@@ -22,22 +24,14 @@ const PROMISE_META = [
 
 const PROFILE_EMOJIS = ["💉", "⚖️", "📋", "📅"];
 
-// Module reale din planul Premium (lib/modules.ts, mobil — sursa de adevăr
-// pentru care module sunt gratuite/premium). SOS/Adopții/Magazin/PetWell/
-// PetMatch sunt gratuite — nu le listăm aici, ar fi informație greșită.
-const plusFeatures = [
-  { emoji: "📡", text: "GPS activ + istoric trasee" },
-  { emoji: "🏡", text: "Pensiuni & cazare animale" },
-  { emoji: "🎓", text: "Antrenament cu traineri" },
-  { emoji: "🛡️", text: "Asigurare animal companie" },
-  { emoji: "🎪", text: "Evenimente comunitate" },
-  { emoji: "📊", text: "Analiză & statistici" },
-];
+const PLUS_FEATURE_EMOJIS = ["📡", "🏡", "🎓", "🛡️", "🎪", "📊"];
 
 export default async function Home() {
   const cookieStore = await cookies();
   const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
   const t = getT(locale);
+  const moduleLabels: Record<string, string> = { "Programări": t.appNav.appointments, "Veterinari": t.appNav.vets };
+  const plusFeatures = PLUS_FEATURE_EMOJIS.map((emoji, i) => ({ emoji, text: t.plus.features[i] }));
 
   const supabase = await createClient();
   const user = await getUser();
@@ -103,7 +97,7 @@ export default async function Home() {
       return {
         id: p.id as string,
         authorId: author?.id ?? "",
-        authorName: author?.full_name ?? "Utilizator",
+        authorName: author?.full_name ?? t.socialFeedApp.defaultUserName,
         authorAvatar: author?.avatar_url ?? null,
         authorRole: author?.role ?? "user",
         authorVerified: author?.is_verified ?? false,
@@ -291,7 +285,7 @@ export default async function Home() {
                       background: meta.dark ? "rgba(255,255,255,0.08)" : meta.accent + "18",
                       color: meta.dark ? "#d1d5db" : meta.accent,
                       border: `1px solid ${meta.dark ? "rgba(255,255,255,0.12)" : meta.accent + "40"}`,
-                    }}>{m}</span>
+                    }}>{moduleLabels[m] ?? m}</span>
                   ))}
                 </div>
                 <div className="mt-5 text-sm font-semibold" style={{ color: meta.accent }}>

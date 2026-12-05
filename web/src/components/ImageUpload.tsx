@@ -2,10 +2,12 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 export default function ImageUpload({
   name,
-  label = "Poză",
+  label,
   defaultValue = "",
 }: {
   name: string;
@@ -13,6 +15,9 @@ export default function ImageUpload({
   defaultValue?: string;
 }) {
   const supabase = createClient();
+  const locale = useLocale();
+  const t = getT(locale);
+  const resolvedLabel = label ?? t.imageUploadApp.defaultLabel;
   const [preview, setPreview] = useState<string | null>(null);
   const [uploadedUrl, setUploadedUrl] = useState<string>(defaultValue);
   const [uploading, setUploading] = useState(false);
@@ -30,7 +35,7 @@ export default function ImageUpload({
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) {
-      setError("Trebuie să fii autentificat.");
+      setError(t.imageUploadApp.mustBeLoggedIn);
       setUploading(false);
       return;
     }
@@ -55,12 +60,12 @@ export default function ImageUpload({
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <label className="text-xs text-muted">{label}</label>
+      <label className="text-xs text-muted">{resolvedLabel}</label>
       <input type="hidden" name={name} value={uploadedUrl} />
       <div className="flex min-w-0 items-center gap-3">
         {(preview || uploadedUrl) && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={preview || uploadedUrl} alt="Previzualizare" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
+          <img src={preview || uploadedUrl} alt={t.imageUploadApp.previewAlt} className="h-16 w-16 shrink-0 rounded-xl object-cover" />
         )}
         <input
           type="file"
@@ -69,7 +74,7 @@ export default function ImageUpload({
           className="min-h-11 w-full min-w-0 rounded-xl border px-3 py-2 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
         />
       </div>
-      {uploading && <p className="text-xs text-muted">Se încarcă...</p>}
+      {uploading && <p className="text-xs text-muted">{t.imageUploadApp.uploading}</p>}
       {error && <p className="text-xs text-red-500">{error}</p>}
     </div>
   );

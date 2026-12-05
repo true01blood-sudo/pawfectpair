@@ -1,7 +1,9 @@
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import AppSidebar from "@/components/AppSidebar";
 import AppHeader from "@/components/AppHeader";
 import HomePetWidget from "@/components/HomePetWidget";
+import { getT, type Locale } from "@/lib/i18n";
 
 type Props = {
   children: React.ReactNode;
@@ -9,6 +11,9 @@ type Props = {
 };
 
 export default async function AppShell({ children, mainClassName }: Props) {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
   const supabase = await createClient();
   const user = await getUser();
 
@@ -118,10 +123,10 @@ export default async function AppShell({ children, mainClassName }: Props) {
           >
             <span>© {new Date().getFullYear()} Pet Care Services</span>
             <nav className="flex gap-4">
-              <a href="/legal/termeni" className="hover:text-primary transition-colors">Termeni</a>
-              <a href="/legal/confidentialitate" className="hover:text-primary transition-colors">Confidențialitate</a>
-              <a href="/legal/gdpr" className="hover:text-primary transition-colors">GDPR</a>
-              <a href="/contact" className="hover:text-primary transition-colors">Contact</a>
+              <a href="/legal/termeni" className="hover:text-primary transition-colors">{t.siteFooter.terms}</a>
+              <a href="/legal/confidentialitate" className="hover:text-primary transition-colors">{t.siteFooter.privacy}</a>
+              <a href="/legal/gdpr" className="hover:text-primary transition-colors">{t.siteFooter.gdpr}</a>
+              <a href="/contact" className="hover:text-primary transition-colors">{t.siteFooter.contact}</a>
             </nav>
           </footer>
         </div>

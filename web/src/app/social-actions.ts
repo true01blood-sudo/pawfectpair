@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getTopBadge } from "@/lib/badges";
+import { getT, type Locale } from "@/lib/i18n";
 
 export async function toggleReaction(postId: string, reaction: "heart" | "thumbup" | "smile" = "heart") {
   const supabase = await createClient();
@@ -46,7 +48,14 @@ export type PostComment = {
   authorBadge: { emoji: string; label: string } | null;
 };
 
+async function getLocaleT() {
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  return getT(locale);
+}
+
 export async function fetchComments(postId: string): Promise<PostComment[]> {
+  const t = await getLocaleT();
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("social_post_comments")
@@ -71,7 +80,7 @@ export async function fetchComments(postId: string): Promise<PostComment[]> {
       body: c.body,
       createdAt: c.created_at,
       authorId: c.author_id,
-      authorName: author?.full_name ?? "Utilizator",
+      authorName: author?.full_name ?? t.socialFeedApp.defaultUserName,
       authorAvatar: author?.avatar_url ?? null,
       authorBadge: getTopBadge(badgeKeysByUser[c.author_id] ?? []),
     };
@@ -79,6 +88,7 @@ export async function fetchComments(postId: string): Promise<PostComment[]> {
 }
 
 export async function addComment(postId: string, body: string): Promise<PostComment> {
+  const t = await getLocaleT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -87,7 +97,7 @@ export async function addComment(postId: string, body: string): Promise<PostComm
 
   const trimmed = body.trim();
   if (trimmed.length < 1 || trimmed.length > 500) {
-    throw new Error("Comentariul trebuie să aibă între 1 și 500 de caractere.");
+    throw new Error(t.socialFeedApp.commentLengthError);
   }
 
   const { data: profile } = await supabase.from("profiles").select("full_name, avatar_url").eq("id", user.id).single();
@@ -107,13 +117,14 @@ export async function addComment(postId: string, body: string): Promise<PostComm
     body: data.body,
     createdAt: data.created_at,
     authorId: user.id,
-    authorName: profile?.full_name ?? "Utilizator",
+    authorName: profile?.full_name ?? t.socialFeedApp.defaultUserName,
     authorAvatar: profile?.avatar_url ?? null,
     authorBadge: getTopBadge((myBadgeRows ?? []).map((b) => b.badge_key)),
   };
 }
 
 export async function createPost(body: string) {
+  const t = await getLocaleT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -122,7 +133,7 @@ export async function createPost(body: string) {
 
   const trimmed = body.trim();
   if (trimmed.length < 1 || trimmed.length > 2000) {
-    throw new Error("Textul postării trebuie să aibă între 1 și 2000 de caractere.");
+    throw new Error(t.socialFeedApp.postLengthError);
   }
 
   const { error } = await supabase.from("social_posts").insert({

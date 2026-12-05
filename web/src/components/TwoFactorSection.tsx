@@ -2,11 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { useLocale } from "@/lib/i18n/useLocale";
+import { getT } from "@/lib/i18n";
 
 type Step = "loading" | "off" | "enrolling" | "on";
 
 export default function TwoFactorSection() {
   const supabase = createClient();
+  const locale = useLocale();
+  const t = getT(locale);
   const [step, setStep] = useState<Step>("loading");
   const [factorId, setFactorId] = useState<string | null>(null);
   const [qrCode, setQrCode] = useState<string | null>(null);
@@ -38,7 +42,7 @@ export default function TwoFactorSection() {
     const { data, error } = await supabase.auth.mfa.enroll({ factorType: "totp" });
     setBusy(false);
     if (error || !data) {
-      setError(error?.message ?? "Nu am putut porni activarea 2FA.");
+      setError(error?.message ?? t.twoFactorApp.enrollStartError);
       return;
     }
     setFactorId(data.id);
@@ -55,7 +59,7 @@ export default function TwoFactorSection() {
     const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId });
     if (challengeError || !challenge) {
       setBusy(false);
-      setError(challengeError?.message ?? "Nu am putut trimite codul de verificare.");
+      setError(challengeError?.message ?? t.twoFactorApp.challengeError);
       return;
     }
     const { error: verifyError } = await supabase.auth.mfa.verify({
@@ -65,7 +69,7 @@ export default function TwoFactorSection() {
     });
     setBusy(false);
     if (verifyError) {
-      setError("Cod incorect. Verifică aplicația de autentificare și încearcă din nou.");
+      setError(t.twoFactorApp.invalidCode);
       return;
     }
     setCode("");
@@ -74,7 +78,7 @@ export default function TwoFactorSection() {
 
   async function disable() {
     if (!factorId) return;
-    if (!confirm("Dezactivezi autentificarea în doi pași pentru acest cont?")) return;
+    if (!confirm(t.twoFactorApp.confirmDisable)) return;
     setError(null);
     setBusy(true);
     const { error } = await supabase.auth.mfa.unenroll({ factorId });
@@ -88,12 +92,12 @@ export default function TwoFactorSection() {
 
   return (
     <section className="rounded-2xl border p-5 mb-4" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
-      <h2 className="font-semibold mb-1" style={{ color: "var(--foreground)" }}>Autentificare în doi pași (2FA)</h2>
+      <h2 className="font-semibold mb-1" style={{ color: "var(--foreground)" }}>{t.twoFactorApp.heading}</h2>
       <p className="text-sm mb-4" style={{ color: "var(--muted)" }}>
-        Adaugă un cod generat de o aplicație (Google Authenticator, Authy etc.) pe lângă parolă, la fiecare autentificare.
+        {t.twoFactorApp.intro}
       </p>
 
-      {step === "loading" && <p className="text-sm" style={{ color: "var(--muted)" }}>Se încarcă...</p>}
+      {step === "loading" && <p className="text-sm" style={{ color: "var(--muted)" }}>{t.twoFactorApp.loading}</p>}
 
       {step === "off" && (
         <button
@@ -103,26 +107,26 @@ export default function TwoFactorSection() {
           className="rounded-full px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
           style={{ background: "var(--primary)" }}
         >
-          {busy ? "..." : "Activează 2FA"}
+          {busy ? "..." : t.twoFactorApp.enableButton}
         </button>
       )}
 
       {step === "enrolling" && (
         <div className="flex flex-col gap-3">
           <p className="text-sm" style={{ color: "var(--foreground)" }}>
-            1. Scanează codul QR cu aplicația de autentificare.
+            {t.twoFactorApp.step1}
           </p>
           {qrCode && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={qrCode} alt="Cod QR 2FA" width={180} height={180} className="rounded-xl border" style={{ borderColor: "var(--card-border)" }} />
+            <img src={qrCode} alt={t.twoFactorApp.qrAlt} width={180} height={180} className="rounded-xl border" style={{ borderColor: "var(--card-border)" }} />
           )}
           {secret && (
             <p className="text-xs" style={{ color: "var(--muted)" }}>
-              Sau introdu manual cheia: <span className="font-mono">{secret}</span>
+              {t.twoFactorApp.manualKeyPrefix} <span className="font-mono">{secret}</span>
             </p>
           )}
           <p className="text-sm mt-2" style={{ color: "var(--foreground)" }}>
-            2. Introdu codul de 6 cifre generat de aplicație:
+            {t.twoFactorApp.step2}
           </p>
           <form onSubmit={confirmEnroll} className="flex items-center gap-3">
             <input
@@ -142,7 +146,7 @@ export default function TwoFactorSection() {
               className="rounded-full px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
               style={{ background: "var(--primary)" }}
             >
-              {busy ? "..." : "Confirmă"}
+              {busy ? "..." : t.twoFactorApp.confirmButton}
             </button>
           </form>
         </div>
@@ -150,7 +154,7 @@ export default function TwoFactorSection() {
 
       {step === "on" && (
         <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-medium" style={{ color: "#10b981" }}>✓ Activat</p>
+          <p className="text-sm font-medium" style={{ color: "#10b981" }}>{t.twoFactorApp.enabledLabel}</p>
           <button
             type="button"
             onClick={disable}
@@ -158,7 +162,7 @@ export default function TwoFactorSection() {
             className="rounded-full border px-5 py-2 text-sm font-semibold disabled:opacity-50"
             style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
           >
-            Dezactivează
+            {t.twoFactorApp.disableButton}
           </button>
         </div>
       )}
