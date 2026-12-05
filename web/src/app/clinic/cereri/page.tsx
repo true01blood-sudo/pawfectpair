@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { setAppointmentStatus } from "@/app/programari/actions";
+import { getT, type Locale } from "@/lib/i18n";
 
 type RequestRow = {
   id: string;
@@ -20,6 +22,9 @@ export default async function ClinicCereriPage() {
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const { data: vet } = await supabase
     .from("vets")
@@ -40,9 +45,9 @@ export default async function ClinicCereriPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:px-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>Cereri de programare</h1>
+        <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>{t.clinicApp.cereri.title}</h1>
         <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-          {rows.length} cerer{rows.length === 1 ? "e" : "i"} în așteptare.
+          {(rows.length === 1 ? t.clinicApp.cereri.countTextSingular : t.clinicApp.cereri.countTextPlural).replace("{count}", String(rows.length))}
         </p>
       </div>
 
@@ -57,10 +62,10 @@ export default async function ClinicCereriPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-sm" style={{ color: "var(--foreground)" }}>
-                    {r.pets?.name ?? "Animal"} {r.pets?.species ? `· ${r.pets.species}` : ""}
+                    {r.pets?.name ?? t.clinicApp.cereri.petFallback} {r.pets?.species ? `· ${r.pets.species}` : ""}
                   </p>
                   <p className="text-xs mt-0.5" style={{ color: "var(--muted)" }}>
-                    {r.profiles?.full_name ?? "Client"} · {fmtDateTime(r.starts_at)}
+                    {r.profiles?.full_name ?? t.clinicApp.cereri.clientFallback} · {fmtDateTime(r.starts_at)}
                   </p>
                   {r.reason && (
                     <p className="text-xs mt-1" style={{ color: "var(--muted)" }}>{r.reason}</p>
@@ -70,7 +75,7 @@ export default async function ClinicCereriPage() {
                   className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold"
                   style={{ background: "color-mix(in srgb, #d97706 14%, transparent)", color: "#d97706" }}
                 >
-                  În așteptare
+                  {t.clinicApp.cereri.pendingBadge}
                 </span>
               </div>
 
@@ -80,7 +85,7 @@ export default async function ClinicCereriPage() {
                     type="submit"
                     className="min-h-9 rounded-full bg-primary px-4 text-xs font-semibold text-white transition-opacity hover:opacity-90"
                   >
-                    Confirmă
+                    {t.clinicApp.cereri.confirmCta}
                   </button>
                 </form>
                 <form action={setAppointmentStatus.bind(null, r.id, "cancelled")}>
@@ -89,7 +94,7 @@ export default async function ClinicCereriPage() {
                     className="min-h-9 rounded-full border px-4 text-xs font-medium transition-colors hover:border-primary/40"
                     style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                   >
-                    Respinge
+                    {t.clinicApp.cereri.rejectCta}
                   </button>
                 </form>
               </div>
@@ -101,7 +106,7 @@ export default async function ClinicCereriPage() {
           className="rounded-2xl border border-dashed p-8 text-center text-sm"
           style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
         >
-          Nicio cerere în așteptare momentan.
+          {t.clinicApp.cereri.emptyState}
         </p>
       )}
     </main>

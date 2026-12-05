@@ -1,10 +1,15 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function ClinicEchipaPage() {
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const { data: vet } = await supabase
     .from("vets")
@@ -19,14 +24,14 @@ export default async function ClinicEchipaPage() {
     .eq("id", user.id)
     .maybeSingle();
 
-  const name = profile?.full_name ?? user.email ?? "Administrator";
+  const name = profile?.full_name ?? user.email ?? t.clinicApp.echipa.nameFallback;
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 lg:px-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>Echipă</h1>
+        <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>{t.clinicApp.echipa.title}</h1>
         <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-          Persoanele cu acces la workspace-ul {vet.clinic_name}.
+          {t.clinicApp.echipa.subtitleTemplate.replace("{clinic}", vet.clinic_name)}
         </p>
       </div>
 
@@ -55,7 +60,7 @@ export default async function ClinicEchipaPage() {
           className="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold"
           style={{ background: "color-mix(in srgb, var(--primary) 14%, transparent)", color: "var(--primary)" }}
         >
-          Administrator
+          {t.clinicApp.echipa.roleBadge}
         </span>
       </div>
 
@@ -63,8 +68,7 @@ export default async function ClinicEchipaPage() {
         className="mt-4 rounded-2xl border border-dashed p-4 text-center text-xs"
         style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
       >
-        Momentan fiecare cabinet are un singur administrator. Invitarea mai multor membri în echipă nu este încă
-        disponibilă.
+        {t.clinicApp.echipa.soloNotice}
       </p>
     </main>
   );

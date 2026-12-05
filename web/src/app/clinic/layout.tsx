@@ -1,13 +1,18 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import ClinicSidebar from "@/components/ClinicSidebar";
 import AppHeader from "@/components/AppHeader";
+import { getT, type Locale } from "@/lib/i18n";
 
 export default async function ClinicLayout({ children }: { children: React.ReactNode }) {
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const userName = (user.user_metadata?.full_name as string | undefined) ?? user.email ?? "";
   const avatarUrl = (user.user_metadata?.avatar_url as string | undefined) ?? null;
@@ -47,16 +52,16 @@ export default async function ClinicLayout({ children }: { children: React.React
                 <polyline points="9 22 9 12 15 12 15 22"/>
               </svg>
             </div>
-            <h1 className="text-2xl font-bold mb-2" style={{ color: "var(--foreground)" }}>Workspace profesional</h1>
+            <h1 className="text-2xl font-bold mb-2" style={{ color: "var(--foreground)" }}>{t.clinicApp.layout.workspaceTitle}</h1>
             <p className="text-sm mb-6" style={{ color: "var(--muted)" }}>
-              Înregistrează-ți clinica sau cabinetul veterinar pentru a accesa workspace-ul profesional cu gestionarea programărilor, clienților și evidențelor.
+              {t.clinicApp.layout.registerPrompt}
             </p>
             <Link
               href="/veterinari/adauga"
               className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white"
               style={{ background: "var(--primary)" }}
             >
-              Înregistrează clinica
+              {t.clinicApp.layout.registerCta}
             </Link>
           </div>
         </div>

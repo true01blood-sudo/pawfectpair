@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { getT, type Locale } from "@/lib/i18n";
 
 type ApptRow = {
   starts_at: string;
@@ -22,6 +24,9 @@ export default async function ClinicClientiPage() {
   const supabase = await createClient();
   const user = await getUser();
   if (!user) redirect("/login");
+  const cookieStore = await cookies();
+  const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
+  const t = getT(locale);
 
   const { data: vet } = await supabase
     .from("vets")
@@ -45,7 +50,7 @@ export default async function ClinicClientiPage() {
     if (!c) {
       c = {
         ownerId: a.owner_id,
-        name: a.profiles?.full_name ?? "Client",
+        name: a.profiles?.full_name ?? t.clinicApp.clienti.clientFallback,
         avatarUrl: a.profiles?.avatar_url ?? null,
         pets: new Map(),
         apptCount: 0,
@@ -65,9 +70,9 @@ export default async function ClinicClientiPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 lg:px-8">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>Clienți</h1>
+        <h1 className="text-2xl font-bold" style={{ color: "var(--foreground)" }}>{t.clinicApp.clienti.title}</h1>
         <p className="mt-1 text-sm" style={{ color: "var(--muted)" }}>
-          {clientList.length} client{clientList.length === 1 ? "" : "i"} activ{clientList.length === 1 ? "" : "i"}.
+          {(clientList.length === 1 ? t.clinicApp.clienti.countTextSingular : t.clinicApp.clienti.countTextPlural).replace("{count}", String(clientList.length))}
         </p>
       </div>
 
@@ -98,11 +103,11 @@ export default async function ClinicClientiPage() {
               </div>
               <div className="text-right shrink-0">
                 <p className="text-xs font-semibold" style={{ color: "var(--foreground)" }}>
-                  {c.apptCount} vizit{c.apptCount === 1 ? "ă" : "e"}
+                  {(c.apptCount === 1 ? t.clinicApp.clienti.visitCountSingular : t.clinicApp.clienti.visitCountPlural).replace("{count}", String(c.apptCount))}
                 </p>
                 {c.lastVisit && (
                   <p className="text-[10px] mt-0.5" style={{ color: "var(--muted)" }}>
-                    Ultima: {new Date(c.lastVisit).toLocaleDateString("ro-RO")}
+                    {t.clinicApp.clienti.lastVisitPrefix}: {new Date(c.lastVisit).toLocaleDateString("ro-RO")}
                   </p>
                 )}
               </div>
@@ -114,7 +119,7 @@ export default async function ClinicClientiPage() {
           className="rounded-2xl border border-dashed p-8 text-center text-sm"
           style={{ borderColor: "var(--card-border)", color: "var(--muted)" }}
         >
-          Niciun client încă. Clienții apar automat după prima programare.
+          {t.clinicApp.clienti.emptyState}
         </p>
       )}
     </main>
