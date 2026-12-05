@@ -1,10 +1,9 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireAdminModule } from "@/lib/admin-access";
 import { getT, type Locale } from "@/lib/i18n";
 
 async function getTr() {
@@ -13,25 +12,8 @@ async function getTr() {
   return getT(locale);
 }
 
-async function requireAdmin() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login");
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-  if (profile?.role !== "admin") redirect("/");
-
-  return supabase;
-}
-
 export async function updateAppVersion(formData: FormData) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("setari");
   const min_app_version = String(formData.get("min_app_version") ?? "").trim() || null;
   const update_message = String(formData.get("update_message") ?? "").trim() || null;
   const ios_store_url = String(formData.get("ios_store_url") ?? "").trim() || null;
@@ -46,7 +28,7 @@ export async function updateAppVersion(formData: FormData) {
 }
 
 export async function updateMarkup(formData: FormData) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("setari");
   const markup_percent = Number(formData.get("markup_percent") ?? 15);
 
   await supabase
@@ -61,7 +43,7 @@ export async function updateMarkup(formData: FormData) {
 // Not a real pet-supplier feed — used to demonstrate the import + markup pipeline
 // until real supplier integrations are connected.
 export async function importDemoProducts() {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("setari");
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -111,7 +93,7 @@ export async function importDemoProducts() {
 }
 
 export async function deleteVet(vetId: string) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("veterinari");
 
   const { error } = await supabase.from("vets").delete().eq("id", vetId);
   if (error) throw new Error(error.message);
@@ -121,7 +103,7 @@ export async function deleteVet(vetId: string) {
 }
 
 export async function toggleTrainerVerified(trainerId: string, verified: boolean) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("antrenament");
 
   const { error } = await supabase.from("trainers").update({ is_verified: verified }).eq("id", trainerId);
   if (error) throw new Error(error.message);
@@ -131,7 +113,7 @@ export async function toggleTrainerVerified(trainerId: string, verified: boolean
 }
 
 export async function deleteTrainer(trainerId: string) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("antrenament");
 
   const { error } = await supabase.from("trainers").delete().eq("id", trainerId);
   if (error) throw new Error(error.message);
@@ -141,7 +123,7 @@ export async function deleteTrainer(trainerId: string) {
 }
 
 export async function updateTrainingPlanActive(planId: string, isActive: boolean) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("antrenament");
 
   const { error } = await supabase.from("training_plans").update({ is_active: isActive }).eq("id", planId);
   if (error) throw new Error(error.message);
@@ -151,7 +133,7 @@ export async function updateTrainingPlanActive(planId: string, isActive: boolean
 }
 
 export async function deleteTrainingPlan(planId: string) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("antrenament");
 
   const { error } = await supabase.from("training_plans").delete().eq("id", planId);
   if (error) throw new Error(error.message);
@@ -161,7 +143,7 @@ export async function deleteTrainingPlan(planId: string) {
 }
 
 export async function deleteCircle(circleId: string) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("cercuri");
 
   const { error } = await supabase.from("circles").delete().eq("id", circleId);
   if (error) throw new Error(error.message);
@@ -171,7 +153,7 @@ export async function deleteCircle(circleId: string) {
 }
 
 export async function deleteCircleEvent(eventId: string) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("cercuri");
 
   const { error } = await supabase.from("circle_events").delete().eq("id", eventId);
   if (error) throw new Error(error.message);
@@ -181,7 +163,7 @@ export async function deleteCircleEvent(eventId: string) {
 }
 
 export async function toggleListingVerified(listingId: string, verified: boolean) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("pensiuni");
 
   const { error } = await supabase.from("petday_listings").update({ verified }).eq("id", listingId);
   if (error) throw new Error(error.message);
@@ -191,7 +173,7 @@ export async function toggleListingVerified(listingId: string, verified: boolean
 }
 
 export async function toggleListingActive(listingId: string, active: boolean) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("pensiuni");
 
   const { error } = await supabase.from("petday_listings").update({ active }).eq("id", listingId);
   if (error) throw new Error(error.message);
@@ -201,7 +183,7 @@ export async function toggleListingActive(listingId: string, active: boolean) {
 }
 
 export async function deletePetdayListing(listingId: string) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("pensiuni");
 
   const { error } = await supabase.from("petday_listings").delete().eq("id", listingId);
   if (error) throw new Error(error.message);
@@ -211,7 +193,7 @@ export async function deletePetdayListing(listingId: string) {
 }
 
 export async function deletePetdayReview(reviewId: string) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("pensiuni");
 
   const { error } = await supabase.from("petday_reviews").delete().eq("id", reviewId);
   if (error) throw new Error(error.message);
@@ -220,7 +202,7 @@ export async function deletePetdayReview(reviewId: string) {
 }
 
 export async function cancelPetEvent(eventId: string) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("evenimente");
 
   const { error } = await supabase.from("pet_events").update({ status: "cancelled" }).eq("id", eventId);
   if (error) throw new Error(error.message);
@@ -232,7 +214,7 @@ export async function cancelPetEvent(eventId: string) {
 }
 
 export async function deletePetEvent(eventId: string) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("evenimente");
 
   const { error } = await supabase.from("pet_events").delete().eq("id", eventId);
   if (error) throw new Error(error.message);
@@ -243,7 +225,7 @@ export async function deletePetEvent(eventId: string) {
 }
 
 export async function setDocumentStatus(documentId: string, status: "approved" | "rejected") {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("dovezi");
 
   const { error } = await supabase
     .from("clinic_documents")
@@ -261,7 +243,7 @@ export async function setDocumentStatus(documentId: string, status: "approved" |
 // migratia 0083, asa ca folosim clientul service_role explicit aici, nu
 // doar rolul 'admin' din sesiune (vezi 0083 pentru contextul bugului).
 export async function approveListingClaim(claimId: string) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("revendicari");
   const t = await getTr();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -304,7 +286,7 @@ export async function approveListingClaim(claimId: string) {
 }
 
 export async function rejectListingClaim(claimId: string, formData: FormData) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("revendicari");
   const { data: { user } } = await supabase.auth.getUser();
   const admin_note = String(formData.get("admin_note") ?? "").trim() || null;
 
@@ -321,7 +303,7 @@ export async function rejectListingClaim(claimId: string, formData: FormData) {
 }
 
 export async function addExternalPartner(formData: FormData) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("parteneri");
   const t = await getTr();
 
   const category = String(formData.get("category") ?? "").trim();
@@ -347,7 +329,7 @@ export async function addExternalPartner(formData: FormData) {
 }
 
 export async function togglePartnerActive(partnerId: string, active: boolean) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("parteneri");
 
   const { error } = await supabase.from("external_partners").update({ active }).eq("id", partnerId);
   if (error) throw new Error(error.message);
@@ -359,7 +341,7 @@ export async function togglePartnerActive(partnerId: string, active: boolean) {
 }
 
 export async function deleteExternalPartner(partnerId: string) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("parteneri");
 
   const { error } = await supabase.from("external_partners").delete().eq("id", partnerId);
   if (error) throw new Error(error.message);
@@ -371,7 +353,7 @@ export async function deleteExternalPartner(partnerId: string) {
 }
 
 export async function addArticle(formData: FormData) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("setari");
   const t = await getTr();
   const {
     data: { user },
@@ -401,7 +383,7 @@ export async function addArticle(formData: FormData) {
 // nutrition database, not a shop), so imported items land with
 // price_cents = 0 ("Preț de stabilit") until a seller sets a real price.
 export async function importPetFoodFacts(formData: FormData) {
-  const supabase = await requireAdmin();
+  const { supabase } = await requireAdminModule("setari");
   const {
     data: { user },
   } = await supabase.auth.getUser();
