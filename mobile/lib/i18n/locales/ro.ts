@@ -85,6 +85,7 @@ export const ro = {
     noMore: 'Ai văzut toți partenerii disponibili',
     noMoreDesc: 'Încearcă să schimbi filtrele sau revino mai târziu',
     restart: 'Reîncepere',
+    callBreeder: '📞 Sună crescătorul',
   },
   // Dosar medical
   dosar: {
