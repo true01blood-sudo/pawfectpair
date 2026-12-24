@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { generateBankTransferQr } from "@/lib/bank-transfer-qr";
 import { getT, type Locale } from "@/lib/i18n";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
-import { startBasicCheckout, startPremiumCheckout, openBillingPortal } from "./actions";
+import { startBasicCheckout, startPremiumCheckout, initiateBankTransfer, openBillingPortal } from "./actions";
 
 const PROMO_CUTOFF = new Date("2026-12-30T23:59:59+02:00");
 
@@ -32,9 +34,9 @@ export const metadata = {
 export default async function PlanuriPage({
   searchParams,
 }: {
-  searchParams: Promise<{ checkout?: string; eroare?: string }>;
+  searchParams: Promise<{ checkout?: string; eroare?: string; transfer?: string }>;
 }) {
-  const { checkout, eroare } = await searchParams;
+  const { checkout, eroare, transfer } = await searchParams;
   const cookieStore = await cookies();
   const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
   const t = getT(locale);
@@ -48,6 +50,43 @@ export default async function PlanuriPage({
   if (user) {
     const { data } = await supabase.from("profiles").select("plan, plan_source, plan_expires_at").eq("id", user.id).single();
     profile = data;
+  }
+
+  // subscription_payment_providers are RLS admin-only — citim cu clientul
+  // de serviciu, la fel ca lib/stripe.ts pentru cheia secretă Stripe. Nu
+  // lăsăm toată pagina să cadă dacă service_role/migrația 0091 lipsesc —
+  // transferul bancar e un canal opțional, nu critic pentru restul paginii.
+  let bankExtra: { iban?: string; bank_name?: string; account_holder?: string; swift?: string } = {};
+  let bankTransferEnabled = false;
+  try {
+    const admin = createAdminClient();
+    const { data: bankProvider } = await admin
+      .from("subscription_payment_providers")
+      .select("enabled, extra")
+      .eq("provider", "bank_transfer")
+      .single();
+    bankExtra = (bankProvider?.extra ?? {}) as typeof bankExtra;
+    bankTransferEnabled = !!bankProvider?.enabled && !!bankExtra.iban && !!bankExtra.account_holder;
+  } catch {
+    // service_role lipsă sau migrația 0091 nu e încă aplicată — tratăm ca dezactivat.
+  }
+
+  let bankTransferQr: { qrDataUrl: string; amountEur: number; referenceCode: string } | null = null;
+  if (transfer && user && bankTransferEnabled) {
+    const { data: pending } = await supabase
+      .from("pending_bank_transfers")
+      .select("reference_code, amount_eur, status")
+      .eq("reference_code", transfer)
+      .eq("user_id", user.id)
+      .single();
+    if (pending && pending.status === "pending") {
+      const qrDataUrl = await generateBankTransferQr(
+        { iban: bankExtra.iban!, accountHolder: bankExtra.account_holder!, swift: bankExtra.swift },
+        pending.amount_eur,
+        pending.reference_code
+      );
+      bankTransferQr = { qrDataUrl, amountEur: pending.amount_eur, referenceCode: pending.reference_code };
+    }
   }
 
   const isPromoActive = new Date() < PROMO_CUTOFF;
@@ -76,6 +115,27 @@ export default async function PlanuriPage({
           {eroare === "stripe_neconfigurat" && (
             <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--danger, #DC2626)", background: "var(--danger-bg, #FEE2E2)" }}>
               <p className="text-sm" style={{ color: "var(--danger, #DC2626)" }}>{t.plansApp.stripeErrorMessage}</p>
+            </div>
+          )}
+          {eroare === "transfer_neconfigurat" && (
+            <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--danger, #DC2626)", background: "var(--danger-bg, #FEE2E2)" }}>
+              <p className="text-sm" style={{ color: "var(--danger, #DC2626)" }}>{t.plansApp.bankTransferErrorMessage}</p>
+            </div>
+          )}
+
+          {bankTransferQr && (
+            <div className="mt-5 flex flex-col items-center gap-3 rounded-2xl border p-5 text-center" style={{ borderColor: "var(--primary)", background: "var(--card-bg)" }}>
+              <p className="font-semibold" style={{ color: "var(--foreground)" }}>{t.plansApp.bankTransferInstructionsTitle}</p>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={bankTransferQr.qrDataUrl} alt="QR" width={220} height={220} className="rounded-xl" />
+              <p className="text-xs" style={{ color: "var(--muted)" }}>{t.plansApp.bankTransferScanNotice}</p>
+              <p className="text-sm" style={{ color: "var(--foreground)" }}>
+                {t.plansApp.bankTransferAmountLabel}: <strong>{bankTransferQr.amountEur.toFixed(2)}€</strong>
+              </p>
+              <p className="text-sm" style={{ color: "var(--foreground)" }}>
+                {t.plansApp.bankTransferReferenceLabel}: <strong>{bankTransferQr.referenceCode}</strong>
+              </p>
+              <p className="text-xs" style={{ color: "var(--muted)" }}>{t.plansApp.bankTransferConfirmNotice}</p>
             </div>
           )}
 
@@ -140,15 +200,29 @@ export default async function PlanuriPage({
                   </button>
                 </form>
               ) : !premium ? (
-                <form action={startBasicCheckout}>
-                  <button
-                    type="submit"
-                    className="mt-4 w-full rounded-full px-5 py-2.5 text-sm font-semibold"
-                    style={{ background: "var(--primary)", color: "white" }}
-                  >
-                    {t.plansApp.subscribeBasicCta}
-                  </button>
-                </form>
+                <>
+                  <form action={startBasicCheckout}>
+                    <button
+                      type="submit"
+                      className="mt-4 w-full rounded-full px-5 py-2.5 text-sm font-semibold"
+                      style={{ background: "var(--primary)", color: "white" }}
+                    >
+                      {t.plansApp.subscribeBasicCta}
+                    </button>
+                  </form>
+                  {bankTransferEnabled && (
+                    <form action={initiateBankTransfer}>
+                      <input type="hidden" name="plan" value="basic" />
+                      <button
+                        type="submit"
+                        className="mt-2 w-full rounded-full border px-5 py-2.5 text-sm font-semibold"
+                        style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                      >
+                        {t.plansApp.bankTransferCta}
+                      </button>
+                    </form>
+                  )}
+                </>
               ) : null}
             </div>
 
@@ -179,15 +253,29 @@ export default async function PlanuriPage({
                   </button>
                 </form>
               ) : (
-                <form action={startPremiumCheckout}>
-                  <button
-                    type="submit"
-                    className="mt-4 w-full rounded-full px-5 py-2.5 text-sm font-semibold"
-                    style={{ background: "var(--primary)", color: "white" }}
-                  >
-                    {t.plansApp.subscribeCta}
-                  </button>
-                </form>
+                <>
+                  <form action={startPremiumCheckout}>
+                    <button
+                      type="submit"
+                      className="mt-4 w-full rounded-full px-5 py-2.5 text-sm font-semibold"
+                      style={{ background: "var(--primary)", color: "white" }}
+                    >
+                      {t.plansApp.subscribeCta}
+                    </button>
+                  </form>
+                  {bankTransferEnabled && (
+                    <form action={initiateBankTransfer}>
+                      <input type="hidden" name="plan" value="premium" />
+                      <button
+                        type="submit"
+                        className="mt-2 w-full rounded-full border px-5 py-2.5 text-sm font-semibold"
+                        style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                      >
+                        {t.plansApp.bankTransferCta}
+                      </button>
+                    </form>
+                  )}
+                </>
               )}
             </div>
           </div>

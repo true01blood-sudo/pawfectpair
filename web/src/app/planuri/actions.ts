@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { BASIC_YEARLY_PRICE_DATA, getStripeClient, PREMIUM_YEARLY_PRICE_DATA, StripeNotConfiguredError } from "@/lib/stripe";
 import { getT, type Locale } from "@/lib/i18n";
 
@@ -76,6 +77,19 @@ export async function initiateBankTransfer(formData: FormData) {
 
   const plan = String(formData.get("plan") ?? "");
   if (plan !== "basic" && plan !== "premium") throw new Error("Plan invalid.");
+
+  // Nu ne bazăm doar pe faptul că butonul e ascuns în UI dacă providerul e
+  // dezactivat — un POST direct către acest server action ar putea ocoli asta.
+  const admin = createAdminClient();
+  const { data: bankProvider } = await admin
+    .from("subscription_payment_providers")
+    .select("enabled, extra")
+    .eq("provider", "bank_transfer")
+    .single();
+  const bankExtra = (bankProvider?.extra ?? {}) as { iban?: string; account_holder?: string };
+  if (!bankProvider?.enabled || !bankExtra.iban || !bankExtra.account_holder) {
+    redirect("/planuri?eroare=transfer_neconfigurat");
+  }
 
   const supabase = await createClient();
   const referenceCode = generateReferenceCode();
