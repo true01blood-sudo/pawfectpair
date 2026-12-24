@@ -82,7 +82,7 @@ export const fr = {
     upcomingMedical: 'Échéances médicales', noUpcoming: 'Aucune échéance médicale dans les 30 prochains jours.',
     modules: 'Tous les modules', modulesDesc: 'Explorez toute la plateforme',
     myLocation: 'Ma position', heroTitle: 'Les gens de vos animaux', heroSubtitle: 'Histoires locales, événements et conseils pour des animaux plus heureux.',
-    yourPlan: 'Votre forfait', planPremium: '💎 Premium', planFree: '🆓 Gratuit', viewPlans: 'Voir les forfaits',
+    yourPlan: 'Votre forfait', planPremium: '💎 PetCare+', planBasic: '✨ Basic', planFree: '🆓 Gratuit', viewPlans: 'Voir les forfaits',
     tabFollowing: 'Abonnements', tabForYou: 'Pour vous', tabLocal: 'Local',
     communityEventBadge: 'Événement communautaire', vetTipsBadge: 'Conseils vétérinaires', findCare: 'Trouver des soins', pressBackAgain: 'Appuyez à nouveau sur retour pour quitter',
   },

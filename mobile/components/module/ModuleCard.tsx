@@ -7,7 +7,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { hasPremiumAccess } from '@pawfectpair/shared';
+import { hasBasicAccess, hasPremiumAccess } from '@pawfectpair/shared';
 import { useAppTheme } from '../theme-provider';
 import { useProfile } from '../../hooks/useProfile';
 import { promptUpgrade } from '../../lib/upgrade-prompt';
@@ -23,10 +23,11 @@ export function ModuleCard({ module }: ModuleCardProps) {
   const router = useRouter();
   const profile = useProfile();
   const premium = hasPremiumAccess(profile.data);
-  const locked = module.tier === 'premium' && !premium;
+  const basic = hasBasicAccess(profile.data);
+  const locked = (module.tier === 'premium' && !premium) || (module.tier === 'basic' && !basic);
 
   const handlePress = () => {
-    if (locked) { promptUpgrade(t(`modules.${module.id}Name` as any)); return; }
+    if (locked) { promptUpgrade(t(`modules.${module.id}Name` as any), module.tier as 'basic' | 'premium'); return; }
     if (module.route) router.push(module.route as any);
   };
 
@@ -54,7 +55,9 @@ export function ModuleCard({ module }: ModuleCardProps) {
       </Text>
       {locked && (
         <View style={[styles.phaseBadge, { backgroundColor: theme.colors.accent }]}>
-          <Text style={[styles.phaseText, { color: '#1a1410' }]}>🔒 Premium</Text>
+          <Text style={[styles.phaseText, { color: '#1a1410' }]}>
+            {module.tier === 'premium' ? '🔒 PetCare+' : '🔒 Basic'}
+          </Text>
         </View>
       )}
     </Pressable>

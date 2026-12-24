@@ -82,7 +82,7 @@ export const it = {
     upcomingMedical: 'Scadenze mediche', noUpcoming: 'Nessuna scadenza medica nei prossimi 30 giorni.',
     modules: 'Tutti i moduli', modulesDesc: 'Esplora l\'intera piattaforma',
     myLocation: 'La mia posizione', heroTitle: 'La tua gente di animali', heroSubtitle: 'Storie locali, eventi e consigli per animali più felici.',
-    yourPlan: 'Il tuo piano', planPremium: '💎 Premium', planFree: '🆓 Gratuito', viewPlans: 'Vedi i piani',
+    yourPlan: 'Il tuo piano', planPremium: '💎 PetCare+', planBasic: '✨ Basic', planFree: '🆓 Gratuito', viewPlans: 'Vedi i piani',
     tabFollowing: 'Seguiti', tabForYou: 'Per te', tabLocal: 'Locale',
     communityEventBadge: 'Evento della community', vetTipsBadge: 'Consigli veterinari', findCare: 'Trova assistenza', pressBackAgain: 'Premi di nuovo indietro per uscire',
   },

@@ -14,7 +14,7 @@ import { useUIStore } from '../../store/ui.store';
 import { pickFromGallery, takePhoto, PhotoValidationError } from '../../lib/image-picker';
 import { uploadPetPhoto } from '../../lib/supabase/queries';
 import { useAuthStore } from '../../store/auth.store';
-import { ProfileSchema, hasPremiumAccess } from '@pawfectpair/shared';
+import { ProfileSchema, hasBasicAccess, hasPremiumAccess } from '@pawfectpair/shared';
 import { LANGUAGE_LABELS, type AppLanguage } from '../../lib/i18n';
 import {
   isBiometricHardwareAvailable,
@@ -212,14 +212,18 @@ export default function ProfilScreen() {
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View>
                 <Text style={{ color: theme.colors.text, fontSize: theme.typography.fontSizeLg, fontFamily: theme.typography.fontFamilyBold }}>
-                  {hasPremiumAccess(profile.data) ? '💎 Plan Premium' : '🆓 Plan Gratuit'}
+                  {hasPremiumAccess(profile.data) ? '💎 Plan PetCare+' : hasBasicAccess(profile.data) ? '✨ Plan Basic' : '🆓 Plan Gratuit'}
                 </Text>
                 <Text style={{ color: theme.colors.textMuted, fontSize: theme.typography.fontSizeSm, marginTop: 2 }}>
                   {hasPremiumAccess(profile.data)
                     ? profile.data?.plan_expires_at
                       ? `Activ până la ${new Date(profile.data.plan_expires_at).toLocaleDateString('ro-RO')}`
                       : 'Toate modulele deblocate'
-                    : 'Vezi ce deblochează Premium'}
+                    : hasBasicAccess(profile.data)
+                      ? profile.data?.plan_expires_at
+                        ? `Activ până la ${new Date(profile.data.plan_expires_at).toLocaleDateString('ro-RO')}`
+                        : 'Adopții, Magazin și PetWell deblocate'
+                      : 'Vezi ce deblochează Basic și PetCare+'}
                 </Text>
               </View>
               <Text style={{ color: theme.colors.primary, fontSize: 22 }}>›</Text>

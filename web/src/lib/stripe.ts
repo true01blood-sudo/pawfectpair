@@ -46,7 +46,17 @@ export async function getStripeWebhookSecret(): Promise<string> {
   return data.webhook_secret;
 }
 
-/** Prețul anual Premium, generat dinamic (price_data) — nu are nevoie de Product/Price precreate în dashboard-ul Stripe. */
+/** Prețurile anuale, generate dinamic (price_data) — nu au nevoie de Product/Price precreate în dashboard-ul Stripe. */
+export const BASIC_YEARLY_PRICE_DATA = {
+  currency: "eur",
+  unit_amount: 599, // 5,99€ — Stripe lucrează în cenți
+  recurring: { interval: "year" as const },
+  product_data: {
+    name: "Pet Care Basic",
+    description: "Adopții, Magazin și PetWell, pe lângă modulele gratuite, un an.",
+  },
+};
+
 export const PREMIUM_YEARLY_PRICE_DATA = {
   currency: "eur",
   unit_amount: 1999, // 19,99€ — Stripe lucrează în cenți

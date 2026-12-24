@@ -40,6 +40,9 @@ export async function POST(request: Request) {
       const userId = session.client_reference_id ?? session.metadata?.user_id;
       const customerId = typeof session.customer === "string" ? session.customer : session.customer?.id;
       const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription?.id;
+      // 'premium' ca fallback pentru compatibilitate cu sesiuni create inainte
+      // de introducerea planului Basic (care nu trimiteau metadata.plan).
+      const plan = session.metadata?.plan === "basic" ? "basic" : "premium";
 
       if (userId && customerId) {
         await admin
@@ -47,7 +50,7 @@ export async function POST(request: Request) {
           .update({
             stripe_customer_id: customerId,
             stripe_subscription_id: subscriptionId ?? null,
-            plan: "premium",
+            plan,
             plan_source: "purchased",
             plan_purchased_at: new Date().toISOString(),
           })
@@ -62,12 +65,13 @@ export async function POST(request: Request) {
       const customerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id;
       const active = subscription.status === "active" || subscription.status === "trialing";
       const periodEnd = subscription.items.data[0]?.current_period_end;
+      const plan = subscription.metadata?.plan === "basic" ? "basic" : "premium";
 
       await admin
         .from("profiles")
         .update({
           stripe_subscription_id: subscription.id,
-          plan: active ? "premium" : "free",
+          plan: active ? plan : "free",
           plan_source: active ? "purchased" : null,
           plan_expires_at: active && periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
         })

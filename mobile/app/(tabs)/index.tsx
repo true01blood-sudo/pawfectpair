@@ -20,7 +20,7 @@ import { useEvents, useSetEventRsvp, useMyRsvps } from '../../hooks/useEvents';
 import { ModulesQuickGrid } from '../../components/module/ModulesQuickGrid';
 import { useUnreadNotificationsCount } from '../../hooks/useNotifications';
 import { useAuthStore } from '../../store/auth.store';
-import { MEDICAL_TYPE_LABELS, hasPremiumAccess } from '@pawfectpair/shared';
+import { MEDICAL_TYPE_LABELS, hasBasicAccess, hasPremiumAccess } from '@pawfectpair/shared';
 
 const FEED_TABS = ['Following', 'For you', 'Local'] as const;
 type FeedTab = typeof FEED_TABS[number];
@@ -164,7 +164,11 @@ export default function HomeScreen() {
             <View>
               <Text style={{ color: s.textMuted, fontSize: 12 }}>{t('home.yourPlan', 'Planul tău')}</Text>
               <Text style={{ color: s.text, fontSize: 15, fontFamily: theme.typography.fontFamilyBold, marginTop: 1 }}>
-                {hasPremiumAccess(profile.data) ? t('home.planPremium', '💎 Premium') : t('home.planFree', '🆓 Gratuit')}
+                {hasPremiumAccess(profile.data)
+                  ? t('home.planPremium', '💎 PetCare+')
+                  : hasBasicAccess(profile.data)
+                    ? t('home.planBasic', '✨ Basic')
+                    : t('home.planFree', '🆓 Gratuit')}
               </Text>
             </View>
             <View style={[styles.planCta, { backgroundColor: s.primary }]}>

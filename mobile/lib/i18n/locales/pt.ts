@@ -82,7 +82,7 @@ export const pt = {
     upcomingMedical: 'Próximos compromissos médicos', noUpcoming: 'Nenhum compromisso médico nos próximos 30 dias.',
     modules: 'Todos os módulos', modulesDesc: 'Explore toda a plataforma',
     myLocation: 'Minha localização', heroTitle: 'Sua gente de pets', heroSubtitle: 'Histórias locais, eventos e dicas para pets mais felizes.',
-    yourPlan: 'Seu plano', planPremium: '💎 Premium', planFree: '🆓 Grátis', viewPlans: 'Ver planos',
+    yourPlan: 'Seu plano', planPremium: '💎 PetCare+', planBasic: '✨ Basic', planFree: '🆓 Grátis', viewPlans: 'Ver planos',
     tabFollowing: 'Seguindo', tabForYou: 'Para você', tabLocal: 'Local',
     communityEventBadge: 'Evento da comunidade', vetTipsBadge: 'Dicas veterinárias', findCare: 'Encontrar cuidado', pressBackAgain: 'Pressione voltar novamente para sair',
   },

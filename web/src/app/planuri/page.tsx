@@ -4,17 +4,24 @@ import { createClient, getUser } from "@/lib/supabase/server";
 import { getT, type Locale } from "@/lib/i18n";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
-import { startPremiumCheckout, openBillingPortal } from "./actions";
+import { startBasicCheckout, startPremiumCheckout, openBillingPortal } from "./actions";
 
 const PROMO_CUTOFF = new Date("2026-12-30T23:59:59+02:00");
 
-// Mirror al hasPremiumAccess din packages/shared/src/types/profile.ts —
-// web nu are @pawfectpair/shared ca dependență, nu merită adăugată doar
-// pentru această verificare de 3 linii.
-function hasPremiumAccess(profile: { plan: string; plan_expires_at: string | null } | null): boolean {
-  if (!profile || profile.plan !== "premium") return false;
+// Mirror al hasBasicAccess/hasPremiumAccess din packages/shared/src/types/profile.ts
+// — web nu are @pawfectpair/shared ca dependență, nu merită adăugată doar
+// pentru aceste verificări scurte.
+function isPlanActive(profile: { plan_expires_at: string | null }): boolean {
   if (!profile.plan_expires_at) return true;
   return new Date(profile.plan_expires_at).getTime() > Date.now();
+}
+function hasBasicAccess(profile: { plan: string; plan_expires_at: string | null } | null): boolean {
+  if (!profile || (profile.plan !== "basic" && profile.plan !== "premium")) return false;
+  return isPlanActive(profile);
+}
+function hasPremiumAccess(profile: { plan: string; plan_expires_at: string | null } | null): boolean {
+  if (!profile || profile.plan !== "premium") return false;
+  return isPlanActive(profile);
 }
 
 export const metadata = {
@@ -32,6 +39,7 @@ export default async function PlanuriPage({
   const locale = (cookieStore.get("locale")?.value ?? "ro") as Locale;
   const t = getT(locale);
   const USER_FREE_MODULES: readonly string[] = t.plansApp.freeModules;
+  const USER_BASIC_MODULES: readonly string[] = t.plansApp.basicModules;
   const USER_PREMIUM_MODULES: readonly string[] = t.plansApp.premiumModules;
   const supabase = await createClient();
   const user = await getUser();
@@ -44,6 +52,7 @@ export default async function PlanuriPage({
 
   const isPromoActive = new Date() < PROMO_CUTOFF;
   const premium = hasPremiumAccess(profile);
+  const basic = hasBasicAccess(profile);
 
   return (
     <>
@@ -84,8 +93,8 @@ export default async function PlanuriPage({
             <div className="mt-4 rounded-2xl border p-4" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
               <p className="text-sm" style={{ color: "var(--muted)" }}>{t.plansApp.currentPlanLabel}</p>
               <p className="mt-1 text-lg font-bold" style={{ color: "var(--foreground)" }}>
-                {premium ? t.plansApp.planPremiumLabel : t.plansApp.planFreeLabel}
-                {premium && profile.plan_expires_at && (
+                {premium ? t.plansApp.planPremiumLabel : basic ? t.plansApp.planBasicLabel : t.plansApp.planFreeLabel}
+                {(premium || basic) && profile.plan_expires_at && (
                   <span className="ml-2 text-sm font-normal" style={{ color: "var(--muted)" }}>
                     {t.plansApp.activeUntilLabel.replace("{date}", new Date(profile.plan_expires_at).toLocaleDateString("ro-RO"))}
                   </span>
@@ -96,7 +105,7 @@ export default async function PlanuriPage({
 
           {/* Planuri useri */}
           <h2 className="mt-8 text-lg font-bold" style={{ color: "var(--foreground)" }}>{t.plansApp.forOwnersHeading}</h2>
-          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-2xl border p-5" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
               <p className="font-semibold" style={{ color: "var(--foreground)" }}>{t.plansApp.freePlanName}</p>
               <p className="mt-1 text-2xl font-bold" style={{ color: "var(--foreground)" }}>0€</p>
@@ -104,10 +113,49 @@ export default async function PlanuriPage({
                 {USER_FREE_MODULES.map((m) => <li key={m}>{m}</li>)}
               </ul>
             </div>
+
+            <div className="rounded-2xl border p-5" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
+              <p className="font-semibold" style={{ color: "var(--foreground)" }}>{t.plansApp.basicPlanName}</p>
+              <p className="mt-1 text-2xl font-bold" style={{ color: "var(--foreground)" }}>5,99€<span className="text-sm font-normal" style={{ color: "var(--muted)" }}>{t.plansApp.perYearSuffix}</span></p>
+              <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{t.plansApp.includesFreeText}</p>
+              <ul className="mt-3 space-y-1.5 text-sm" style={{ color: "var(--muted)" }}>
+                {USER_BASIC_MODULES.map((m) => <li key={m}>{m}</li>)}
+              </ul>
+              {!user ? (
+                <Link
+                  href="/login"
+                  className="mt-4 block w-full rounded-full px-5 py-2.5 text-center text-sm font-semibold"
+                  style={{ background: "var(--primary)", color: "white" }}
+                >
+                  {t.plansApp.loginToSubscribeCta}
+                </Link>
+              ) : basic && !premium ? (
+                <form action={openBillingPortal}>
+                  <button
+                    type="submit"
+                    className="mt-4 w-full rounded-full border px-5 py-2.5 text-sm font-semibold"
+                    style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                  >
+                    {t.plansApp.manageSubscriptionCta}
+                  </button>
+                </form>
+              ) : !premium ? (
+                <form action={startBasicCheckout}>
+                  <button
+                    type="submit"
+                    className="mt-4 w-full rounded-full px-5 py-2.5 text-sm font-semibold"
+                    style={{ background: "var(--primary)", color: "white" }}
+                  >
+                    {t.plansApp.subscribeBasicCta}
+                  </button>
+                </form>
+              ) : null}
+            </div>
+
             <div className="rounded-2xl border-2 p-5" style={{ borderColor: "var(--primary)", background: "var(--card-bg)" }}>
               <p className="font-semibold" style={{ color: "var(--primary)" }}>{t.plansApp.premiumPlanName}</p>
               <p className="mt-1 text-2xl font-bold" style={{ color: "var(--foreground)" }}>19,99€<span className="text-sm font-normal" style={{ color: "var(--muted)" }}>{t.plansApp.perYearSuffix}</span></p>
-              <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{t.plansApp.includesFreeText}</p>
+              <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{t.plansApp.includesBasicText}</p>
               <ul className="mt-3 space-y-1.5 text-sm" style={{ color: "var(--muted)" }}>
                 {USER_PREMIUM_MODULES.map((m) => <li key={m}>{m}</li>)}
                 <li>{t.plansApp.priorityBookingText}</li>

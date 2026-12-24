@@ -82,7 +82,7 @@ export const de = {
     upcomingMedical: 'Medizinische Termine', noUpcoming: 'Keine medizinischen Termine in den nächsten 30 Tagen.',
     modules: 'Alle Module', modulesDesc: 'Entdecken Sie die gesamte Plattform',
     myLocation: 'Mein Standort', heroTitle: 'Deine Haustier-Leute', heroSubtitle: 'Lokale Geschichten, Veranstaltungen und Tipps für glücklichere Haustiere.',
-    yourPlan: 'Dein Tarif', planPremium: '💎 Premium', planFree: '🆓 Kostenlos', viewPlans: 'Tarife ansehen',
+    yourPlan: 'Dein Tarif', planPremium: '💎 PetCare+', planBasic: '✨ Basic', planFree: '🆓 Kostenlos', viewPlans: 'Tarife ansehen',
     tabFollowing: 'Folge ich', tabForYou: 'Für dich', tabLocal: 'Lokal',
     communityEventBadge: 'Community-Veranstaltung', vetTipsBadge: 'Tierarzt-Tipps', findCare: 'Betreuung finden', pressBackAgain: 'Drücke erneut zurück, um die App zu verlassen',
   },

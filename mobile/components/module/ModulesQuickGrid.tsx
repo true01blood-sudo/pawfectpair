@@ -7,7 +7,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { hasPremiumAccess } from '@pawfectpair/shared';
+import { hasBasicAccess, hasPremiumAccess } from '@pawfectpair/shared';
 import { useAppTheme } from '../theme-provider';
 import { useProfile } from '../../hooks/useProfile';
 import { MODULES } from '../../lib/modules';
@@ -20,16 +20,17 @@ export function ModulesQuickGrid() {
   const s = theme.colors;
   const profile = useProfile();
   const premium = hasPremiumAccess(profile.data);
+  const basic = hasBasicAccess(profile.data);
 
   return (
     <View style={styles.grid}>
       {MODULES.map((m) => {
-        const locked = m.tier === 'premium' && !premium;
+        const locked = (m.tier === 'premium' && !premium) || (m.tier === 'basic' && !basic);
         return (
           <Pressable
             key={m.id}
             onPress={() => {
-              if (locked) { promptUpgrade(t(`modules.${m.id}Name` as any)); return; }
+              if (locked) { promptUpgrade(t(`modules.${m.id}Name` as any), m.tier as 'basic' | 'premium'); return; }
               if (m.route) router.push(m.route as any);
             }}
             style={styles.tile}

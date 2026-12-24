@@ -3,12 +3,12 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
-import { getStripeClient, PREMIUM_YEARLY_PRICE_DATA, StripeNotConfiguredError } from "@/lib/stripe";
+import { BASIC_YEARLY_PRICE_DATA, getStripeClient, PREMIUM_YEARLY_PRICE_DATA, StripeNotConfiguredError } from "@/lib/stripe";
 import { getT, type Locale } from "@/lib/i18n";
 
 const SITE_URL = "https://pawfectpair.app";
 
-export async function startPremiumCheckout() {
+async function startCheckout(plan: "basic" | "premium") {
   const user = await getUser();
   if (!user) redirect("/login");
 
@@ -30,15 +30,20 @@ export async function startPremiumCheckout() {
   }
   void testMode;
 
+  const priceData = plan === "premium" ? PREMIUM_YEARLY_PRICE_DATA : BASIC_YEARLY_PRICE_DATA;
+
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: profile?.stripe_customer_id ?? undefined,
     customer_email: profile?.stripe_customer_id ? undefined : (user.email ?? undefined),
     client_reference_id: user.id,
-    line_items: [{ price_data: PREMIUM_YEARLY_PRICE_DATA, quantity: 1 }],
+    line_items: [{ price_data: priceData, quantity: 1 }],
     success_url: `${SITE_URL}/planuri?checkout=succes`,
     cancel_url: `${SITE_URL}/planuri?checkout=anulat`,
-    metadata: { user_id: user.id, kind: "user_premium" },
+    metadata: { user_id: user.id, plan },
+    // propagat si pe abonamentul rezultat — subscription.updated/deleted nu
+    // mai primesc metadata sesiunii de checkout, doar pe a abonamentului.
+    subscription_data: { metadata: { user_id: user.id, plan } },
   });
 
   if (!session.url) {
@@ -48,6 +53,43 @@ export async function startPremiumCheckout() {
     throw new Error(t.plansApp.errorNoCheckoutUrl);
   }
   redirect(session.url);
+}
+
+export async function startBasicCheckout() {
+  await startCheckout("basic");
+}
+
+export async function startPremiumCheckout() {
+  await startCheckout("premium");
+}
+
+const PLAN_PRICES_EUR: Record<"basic" | "premium", number> = { basic: 5.99, premium: 19.99 };
+
+function generateReferenceCode() {
+  return `PC-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+}
+
+/** Transfer bancar — fără procesator extern, adminul confirmă manual după ce vede banii în cont. */
+export async function initiateBankTransfer(formData: FormData) {
+  const user = await getUser();
+  if (!user) redirect("/login");
+
+  const plan = String(formData.get("plan") ?? "");
+  if (plan !== "basic" && plan !== "premium") throw new Error("Plan invalid.");
+
+  const supabase = await createClient();
+  const referenceCode = generateReferenceCode();
+
+  const { error } = await supabase.from("pending_bank_transfers").insert({
+    user_id: user.id,
+    plan,
+    reference_code: referenceCode,
+    amount_eur: PLAN_PRICES_EUR[plan],
+    status: "pending",
+  });
+  if (error) throw new Error(error.message);
+
+  redirect(`/planuri?transfer=${referenceCode}`);
 }
 
 /** Portal de gestionare abonament (anulare, schimbare metodă de plată) — Stripe Billing Portal. */

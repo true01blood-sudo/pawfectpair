@@ -87,7 +87,7 @@ export const en = {
     upcomingMedical: 'Medical due dates', noUpcoming: 'No medical due dates in the next 30 days.',
     modules: 'All modules', modulesDesc: 'Explore the entire platform',
     myLocation: 'My location', heroTitle: 'Your pet people', heroSubtitle: 'Local stories, events and tips for happier pets.',
-    yourPlan: 'Your plan', planPremium: '💎 Premium', planFree: '🆓 Free', viewPlans: 'View plans',
+    yourPlan: 'Your plan', planPremium: '💎 PetCare+', planBasic: '✨ Basic', planFree: '🆓 Free', viewPlans: 'View plans',
     tabFollowing: 'Following', tabForYou: 'For you', tabLocal: 'Local',
     communityEventBadge: 'Community event', vetTipsBadge: 'Vet tips', findCare: 'Find care', pressBackAgain: 'Press back again to exit',
   },
