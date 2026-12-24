@@ -71,6 +71,36 @@ export async function updateBankTransferConfig(formData: FormData) {
   revalidatePath("/admin/plati");
 }
 
+/**
+ * Netopia are 3 credențiale, nu 2 — cheia API (secret_key), semnătura POS
+ * (public_key) și certificatul public pentru verificarea notificărilor
+ * (extra.public_key_cert, un PEM pe mai multe linii) — nu încape în
+ * formularul generic (public_key/secret_key/webhook_secret).
+ */
+export async function updateNetopiaConfig(formData: FormData) {
+  const supabase = await requireAdmin();
+
+  const enabled = formData.get("enabled") === "on";
+  const test_mode = formData.get("test_mode") === "on";
+  const pos_signature = String(formData.get("pos_signature") ?? "").trim() || null;
+  const api_key_input = String(formData.get("api_key") ?? "").trim();
+  const public_key_cert = String(formData.get("public_key_cert") ?? "").trim();
+
+  const patch: Record<string, unknown> = {
+    enabled,
+    test_mode,
+    public_key: pos_signature,
+    extra: { public_key_cert },
+    updated_at: new Date().toISOString(),
+  };
+  if (api_key_input) patch.secret_key = api_key_input;
+
+  const { error } = await supabase.from("subscription_payment_providers").update(patch).eq("provider", "netopia");
+  if (error) throw new Error(error.message);
+
+  revalidatePath("/admin/plati");
+}
+
 /** Adminul confirma manual ca a vazut banii in cont — upgradeaza profilul la planul cerut, valabil 1 an de la confirmare. */
 export async function confirmBankTransfer(formData: FormData) {
   const supabase = await requireAdmin();

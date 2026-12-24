@@ -6,7 +6,16 @@ import { generateBankTransferQr } from "@/lib/bank-transfer-qr";
 import { getT, type Locale } from "@/lib/i18n";
 import AppShell from "@/components/AppShell";
 import BottomNav from "@/components/BottomNav";
-import { startBasicCheckout, startPremiumCheckout, initiateBankTransfer, openBillingPortal } from "./actions";
+import {
+  startBasicCheckout,
+  startPremiumCheckout,
+  initiateBankTransfer,
+  startNetopiaBasicCheckout,
+  startNetopiaPremiumCheckout,
+  startPaypalBasicCheckout,
+  startPaypalPremiumCheckout,
+  openBillingPortal,
+} from "./actions";
 
 const PROMO_CUTOFF = new Date("2026-12-30T23:59:59+02:00");
 
@@ -58,17 +67,26 @@ export default async function PlanuriPage({
   // transferul bancar e un canal opțional, nu critic pentru restul paginii.
   let bankExtra: { iban?: string; bank_name?: string; account_holder?: string; swift?: string } = {};
   let bankTransferEnabled = false;
+  let paypalEnabled = false;
+  let netopiaEnabled = false;
   try {
     const admin = createAdminClient();
-    const { data: bankProvider } = await admin
+    const { data: providerRows } = await admin
       .from("subscription_payment_providers")
-      .select("enabled, extra")
-      .eq("provider", "bank_transfer")
-      .single();
-    bankExtra = (bankProvider?.extra ?? {}) as typeof bankExtra;
-    bankTransferEnabled = !!bankProvider?.enabled && !!bankExtra.iban && !!bankExtra.account_holder;
+      .select("provider, enabled, public_key, secret_key, extra")
+      .in("provider", ["bank_transfer", "paypal", "netopia"]);
+    for (const row of providerRows ?? []) {
+      if (row.provider === "bank_transfer") {
+        bankExtra = (row.extra ?? {}) as typeof bankExtra;
+        bankTransferEnabled = !!row.enabled && !!bankExtra.iban && !!bankExtra.account_holder;
+      } else if (row.provider === "paypal") {
+        paypalEnabled = !!row.enabled && !!row.public_key && !!row.secret_key;
+      } else if (row.provider === "netopia") {
+        netopiaEnabled = !!row.enabled && !!row.public_key && !!row.secret_key;
+      }
+    }
   } catch {
-    // service_role lipsă sau migrația 0091 nu e încă aplicată — tratăm ca dezactivat.
+    // service_role lipsă sau migrația 0091 nu e încă aplicată — tratăm toate ca dezactivate.
   }
 
   let bankTransferQr: { qrDataUrl: string; amountEur: number; referenceCode: string } | null = null;
@@ -120,6 +138,11 @@ export default async function PlanuriPage({
           {eroare === "transfer_neconfigurat" && (
             <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--danger, #DC2626)", background: "var(--danger-bg, #FEE2E2)" }}>
               <p className="text-sm" style={{ color: "var(--danger, #DC2626)" }}>{t.plansApp.bankTransferErrorMessage}</p>
+            </div>
+          )}
+          {(eroare === "netopia_neconfigurat" || eroare === "paypal_neconfigurat") && (
+            <div className="mt-5 rounded-2xl border p-4" style={{ borderColor: "var(--danger, #DC2626)", background: "var(--danger-bg, #FEE2E2)" }}>
+              <p className="text-sm" style={{ color: "var(--danger, #DC2626)" }}>{t.plansApp.paymentMethodUnavailableMessage}</p>
             </div>
           )}
 
@@ -210,6 +233,28 @@ export default async function PlanuriPage({
                       {t.plansApp.subscribeBasicCta}
                     </button>
                   </form>
+                  {paypalEnabled && (
+                    <form action={startPaypalBasicCheckout}>
+                      <button
+                        type="submit"
+                        className="mt-2 w-full rounded-full border px-5 py-2.5 text-sm font-semibold"
+                        style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                      >
+                        {t.plansApp.paypalCta}
+                      </button>
+                    </form>
+                  )}
+                  {netopiaEnabled && (
+                    <form action={startNetopiaBasicCheckout}>
+                      <button
+                        type="submit"
+                        className="mt-2 w-full rounded-full border px-5 py-2.5 text-sm font-semibold"
+                        style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                      >
+                        {t.plansApp.netopiaCta}
+                      </button>
+                    </form>
+                  )}
                   {bankTransferEnabled && (
                     <form action={initiateBankTransfer}>
                       <input type="hidden" name="plan" value="basic" />
@@ -263,6 +308,28 @@ export default async function PlanuriPage({
                       {t.plansApp.subscribeCta}
                     </button>
                   </form>
+                  {paypalEnabled && (
+                    <form action={startPaypalPremiumCheckout}>
+                      <button
+                        type="submit"
+                        className="mt-2 w-full rounded-full border px-5 py-2.5 text-sm font-semibold"
+                        style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                      >
+                        {t.plansApp.paypalCta}
+                      </button>
+                    </form>
+                  )}
+                  {netopiaEnabled && (
+                    <form action={startNetopiaPremiumCheckout}>
+                      <button
+                        type="submit"
+                        className="mt-2 w-full rounded-full border px-5 py-2.5 text-sm font-semibold"
+                        style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+                      >
+                        {t.plansApp.netopiaCta}
+                      </button>
+                    </form>
+                  )}
                   {bankTransferEnabled && (
                     <form action={initiateBankTransfer}>
                       <input type="hidden" name="plan" value="premium" />

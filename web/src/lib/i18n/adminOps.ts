@@ -83,6 +83,13 @@ export const adminOps = {
         footerNote:
           "Activarea unui procesator aici doar salvează configurarea — procesarea efectivă a plăților (checkout, webhook-uri de confirmare) e un pas de implementare separat, per procesator.",
         unknownProviderError: "Procesator necunoscut.",
+        netopiaAdminNote:
+          "3 credențiale din NETOPIA Payments admin → Profil → Securitate: Semnătura POS, Cheia API, și certificatul public (pentru verificarea notificărilor de plată).",
+        netopiaPosSignatureLabel: "Semnătură POS",
+        netopiaApiKeyLabel: "Cheie API",
+        netopiaApiKeyPlaceholder: "cheia API din Profil → Securitate",
+        netopiaPublicCertLabel: "Certificat public (verificare notificări)",
+        netopiaPublicCertHint: "Certificatul public din Profil → Securitate — necesar ca să verificăm că notificările de plată vin chiar de la NETOPIA.",
         bankTransferHeading: "Transfer bancar — date pentru codul QR",
         bankTransferIbanLabel: "IBAN",
         bankTransferBankNameLabel: "Bancă",
@@ -318,6 +325,13 @@ export const adminOps = {
         footerNote:
           "Enabling a processor here only saves the configuration — actual payment processing (checkout, confirmation webhooks) is a separate implementation step, per processor.",
         unknownProviderError: "Unknown processor.",
+        netopiaAdminNote:
+          "3 credentials from NETOPIA Payments admin → Profile → Security: the POS Signature, the API Key, and the public certificate (used to verify payment notifications).",
+        netopiaPosSignatureLabel: "POS Signature",
+        netopiaApiKeyLabel: "API Key",
+        netopiaApiKeyPlaceholder: "the API key from Profile → Security",
+        netopiaPublicCertLabel: "Public certificate (notification verification)",
+        netopiaPublicCertHint: "The public certificate from Profile → Security — needed to verify payment notifications really come from NETOPIA.",
         bankTransferHeading: "Bank transfer — QR code details",
         bankTransferIbanLabel: "IBAN",
         bankTransferBankNameLabel: "Bank",
@@ -553,6 +567,13 @@ export const adminOps = {
         footerNote:
           "Activer un processeur ici ne fait qu'enregistrer la configuration — le traitement réel des paiements (paiement, webhooks de confirmation) est une étape d'implémentation séparée, par processeur.",
         unknownProviderError: "Processeur inconnu.",
+        netopiaAdminNote:
+          "3 identifiants depuis l'admin NETOPIA Payments → Profil → Sécurité : la Signature POS, la Clé API, et le certificat public (pour vérifier les notifications de paiement).",
+        netopiaPosSignatureLabel: "Signature POS",
+        netopiaApiKeyLabel: "Clé API",
+        netopiaApiKeyPlaceholder: "la clé API depuis Profil → Sécurité",
+        netopiaPublicCertLabel: "Certificat public (vérification des notifications)",
+        netopiaPublicCertHint: "Le certificat public depuis Profil → Sécurité — nécessaire pour vérifier que les notifications de paiement viennent bien de NETOPIA.",
         bankTransferHeading: "Virement bancaire — données pour le code QR",
         bankTransferIbanLabel: "IBAN",
         bankTransferBankNameLabel: "Banque",
@@ -788,6 +809,13 @@ export const adminOps = {
         footerNote:
           "Das Aktivieren eines Anbieters hier speichert nur die Konfiguration — die eigentliche Zahlungsabwicklung (Checkout, Bestätigungs-Webhooks) ist ein separater Implementierungsschritt, pro Anbieter.",
         unknownProviderError: "Unbekannter Zahlungsanbieter.",
+        netopiaAdminNote:
+          "3 Zugangsdaten aus dem NETOPIA Payments Admin → Profil → Sicherheit: die POS-Signatur, der API-Schlüssel und das öffentliche Zertifikat (zur Überprüfung von Zahlungsbenachrichtigungen).",
+        netopiaPosSignatureLabel: "POS-Signatur",
+        netopiaApiKeyLabel: "API-Schlüssel",
+        netopiaApiKeyPlaceholder: "der API-Schlüssel aus Profil → Sicherheit",
+        netopiaPublicCertLabel: "Öffentliches Zertifikat (Benachrichtigungsprüfung)",
+        netopiaPublicCertHint: "Das öffentliche Zertifikat aus Profil → Sicherheit — nötig, um zu prüfen, dass Zahlungsbenachrichtigungen wirklich von NETOPIA kommen.",
         bankTransferHeading: "Banküberweisung — Daten für den QR-Code",
         bankTransferIbanLabel: "IBAN",
         bankTransferBankNameLabel: "Bank",
@@ -1023,6 +1051,13 @@ export const adminOps = {
         footerNote:
           "Attivare un processore qui salva solo la configurazione — l'elaborazione effettiva dei pagamenti (checkout, webhook di conferma) è un passaggio di implementazione separato, per ciascun processore.",
         unknownProviderError: "Processore sconosciuto.",
+        netopiaAdminNote:
+          "3 credenziali dall'admin NETOPIA Payments → Profilo → Sicurezza: la Firma POS, la Chiave API e il certificato pubblico (per verificare le notifiche di pagamento).",
+        netopiaPosSignatureLabel: "Firma POS",
+        netopiaApiKeyLabel: "Chiave API",
+        netopiaApiKeyPlaceholder: "la chiave API da Profilo → Sicurezza",
+        netopiaPublicCertLabel: "Certificato pubblico (verifica notifiche)",
+        netopiaPublicCertHint: "Il certificato pubblico da Profilo → Sicurezza — necessario per verificare che le notifiche di pagamento provengano davvero da NETOPIA.",
         bankTransferHeading: "Bonifico bancario — dati per il codice QR",
         bankTransferIbanLabel: "IBAN",
         bankTransferBankNameLabel: "Banca",

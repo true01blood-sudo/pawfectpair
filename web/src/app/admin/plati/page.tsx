@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { requireAdminModule } from "@/lib/admin-access";
 import Breadcrumb from "@/components/Breadcrumb";
-import { updatePaymentProvider, updateBankTransferConfig, confirmBankTransfer, rejectBankTransfer } from "./actions";
+import { updatePaymentProvider, updateBankTransferConfig, updateNetopiaConfig, confirmBankTransfer, rejectBankTransfer } from "./actions";
 import { getT, type Locale } from "@/lib/i18n";
 
 export default async function AdminPlatiPage() {
@@ -16,6 +16,19 @@ export default async function AdminPlatiPage() {
     netopia: { name: t.adminOpsApp.plati.providerLabels.netopia.name, hint: t.adminOpsApp.plati.providerLabels.netopia.hint },
     revolut: { name: t.adminOpsApp.plati.providerLabels.revolut.name, hint: t.adminOpsApp.plati.providerLabels.revolut.hint },
     paypal: { name: t.adminOpsApp.plati.providerLabels.paypal.name, hint: t.adminOpsApp.plati.providerLabels.paypal.hint },
+  };
+
+  // PayPal nu are "cheie publică"/"cheie secretă" — formularul generic e
+  // refolosit ca atare, doar etichetele se schimbă ca adminul să știe ce
+  // să lipească în fiecare câmp.
+  const GENERIC_FIELD_LABELS: Record<string, { publicKey: string; secretKey: string; webhookSecret: string; publicKeyPlaceholder: string; secretKeyPlaceholder: string }> = {
+    paypal: {
+      publicKey: "Client ID",
+      secretKey: "Client Secret",
+      webhookSecret: "Webhook ID",
+      publicKeyPlaceholder: "AY1...",
+      secretKeyPlaceholder: "EL1...",
+    },
   };
 
   const now = new Date();
@@ -35,7 +48,7 @@ export default async function AdminPlatiPage() {
     supabase
       .from("subscription_payment_providers")
       .select("provider, enabled, test_mode, public_key, extra, updated_at, secret_key, webhook_secret")
-      .neq("provider", "bank_transfer")
+      .not("provider", "in", "(bank_transfer,netopia)")
       .order("provider"),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("plan", "premium"),
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("plan", "basic"),
@@ -76,6 +89,13 @@ export default async function AdminPlatiPage() {
     .eq("provider", "bank_transfer")
     .single();
   const bankExtra = (bankTransferRow?.extra ?? {}) as { iban?: string; bank_name?: string; account_holder?: string; swift?: string };
+
+  const { data: netopiaRow } = await supabase
+    .from("subscription_payment_providers")
+    .select("enabled, test_mode, public_key, secret_key, extra, updated_at")
+    .eq("provider", "netopia")
+    .single();
+  const netopiaExtra = (netopiaRow?.extra ?? {}) as { public_key_cert?: string };
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
@@ -188,6 +208,7 @@ export default async function AdminPlatiPage() {
       <div className="mt-3 flex flex-col gap-4">
         {rows.map((p) => {
           const label = PROVIDER_LABELS[p.provider] ?? { name: p.provider, hint: "" };
+          const fieldLabels = GENERIC_FIELD_LABELS[p.provider];
           return (
             <section
               key={p.provider}
@@ -222,11 +243,11 @@ export default async function AdminPlatiPage() {
                 </label>
 
                 <div>
-                  <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>{t.adminOpsApp.plati.publicKeyLabel}</label>
+                  <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>{fieldLabels?.publicKey ?? t.adminOpsApp.plati.publicKeyLabel}</label>
                   <input
                     name="public_key"
                     defaultValue={p.public_key ?? ""}
-                    placeholder="pk_live_..."
+                    placeholder={fieldLabels?.publicKeyPlaceholder ?? "pk_live_..."}
                     className="w-full rounded-xl border px-3 py-2 text-sm bg-transparent"
                     style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                   />
@@ -234,12 +255,12 @@ export default async function AdminPlatiPage() {
 
                 <div>
                   <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>
-                    {t.adminOpsApp.plati.secretKeyLabel} {p.has_secret && <span style={{ color: "var(--success, #16A34A)" }}>{t.adminOpsApp.plati.secretKeySetHint}</span>}
+                    {fieldLabels?.secretKey ?? t.adminOpsApp.plati.secretKeyLabel} {p.has_secret && <span style={{ color: "var(--success, #16A34A)" }}>{t.adminOpsApp.plati.secretKeySetHint}</span>}
                   </label>
                   <input
                     name="secret_key"
                     type="password"
-                    placeholder={p.has_secret ? "••••••••" : t.adminOpsApp.plati.secretKeyPlaceholder}
+                    placeholder={p.has_secret ? "••••••••" : (fieldLabels?.secretKeyPlaceholder ?? t.adminOpsApp.plati.secretKeyPlaceholder)}
                     className="w-full rounded-xl border px-3 py-2 text-sm bg-transparent"
                     style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
                   />
@@ -247,7 +268,7 @@ export default async function AdminPlatiPage() {
 
                 <div>
                   <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>
-                    {t.adminOpsApp.plati.webhookSecretLabel} {p.has_webhook && <span style={{ color: "var(--success, #16A34A)" }}>{t.adminOpsApp.plati.webhookSecretSetHint}</span>}
+                    {fieldLabels?.webhookSecret ?? t.adminOpsApp.plati.webhookSecretLabel} {p.has_webhook && <span style={{ color: "var(--success, #16A34A)" }}>{t.adminOpsApp.plati.webhookSecretSetHint}</span>}
                   </label>
                   <input
                     name="webhook_secret"
@@ -270,6 +291,79 @@ export default async function AdminPlatiPage() {
           );
         })}
       </div>
+
+      {/* Netopia — 3 credențiale (cheie API, semnătură POS, certificat), nu încap în formularul generic */}
+      <section className="mt-4 rounded-2xl border p-4 sm:p-6" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="font-semibold">{t.adminOpsApp.plati.providerLabels.netopia.name}</h2>
+            <p className="text-xs" style={{ color: "var(--muted)" }}>{t.adminOpsApp.plati.providerLabels.netopia.hint}</p>
+          </div>
+          {netopiaRow?.enabled && (
+            <span
+              className="rounded-full px-2.5 py-1 text-[11px] font-semibold"
+              style={{ background: "var(--success-bg, #DCFCE7)", color: "var(--success, #16A34A)" }}
+            >
+              {t.adminOpsApp.plati.activeBadge}{netopiaRow.test_mode ? t.adminOpsApp.plati.testSuffix : ""}
+            </span>
+          )}
+        </div>
+        <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{t.adminOpsApp.plati.netopiaAdminNote}</p>
+
+        <form action={updateNetopiaConfig} className="mt-4 flex flex-col gap-3">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="enabled" defaultChecked={netopiaRow?.enabled ?? false} />
+            {t.adminOpsApp.plati.enabledLabel}
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" name="test_mode" defaultChecked={netopiaRow?.test_mode ?? true} />
+            {t.adminOpsApp.plati.testModeLabel}
+          </label>
+
+          <div>
+            <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>{t.adminOpsApp.plati.netopiaPosSignatureLabel}</label>
+            <input
+              name="pos_signature"
+              defaultValue={netopiaRow?.public_key ?? ""}
+              placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"
+              className="w-full rounded-xl border px-3 py-2 text-sm bg-transparent"
+              style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>
+              {t.adminOpsApp.plati.netopiaApiKeyLabel} {netopiaRow?.secret_key && <span style={{ color: "var(--success, #16A34A)" }}>{t.adminOpsApp.plati.secretKeySetHint}</span>}
+            </label>
+            <input
+              name="api_key"
+              type="password"
+              placeholder={netopiaRow?.secret_key ? "••••••••" : t.adminOpsApp.plati.netopiaApiKeyPlaceholder}
+              className="w-full rounded-xl border px-3 py-2 text-sm bg-transparent"
+              style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium mb-1" style={{ color: "var(--muted)" }}>{t.adminOpsApp.plati.netopiaPublicCertLabel}</label>
+            <textarea
+              name="public_key_cert"
+              defaultValue={netopiaExtra.public_key_cert ?? ""}
+              rows={4}
+              placeholder="-----BEGIN CERTIFICATE-----"
+              className="w-full rounded-xl border px-3 py-2 text-sm font-mono bg-transparent"
+              style={{ borderColor: "var(--card-border)", color: "var(--foreground)" }}
+            />
+            <p className="mt-1 text-xs" style={{ color: "var(--muted)" }}>{t.adminOpsApp.plati.netopiaPublicCertHint}</p>
+          </div>
+
+          <button
+            type="submit"
+            className="self-start rounded-full px-5 py-2 text-sm font-semibold text-white"
+            style={{ background: "var(--primary)" }}
+          >
+            {t.adminOpsApp.plati.saveButton}
+          </button>
+        </form>
+      </section>
 
       {/* Transfer bancar — fără chei API, doar IBAN/bancă/titular pentru codul QR */}
       <section className="mt-4 rounded-2xl border p-4 sm:p-6" style={{ borderColor: "var(--card-border)", background: "var(--card-bg)" }}>

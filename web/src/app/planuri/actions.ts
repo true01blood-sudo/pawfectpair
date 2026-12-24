@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { BASIC_YEARLY_PRICE_DATA, getStripeClient, PREMIUM_YEARLY_PRICE_DATA, StripeNotConfiguredError } from "@/lib/stripe";
+import { startNetopiaPayment, NetopiaNotConfiguredError } from "@/lib/netopia";
+import { startPaypalSubscription, PaypalNotConfiguredError } from "@/lib/paypal";
 import { getT, type Locale } from "@/lib/i18n";
 
 const SITE_URL = "https://pawfectpair.app";
@@ -104,6 +106,64 @@ export async function initiateBankTransfer(formData: FormData) {
   if (error) throw new Error(error.message);
 
   redirect(`/planuri?transfer=${referenceCode}`);
+}
+
+/** Netopia — plată unică prin pagina lor găzduită, reînnoită anual (nu abonament recurent). */
+async function startNetopiaCheckout(plan: "basic" | "premium") {
+  const user = await getUser();
+  if (!user) redirect("/login");
+
+  const supabase = await createClient();
+  const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", user.id).single();
+  const [firstName, ...rest] = (profile?.full_name ?? "Client PawfectPair").trim().split(/\s+/);
+  const lastName = rest.join(" ") || "PawfectPair";
+
+  let paymentUrl: string;
+  try {
+    paymentUrl = await startNetopiaPayment({
+      plan,
+      amountEur: PLAN_PRICES_EUR[plan],
+      userId: user.id,
+      email: user.email ?? "",
+      firstName: firstName || "Client",
+      lastName,
+    });
+  } catch (e) {
+    if (e instanceof NetopiaNotConfiguredError) redirect("/planuri?eroare=netopia_neconfigurat");
+    throw e;
+  }
+  redirect(paymentUrl);
+}
+
+export async function startNetopiaBasicCheckout() {
+  await startNetopiaCheckout("basic");
+}
+
+export async function startNetopiaPremiumCheckout() {
+  await startNetopiaCheckout("premium");
+}
+
+/** PayPal — abonament recurent real prin Subscriptions API. */
+async function startPaypalCheckout(plan: "basic" | "premium") {
+  const user = await getUser();
+  if (!user) redirect("/login");
+
+  let approveUrl: string;
+  try {
+    approveUrl = await startPaypalSubscription({ plan, userId: user.id });
+  } catch (e) {
+    if (e instanceof PaypalNotConfiguredError) redirect("/planuri?eroare=paypal_neconfigurat");
+    throw e;
+  }
+  redirect(approveUrl);
+}
+
+export async function startPaypalBasicCheckout() {
+  await startPaypalCheckout("basic");
+}
+
+export async function startPaypalPremiumCheckout() {
+  await startPaypalCheckout("premium");
 }
 
 /** Portal de gestionare abonament (anulare, schimbare metodă de plată) — Stripe Billing Portal. */
