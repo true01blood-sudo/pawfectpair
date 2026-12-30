@@ -38,7 +38,7 @@
     },
     "android": {
       "package": "app.pawfectpair.mobile",
-      "versionCode": 36,
+      "versionCode": 37,
       "targetSdkVersion": 36,
       "compileSdkVersion": 36,
       "config": {
