@@ -25,9 +25,7 @@ export async function getStripeClient(): Promise<{ stripe: Stripe; testMode: boo
     throw new StripeNotConfiguredError();
   }
 
-  const stripe = new Stripe(data.secret_key, {
-    apiVersion: "2026-10-28.endive",
-  });
+  const stripe = new Stripe(data.secret_key);
 
   return { stripe, testMode: data.test_mode };
 }
