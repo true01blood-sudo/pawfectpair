@@ -5,6 +5,7 @@
 import { useCallback } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import * as Linking from 'expo-linking';
+import { GoogleSignin, isErrorWithCode, isCancelledResponse, statusCodes } from '@react-native-google-signin/google-signin';
 import { supabase } from '../lib/supabase/client';
 import { useAuthStore } from '../store/auth.store';
 import { secureStorage, STORAGE_KEYS } from '../lib/storage';
@@ -75,7 +76,7 @@ export function useAuth() {
   }, []);
 
   const signInWithOAuth = useCallback(
-    async (provider: 'google' | 'facebook' | 'apple') => {
+    async (provider: 'facebook' | 'apple') => {
       const redirectTo = 'pawfectpair://auth/callback';
 
       // supabase-js nu deschide singur un browser pe React Native (doar pe
@@ -125,6 +126,34 @@ export function useAuth() {
     []
   );
 
+  /**
+   * Login nativ cu Google — fereastra nativă "Alege un cont", fără niciun
+   * browser/URL vizibil (spre deosebire de signInWithOAuth de mai sus, care
+   * deschide un browser pe domeniul Supabase înainte de Google). Schimbă
+   * idToken-ul primit de la Google direct cu Supabase, fără pasul de redirect.
+   */
+  const signInWithGoogleNative = useCallback(async () => {
+    try {
+      await GoogleSignin.hasPlayServices();
+      const response = await GoogleSignin.signIn();
+      if (isCancelledResponse(response)) return; // anulat de user — nu e eroare
+
+      const idToken = response.data.idToken;
+      if (!idToken) throw new Error('Google nu a returnat un token valid.');
+
+      const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken });
+      if (error) throw error;
+    } catch (e) {
+      if (isErrorWithCode(e)) {
+        if (e.code === statusCodes.IN_PROGRESS) return; // altă cerere deja în curs
+        if (e.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
+          throw new Error('Google Play Services nu e disponibil pe acest dispozitiv.');
+        }
+      }
+      throw e;
+    }
+  }, []);
+
   const resetPassword = useCallback(async (input: ResetPasswordInput) => {
     const { error } = await supabase.auth.resetPasswordForEmail(input.email, {
       redirectTo: 'pawfectpair://auth/reset',
@@ -140,6 +169,7 @@ export function useAuth() {
     signInWithEmail,
     signUpWithEmail,
     signInWithOAuth,
+    signInWithGoogleNative,
     resetPassword,
     signOut,
   };

@@ -12,7 +12,8 @@
       },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://fjfsyybsdvpxbugoxbkp.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqZnN5eWJzZHZweGJ1Z294YmtwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5Mzk1ODIsImV4cCI6MjEwMDUxNTU4Mn0.W9VxDmQg8AH-1Fx2Av2eQ_JybxtBKcWmVLWhLh_XIBo"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqZnN5eWJzZHZweGJ1Z294YmtwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5Mzk1ODIsImV4cCI6MjEwMDUxNTU4Mn0.W9VxDmQg8AH-1Fx2Av2eQ_JybxtBKcWmVLWhLh_XIBo",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "852489442159-lpr647qmo31ounjplt3kvf58pdb8n62h.apps.googleusercontent.com"
       }
     },
     "preview": {
@@ -22,7 +23,8 @@
       },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://fjfsyybsdvpxbugoxbkp.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqZnN5eWJzZHZweGJ1Z294YmtwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5Mzk1ODIsImV4cCI6MjEwMDUxNTU4Mn0.W9VxDmQg8AH-1Fx2Av2eQ_JybxtBKcWmVLWhLh_XIBo"
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqZnN5eWJzZHZweGJ1Z294YmtwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5Mzk1ODIsImV4cCI6MjEwMDUxNTU4Mn0.W9VxDmQg8AH-1Fx2Av2eQ_JybxtBKcWmVLWhLh_XIBo",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "852489442159-lpr647qmo31ounjplt3kvf58pdb8n62h.apps.googleusercontent.com"
       }
     },
     "production": {
@@ -33,6 +35,7 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://fjfsyybsdvpxbugoxbkp.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZqZnN5eWJzZHZweGJ1Z294YmtwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ5Mzk1ODIsImV4cCI6MjEwMDUxNTU4Mn0.W9VxDmQg8AH-1Fx2Av2eQ_JybxtBKcWmVLWhLh_XIBo",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "852489442159-lpr647qmo31ounjplt3kvf58pdb8n62h.apps.googleusercontent.com",
         "EAS_BUILD_SKIP_LOCKFILE_CHECK": "1"
       }
     }

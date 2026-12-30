@@ -38,7 +38,7 @@
     },
     "android": {
       "package": "app.pawfectpair.mobile",
-      "versionCode": 35,
+      "versionCode": 36,
       "targetSdkVersion": 36,
       "compileSdkVersion": 36,
       "config": {
@@ -85,7 +85,13 @@
           }
         }
       ],
-      "./plugins/withRemoveMediaPermissions.js"
+      "./plugins/withRemoveMediaPermissions.js",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.REPLACE_WITH_IOS_CLIENT_ID"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -27,6 +27,8 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans';
 // Inițializează i18n (important: importat pentru efect lateral)
 import '../lib/i18n';
+// Config Google Sign-In nativ (importat pentru efect lateral)
+import '../lib/googleSignIn';
 
 const queryClient = new QueryClient({
   defaultOptions: {
